@@ -127,6 +127,21 @@ class Status(StrEnum):
     CLOSED = "Closed"
 
 
+class PartState(StrEnum):
+    """Where ONE claimed part is. The ticket's stage is worked out from all of them
+    (services/claim_parts.ticket_stage)."""
+
+    NEW = "New"                         # listed on the claim, part not yet received
+    TO_INSPECT = "To Inspect"           # in warranty (or goodwill approved): needs an inspection
+    GOODWILL = "Goodwill Pending"       # out of warranty, goodwill asked: Operations Head decides
+    TO_SUPPLIER = "To Send to Supplier" # inspection chose Send to Supplier; RMA not sent yet
+    AT_SUPPLIER = "At Supplier"
+    FROM_SUPPLIER = "Received from Supplier"
+    TO_RETURN = "To Return"             # repaired, found OK or replaced: goes back to the dealer
+    CREDITED = "Credit Note"            # settled by a credit note
+    REJECTED = "Rejected"
+
+
 class CallStatus(StrEnum):
     """Status of one row in the Customer Feedback queue (Screens 7/8)."""
 

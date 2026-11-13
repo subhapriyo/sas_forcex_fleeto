@@ -25,11 +25,12 @@ from ..services.constants import (
     CallStatus,
     ComponentType,
     InspectionFinding,
+    PartState,
     SettlementAction,
 )
 
 MODULE = "ForceX FLEETO"
-MODIFIED = "2026-11-13 15:00:00.000000"   # bump when you change a spec, or migrate skips it
+MODIFIED = "2026-11-13 17:00:00.000000"   # bump when you change a spec, or migrate skips it
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -265,14 +266,41 @@ SPECS["FX Material Receipt"] = dict(autoname="hash", allow_import=1, fields=[
     f("notes", "Small Text"),
 ], permissions=perms(write=["FX Spare Store", "FX Coordinator"] + HEADS, read=SVC_DESK, importers=HEADS))
 
+# One row per faulty part on a ticket (HD Ticket > Claimed Parts). The agent fills the first
+# block; the system fills the rest as the part is received, inspected and settled.
+SPECS["FX Claimed Part"] = dict(istable=1, fields=[
+    f("serial_no", "Data", "Serial No", reqd=1, in_list_view=1, columns=2),
+    f("component_type", "Select", options=opts(["", *ComponentType.values()]), in_list_view=1, columns=2,
+      description="Filled from Konnect when the serial is on the vehicle"),
+    f("issue", "Small Text", "Issue", in_list_view=1, columns=2),
+    f("override_reason", "Small Text", "Part Override Reason",
+      description="Needed when this serial is not on the vehicle in Konnect"),
+    f("goodwill_requested", "Check", "Goodwill Requested"),
+    col(1),
+    f("state", "Select", "Part State", options=opts(PartState.values()), default=PartState.NEW, read_only=1,
+      in_list_view=1, columns=2),
+    f("warranty_status", "Data", "Warranty", read_only=1, in_list_view=1, columns=1),
+    f("warranty_expires_on", "Date", read_only=1),
+    f("goodwill_decided_by", "Link", options="User", read_only=1),
+    sec("Settlement", collapsible=1),
+    f("inspection", "Link", options="FX Material Inspection", read_only=1),
+    f("settlement_action", "Data", read_only=1),
+    col(2),
+    f("supplier_rma", "Link", "Supplier RMA", options="FX Supplier RMA", read_only=1),
+    f("replaced_by", "Data", "Replaced By Serial", read_only=1),
+    f("credit_note", "Link", options="Sales Invoice", read_only=1),
+])
+
 SPECS["FX Material Inspection"] = dict(
     autoname="naming_series:", is_submittable=1, track_changes=1,
     fields=[
         f("naming_series", "Select", options="MIR-.YYYY.-.####", default="MIR-.YYYY.-.####"),
         f("ticket", "Link", options="HD Ticket", reqd=1, in_list_view=1),
         f("material_receipt", "Link", options="FX Material Receipt"),
-        f("component_type", "Select", options=opts(ComponentType.values()), fetch_from="ticket.fx_component_type", reqd=1),
-        f("serial_no", "Data", fetch_from="ticket.fx_component_serial"),
+        f("serial_no", "Data", "Part Serial", reqd=1, in_list_view=1,
+          description="One inspection per claimed part: pick the serial from the ticket's Claimed Parts"),
+        f("component_type", "Select", options=opts(ComponentType.values()), read_only=1,
+          description="Taken from the claimed part"),
         f("original_invoice", "Data", description="Konnect invoice of the vehicle (set automatically)"),
         f("inspector", "Link", options="User", default="__user"),
         col(1),
@@ -294,10 +322,14 @@ SPECS["FX Supplier RMA"] = dict(autoname="naming_series:", track_changes=1, allo
     f("naming_series", "Select", options="RMA-SUP-.YYYY.-.###", default="RMA-SUP-.YYYY.-.###"),
     f("ticket", "Link", options="HD Ticket", reqd=1, in_list_view=1),
     f("supplier", "Link", options="Supplier", reqd=1, in_list_view=1),
-    f("component_serial", "Data", fetch_from="ticket.fx_component_serial"),
+    f("component_serial", "Data", "Part Serial", reqd=1, in_list_view=1),
     f("status", "Select", options="Draft\nSent to Supplier\nSupplier Acknowledged\nRepaired Pack Returned\nSupplier Credited\nClosed",
       default="Draft", in_list_view=1),
     f("courier", "Data"), f("awb_no", "Data", "AWB No"),
+    f("returned_serial", "Data", "Returned Pack Serial",
+      depends_on="eval:doc.status=='Repaired Pack Returned'",
+      description="Serial of the pack the supplier sent back. A new serial replaces the old one on the "
+                  "vehicle and keeps the old warranty end date."),
     col(1),
     f("supplier_assessment", "Select", options="\nRepaired Pack Returned\nPack Irreparable - Supplier Credit Note"),
     f("supplier_cn_ref", "Data", "Supplier Credit Note Ref"),

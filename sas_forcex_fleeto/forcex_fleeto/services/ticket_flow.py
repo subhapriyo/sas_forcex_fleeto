@@ -40,10 +40,14 @@ TRANSITIONS: dict[str, dict[str, set[str]]] = {
         S.DRAFT: {S.OPEN},
         S.OPEN: {S.MATERIAL_RECEIVED, S.REJECTED},
         S.MATERIAL_RECEIVED: {S.UNDER_INSPECTION, S.GOODWILL_PENDING, S.REJECTED},
-        S.GOODWILL_PENDING: {S.UNDER_INSPECTION, S.REJECTED},
-        # inspection outcome decides the branch (see warranty_rules)
-        S.UNDER_INSPECTION: {S.READY_TO_DISPATCH, S.AT_SUPPLIER, S.CREDIT_NOTE_PENDING, S.REJECTED},
-        S.AT_SUPPLIER: {S.RECEIVED_FROM_SUPPLIER, S.CREDIT_NOTE_PENDING},
+        # From here on a multi-part claim moves as its parts do (services/claim_parts.ticket_stage):
+        # parts inspected while another waits for goodwill, or settled at the supplier while
+        # another goes back to the dealer, can land the claim on any later stage.
+        S.GOODWILL_PENDING: {S.UNDER_INSPECTION, S.AT_SUPPLIER, S.RECEIVED_FROM_SUPPLIER,
+                             S.READY_TO_DISPATCH, S.CREDIT_NOTE_PENDING, S.REJECTED},
+        S.UNDER_INSPECTION: {S.AT_SUPPLIER, S.RECEIVED_FROM_SUPPLIER, S.READY_TO_DISPATCH,
+                             S.CREDIT_NOTE_PENDING, S.REJECTED},
+        S.AT_SUPPLIER: {S.RECEIVED_FROM_SUPPLIER, S.READY_TO_DISPATCH, S.CREDIT_NOTE_PENDING, S.REJECTED},
         S.RECEIVED_FROM_SUPPLIER: {S.READY_TO_DISPATCH},
         S.READY_TO_DISPATCH: {S.DISPATCHED},
         S.DISPATCHED: {S.DELIVERED},
@@ -56,6 +60,10 @@ TRANSITIONS: dict[str, dict[str, set[str]]] = {
 }
 
 TERMINAL = {S.CLOSED, S.REJECTED}
+
+# Warranty stages left only by documents (goodwill decision, inspection, Supplier RMA),
+# never by a button: the parts decide where the claim goes next.
+DOCUMENT_DRIVEN = {S.MATERIAL_RECEIVED, S.GOODWILL_PENDING, S.UNDER_INSPECTION, S.AT_SUPPLIER}
 START = {S.DRAFT, S.OPEN}   # a new ticket enters the flow here, never part-way through
 
 
@@ -66,6 +74,13 @@ class InvalidTransition(Exception):
 def next_statuses(ticket_type: str, current: str) -> list[str]:
     """Statuses reachable from `current` — used to render action buttons."""
     return sorted(TRANSITIONS.get(ticket_type, {}).get(current, set()))
+
+
+def manual_next_statuses(ticket_type: str, current: str) -> list[str]:
+    """The moves an agent may make by button (the rest happen through documents)."""
+    if ticket_type == T.WARRANTY and current in DOCUMENT_DRIVEN:
+        return []
+    return next_statuses(ticket_type, current)
 
 
 def assert_transition(ticket_type: str, old: str | None, new: str) -> None:

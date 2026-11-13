@@ -272,11 +272,12 @@ def _technicians() -> dict:
 
 
 # demo-script keys -> HD Ticket fields (keeps the scenario table below readable)
-_FIELD = {"vehicle": "fx_vehicle", "business_partner": "fx_business_partner", "component_serial": "fx_component_serial",
-          "component_type": "fx_component_type", "override_reason": "fx_override_reason", "claim_for": "fx_claim_for",
-          "goodwill_requested": "fx_goodwill_requested", "customer_invoice": "fx_customer_invoice",
-          "component_photo": "fx_component_photo", "call_channel": "fx_call_channel",
-          "triage_outcome": "fx_triage_outcome", "triage_checks": "fx_triage_checks"}
+_FIELD = {"vehicle": "fx_vehicle", "business_partner": "fx_business_partner", "claim_for": "fx_claim_for",
+          "customer_invoice": "fx_customer_invoice", "component_photo": "fx_component_photo",
+          "call_channel": "fx_call_channel", "triage_outcome": "fx_triage_outcome", "triage_checks": "fx_triage_checks"}
+# one-part shorthand in the scenario table -> a single Claimed Parts row
+_PART = {"component_serial": "serial_no", "component_type": "component_type", "override_reason": "override_reason",
+         "goodwill_requested": "goodwill_requested"}
 
 
 def _ticket(key: str, values: dict, moves: list[str] | None = None, receive=False) -> str:
@@ -289,11 +290,15 @@ def _ticket(key: str, values: dict, moves: list[str] | None = None, receive=Fals
         return name
     v = dict(values)
     subject = v.pop("damage_details", "FLEETO ticket")
+    parts = v.pop("parts", None)
+    one = {_PART[k]: v.pop(k) for k in list(v) if k in _PART}
+    if one.get("serial_no"):
+        parts = [{"issue": subject, **one}]
     code = frappe.db.get_value("Customer", v.get("business_partner"), "fx_konnect_party_code") or "dealer"
     doc = frappe.get_doc({
         "doctype": "HD Ticket", "subject": subject, "description": f"<p>{subject}</p>",
         "raised_by": f"{code.lower()}@dealers.demo.fleeto", "fx_demo_key": key,
-        **{_FIELD.get(k, k): val for k, val in v.items()},
+        **{_FIELD.get(k, k): val for k, val in v.items()}, "fx_parts": parts or [],
     }).insert(ignore_permissions=True)
     for stage in moves or []:
         helpdesk.set_stage(doc.name, stage)
@@ -343,6 +348,12 @@ def _tickets(files: dict) -> dict:
                              "business_partner": dealer["DL-00363"], "goodwill_requested": 1,
                              "damage_details": "Battery dead, 14 months old (out of warranty)"},
                       [S.OPEN], receive=True)                                  # -> Goodwill Approval Pending
+    # one ticket, two faulty parts on the same scooter (multi-part claim, left at Open to demo receipt)
+    t["W6"] = _ticket("W6", {**w, **ev, "vehicle": chassis(6), "business_partner": dealer["DL-00377"],
+                             "damage_details": "Battery and charger both faulty after flooding",
+                             "parts": [{"serial_no": battery(6), "issue": "Battery not charging"},
+                                       {"serial_no": "DEMO-CHG-06", "issue": "Charger LED off, no output"}]},
+                      [S.OPEN])
     return t
 
 
@@ -399,11 +410,8 @@ def _inspection(tickets: dict) -> str | None:
     t = tickets["W3"]
     name = frappe.db.get_value("FX Material Inspection", {"ticket": t})
     if not name:
-        # component_type passed explicitly: it is mandatory and I'm not certain fetch_from
-        # fills it before Frappe's mandatory check on insert.
         name = frappe.get_doc({"doctype": "FX Material Inspection", "ticket": t, "finding": "Irreparable",
-                               "component_type": frappe.db.get_value("HD Ticket", t, "fx_component_type"),
-                               "invoiced_value": 6500, "scrap_tag": "PCB-HAZ-DEMO-0001",
+                               "serial_no": battery(2), "invoiced_value": 6500, "scrap_tag": "PCB-HAZ-DEMO-0001",
                                "recycler_batch": "Demo Smelters"}).insert().name
     return name
 
@@ -416,6 +424,7 @@ def _supplier_rma(tickets: dict) -> str | None:
     name = frappe.db.get_value("FX Supplier RMA", {"ticket": t})
     if not name:
         name = frappe.get_doc({"doctype": "FX Supplier RMA", "ticket": t, "supplier": SUPPLIER, "status": "Draft",
+                               "component_serial": battery(3),
                                "courier": "SafeXpress", "awb_no": "DEMO-AWB-0001",
                                "dealer_invoiced_value": 24000}).insert().name
     return name

@@ -1,0 +1,145 @@
+{
+ "doctype": "DocType",
+ "name": "FX Claimed Part",
+ "module": "ForceX FLEETO",
+ "custom": 0,
+ "engine": "InnoDB",
+ "modified": "2026-11-13 17:00:00.000000",
+ "owner": "Administrator",
+ "fields": [
+  {
+   "fieldname": "serial_no",
+   "fieldtype": "Data",
+   "label": "Serial No",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "idx": 1
+  },
+  {
+   "fieldname": "component_type",
+   "fieldtype": "Select",
+   "label": "Component Type",
+   "options": "\nLead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nOther",
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Filled from Konnect when the serial is on the vehicle",
+   "idx": 2
+  },
+  {
+   "fieldname": "issue",
+   "fieldtype": "Small Text",
+   "label": "Issue",
+   "in_list_view": 1,
+   "columns": 2,
+   "idx": 3
+  },
+  {
+   "fieldname": "override_reason",
+   "fieldtype": "Small Text",
+   "label": "Part Override Reason",
+   "description": "Needed when this serial is not on the vehicle in Konnect",
+   "idx": 4
+  },
+  {
+   "fieldname": "goodwill_requested",
+   "fieldtype": "Check",
+   "label": "Goodwill Requested",
+   "idx": 5
+  },
+  {
+   "fieldname": "col_1",
+   "fieldtype": "Column Break",
+   "label": "",
+   "idx": 6
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "Part State",
+   "options": "New\nTo Inspect\nGoodwill Pending\nTo Send to Supplier\nAt Supplier\nReceived from Supplier\nTo Return\nCredit Note\nRejected",
+   "default": "New",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "idx": 7
+  },
+  {
+   "fieldname": "warranty_status",
+   "fieldtype": "Data",
+   "label": "Warranty",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "idx": 8
+  },
+  {
+   "fieldname": "warranty_expires_on",
+   "fieldtype": "Date",
+   "label": "Warranty Expires On",
+   "read_only": 1,
+   "idx": 9
+  },
+  {
+   "fieldname": "goodwill_decided_by",
+   "fieldtype": "Link",
+   "label": "Goodwill Decided By",
+   "options": "User",
+   "read_only": 1,
+   "idx": 10
+  },
+  {
+   "fieldname": "sec_settlement",
+   "fieldtype": "Section Break",
+   "label": "Settlement",
+   "collapsible": 1,
+   "idx": 11
+  },
+  {
+   "fieldname": "inspection",
+   "fieldtype": "Link",
+   "label": "Inspection",
+   "options": "FX Material Inspection",
+   "read_only": 1,
+   "idx": 12
+  },
+  {
+   "fieldname": "settlement_action",
+   "fieldtype": "Data",
+   "label": "Settlement Action",
+   "read_only": 1,
+   "idx": 13
+  },
+  {
+   "fieldname": "col_2",
+   "fieldtype": "Column Break",
+   "label": "",
+   "idx": 14
+  },
+  {
+   "fieldname": "supplier_rma",
+   "fieldtype": "Link",
+   "label": "Supplier RMA",
+   "options": "FX Supplier RMA",
+   "read_only": 1,
+   "idx": 15
+  },
+  {
+   "fieldname": "replaced_by",
+   "fieldtype": "Data",
+   "label": "Replaced By Serial",
+   "read_only": 1,
+   "idx": 16
+  },
+  {
+   "fieldname": "credit_note",
+   "fieldtype": "Link",
+   "label": "Credit Note",
+   "options": "Sales Invoice",
+   "read_only": 1,
+   "idx": 17
+  }
+ ],
+ "permissions": [],
+ "istable": 1
+}

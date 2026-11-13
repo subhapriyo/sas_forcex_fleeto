@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 15:00:00.000000",
+ "modified": "2026-11-13 17:00:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -36,8 +36,9 @@
   {
    "fieldname": "component_serial",
    "fieldtype": "Data",
-   "label": "Component Serial",
-   "fetch_from": "ticket.fx_component_serial",
+   "label": "Part Serial",
+   "reqd": 1,
+   "in_list_view": 1,
    "idx": 4
   },
   {
@@ -62,56 +63,64 @@
    "idx": 7
   },
   {
+   "fieldname": "returned_serial",
+   "fieldtype": "Data",
+   "label": "Returned Pack Serial",
+   "depends_on": "eval:doc.status=='Repaired Pack Returned'",
+   "description": "Serial of the pack the supplier sent back. A new serial replaces the old one on the vehicle and keeps the old warranty end date.",
+   "idx": 8
+  },
+  {
    "fieldname": "col_1",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 8
+   "idx": 9
   },
   {
    "fieldname": "supplier_assessment",
    "fieldtype": "Select",
    "label": "Supplier Assessment",
    "options": "\nRepaired Pack Returned\nPack Irreparable - Supplier Credit Note",
-   "idx": 9
+   "idx": 10
   },
   {
    "fieldname": "supplier_cn_ref",
    "fieldtype": "Data",
    "label": "Supplier Credit Note Ref",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "supplier_credit",
    "fieldtype": "Currency",
    "label": "Credit Value Received",
-   "idx": 11
+   "idx": 12
   },
   {
    "fieldname": "dealer_invoiced_value",
    "fieldtype": "Currency",
    "label": "Dealer Invoiced Value",
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "auto_dealer_cn",
    "fieldtype": "Check",
    "label": "Auto-generate Dealer Credit Note",
    "default": "1",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "dealer_credit",
    "fieldtype": "Currency",
    "label": "Dealer Credit",
    "read_only": 1,
-   "idx": 14
+   "idx": 15
   },
   {
    "fieldname": "margin_absorbed",
    "fieldtype": "Currency",
    "label": "Margin Absorbed",
    "read_only": 1,
-   "idx": 15
+   "idx": 16
   }
  ],
  "permissions": [

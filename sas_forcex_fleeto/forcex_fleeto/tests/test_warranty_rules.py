@@ -117,6 +117,35 @@ class TestSettlementPolicy(unittest.TestCase):
         wr.validate_settlement(C.LITHIUM_BATTERY, F.FOUND_OK, A.REJECT)
 
 
+class TestLithiumReplacementFromStock(unittest.TestCase):
+    """Lithium packs may be swapped from FLEETO's stock (Replace Unit) as well as sent to the
+    supplier; in-house cell repair is still not allowed, and lead-acid is still never replaced."""
+
+    def test_lithium_battery_and_charger_may_be_replaced(self):
+        for comp in (C.LITHIUM_BATTERY, C.LITHIUM_CHARGER):
+            wr.validate_settlement(comp, F.IRREPARABLE, A.REPLACE)
+
+    def test_replacement_threshold_still_applies(self):
+        with self.assertRaises(wr.PolicyViolation):
+            wr.validate_settlement(C.LITHIUM_BATTERY, F.IRREPARABLE, A.REPLACE, value=60000, replace_threshold=50000)
+
+    def test_no_in_house_cell_repair(self):
+        with self.assertRaises(wr.PolicyViolation):
+            wr.validate_settlement(C.LITHIUM_BATTERY, F.REPAIRABLE, A.REPAIR_RETURN)
+
+
+class TestReplacementKeepsTheOriginalEndDate(unittest.TestCase):
+    """The user's example: a 3-year pack replaced after 6 months keeps the ORIGINAL end date,
+    so the new serial has 3 years minus the time already used, not a fresh 3 years."""
+
+    def test_six_months_in_the_new_pack_has_thirty_months_left(self):
+        sold = dt.date(2026, 1, 15)
+        end = wr.warranty_end(sold, 36)                  # 14-Jan-2029
+        replaced_on = dt.date(2026, 7, 15)               # six months later
+        self.assertEqual(wr.continued_warranty_end(end, replaced_on), end)
+        self.assertEqual(wr.add_months(replaced_on, 30) - dt.timedelta(days=1), end)
+
+
 class TestDefaultActionMessages(unittest.TestCase):
     """B7: a missing finding gets a plain message, not a KeyError traceback."""
 

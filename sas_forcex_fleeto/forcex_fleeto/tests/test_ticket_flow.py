@@ -100,5 +100,30 @@ class TestWarrantyGate(unittest.TestCase):
         tf.check_warranty_gate(S.OPEN, S.MATERIAL_RECEIVED, in_warranty=False, may_approve_goodwill=False)
 
 
+class TestPartDrivenStages(unittest.TestCase):
+    """Multi-part claims: every stage the parts can lead to is a legal move, and agents
+    cannot push the document-driven stages by hand."""
+
+    def test_every_stage_the_parts_can_produce_is_reachable(self):
+        from itertools import product
+
+        from sas_forcex_fleeto.forcex_fleeto.services import claim_parts as cp
+        from sas_forcex_fleeto.forcex_fleeto.services.constants import PartState as P
+
+        states = list(P)
+        stages = {cp.ticket_stage(list(combo)) for n in (1, 2) for combo in product(states, repeat=n)}
+        for old in (S.GOODWILL_PENDING, S.UNDER_INSPECTION, S.AT_SUPPLIER):
+            for new in stages - {old, S.GOODWILL_PENDING}:
+                if old == S.AT_SUPPLIER and new == S.UNDER_INSPECTION:
+                    continue  # a part never goes back to inspection once at the supplier
+                tf.assert_transition(T.WARRANTY, old, new)
+
+    def test_document_driven_stages_offer_no_manual_buttons(self):
+        for stage in (S.MATERIAL_RECEIVED, S.GOODWILL_PENDING, S.UNDER_INSPECTION, S.AT_SUPPLIER):
+            self.assertEqual(tf.manual_next_statuses(T.WARRANTY, stage), [])
+        self.assertEqual(tf.manual_next_statuses(T.WARRANTY, S.READY_TO_DISPATCH), [S.DISPATCHED])
+        self.assertEqual(tf.manual_next_statuses(T.SERVICE, S.TELE_TRIAGE), tf.next_statuses(T.SERVICE, S.TELE_TRIAGE))
+
+
 if __name__ == "__main__":
     unittest.main()

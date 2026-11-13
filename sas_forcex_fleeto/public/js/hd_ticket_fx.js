@@ -1,11 +1,13 @@
 // HD Ticket (Desk form) — FLEETO service & warranty behaviour.
 //
 // Loaded via hooks.py doctype_js. The Helpdesk agent app gets the same stage
-// actions from the "FLEETO stage actions" HD Form Script. Business rules stay on
-// the SERVER (integrations/helpdesk.py); this file only adds convenience:
-//   1. Konnect lookup: type a serial / invoice / chassis / mobile, pick the vehicle
+// buttons from the "FLEETO stage actions" HD Form Script, plus "Edit parts", which
+// opens this form: the Helpdesk ticket panel cannot show the Claimed Parts table.
+// Business rules stay on the SERVER (integrations/helpdesk.py); this file only adds:
+//   1. Konnect lookup: find the vehicle, add the matched serial as a claimed part
 //   2. evidence hint while the warranty claim is still Draft
 //   3. one button per allowed next stage
+//   4. per-part actions: inspect a part, approve or refuse goodwill for an expired part
 
 const FX_API = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
 const FX_LANES = ["Service", "Warranty"];
@@ -14,13 +16,16 @@ const FX_EVIDENCE_BY_CLAIM = {
 	"Instore - Dealer": "fx_distributor_invoice",
 	"Instore - Distributor": "fx_tally_invoice",
 };
+const FX_GOODWILL_ROLE = "FX Operations Head";
 
 frappe.ui.form.on("HD Ticket", {
 	refresh(frm) {
-		if (!FX_LANES.includes(frm.doc.ticket_type) || frm.is_new()) return;
-		fx_stage_buttons(frm);
-		fx_evidence_hint(frm);
+		if (!FX_LANES.includes(frm.doc.ticket_type)) return;
 		frm.add_custom_button(__("Konnect Lookup"), () => fx_lookup(frm), __("FLEETO"));
+		if (frm.is_new()) return;
+		fx_stage_buttons(frm);
+		fx_part_buttons(frm);
+		fx_evidence_hint(frm);
 	},
 	fx_claim_for: fx_evidence_hint,
 	fx_customer_invoice: fx_evidence_hint,
@@ -28,6 +33,7 @@ frappe.ui.form.on("HD Ticket", {
 	fx_tally_invoice: fx_evidence_hint,
 	fx_component_photo: fx_evidence_hint,
 	fx_odometer_photo: fx_evidence_hint,
+	fx_parts_remove: fx_evidence_hint,
 });
 
 function fx_stage_buttons(frm) {
@@ -43,6 +49,30 @@ function fx_stage_buttons(frm) {
 	});
 }
 
+// Buttons for the parts that are waiting on someone: an inspector, or the goodwill approver.
+function fx_part_buttons(frm) {
+	const parts = frm.doc.fx_parts || [];
+	parts
+		.filter((p) => p.state === "To Inspect" && !p.inspection)
+		.forEach((p) =>
+			frm.add_custom_button(__("Inspect {0}", [p.serial_no]), () =>
+				frappe.new_doc("FX Material Inspection", { ticket: frm.doc.name, serial_no: p.serial_no })
+			, __("Parts"))
+		);
+	if (!frappe.user.has_role(FX_GOODWILL_ROLE)) return;
+	parts
+		.filter((p) => p.state === "Goodwill Pending")
+		.forEach((p) => {
+			const decide = (approve) =>
+				frappe
+					.call(FX_API + "decide_goodwill", { ticket: frm.doc.name, part: p.name, approve: approve ? 1 : 0 })
+					.then(() => frm.reload_doc());
+			frm.add_custom_button(__("Approve goodwill: {0}", [p.serial_no]), () => decide(true), __("Parts"));
+			frm.add_custom_button(__("Refuse goodwill: {0}", [p.serial_no]), () => decide(false), __("Parts"));
+		});
+}
+
+// Finds the vehicle in the Konnect data; a matched serial is added as a new claimed part.
 function fx_lookup(frm) {
 	const d = new frappe.ui.Dialog({
 		title: __("Konnect Lookup"),
@@ -59,10 +89,19 @@ function fx_lookup(frm) {
 						frappe.show_alert({ message: __("No vehicle found in Konnect data"), indicator: "orange" });
 						return;
 					}
-					const hit = hits[0]; // first match; the list view shows all if more
+					const hit = hits[0]; // first match; the alert says when there were more
 					frm.set_value("fx_vehicle", hit.name);
-					if (hit.matched_serial) frm.set_value("fx_component_serial", hit.matched_serial);
+					const already = (frm.doc.fx_parts || []).some((p) => p.serial_no === hit.matched_serial);
+					if (hit.matched_serial && !already) {
+						const row = frm.add_child("fx_parts", {
+							serial_no: hit.matched_serial, component_type: hit.matched_component_type,
+						});
+						frm.refresh_field("fx_parts");
+						frappe.show_alert({ message: __("Added part {0}: describe the issue on its row", [row.serial_no]),
+							indicator: "green" });
+					}
 					if (hits.length > 1) frappe.show_alert(__("{0} vehicles matched; using {1}", [hits.length, hit.name]));
+					fx_evidence_hint(frm);
 					d.hide();
 				}),
 	});
@@ -72,6 +111,7 @@ function fx_lookup(frm) {
 function fx_evidence_hint(frm) {
 	if (frm.doc.ticket_type !== "Warranty" || (frm.doc.fx_stage || "Draft") !== "Draft") return;
 	const missing = [];
+	if (!(frm.doc.fx_parts || []).length) missing.push(__("at least one Claimed Part"));
 	const inv = FX_EVIDENCE_BY_CLAIM[frm.doc.fx_claim_for || "Customer Claim"];
 	if (!frm.doc[inv]) missing.push(frappe.meta.get_label(frm.doctype, inv));
 	if (!frm.doc.fx_component_photo && !frm.doc.fx_odometer_photo) missing.push(__("Component or Odometer Photo"));

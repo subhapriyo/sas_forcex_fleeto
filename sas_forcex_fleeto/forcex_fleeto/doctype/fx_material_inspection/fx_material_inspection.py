@@ -1,13 +1,13 @@
 """
-FX Material Inspection (MIR) — Screen 5: the RMA router.
+FX Material Inspection (MIR) — Screen 5: the RMA router, one inspection per claimed part.
 
-The inspector records a finding; submit() executes the settlement:
+The inspector picks a part (by serial) from the ticket's Claimed Parts and records a
+finding; submit() settles THAT part, and the ticket follows its parts:
 
-    Same Return / Repair & Same Return  -> ticket Ready to Dispatch
-    Send to Supplier                    -> draft FX Supplier RMA, ticket At Supplier
-    Issue Credit Note                   -> draft credit note,      ticket Credit Note Pending
-    Replace Unit                        -> registry updated (non-reset), ticket Ready to Dispatch
-    Reject Claim                        -> ticket Claim Rejected
+    Same Return / Repair & Same Return / Replace  -> part To Return
+    Send to Supplier                    -> draft FX Supplier RMA, part To Send to Supplier
+    Issue Credit Note                   -> draft credit note,      part Credit Note
+    Reject Claim                        -> part Rejected
 
 Financial documents are created as DRAFTS. Accounts reviews and submits
 them — the service team never posts to the ledger directly.
@@ -19,24 +19,28 @@ from frappe.model.document import Document
 from frappe.utils import getdate, nowdate
 
 from sas_forcex_fleeto.forcex_fleeto.accounting import make_dealer_credit_note
-from sas_forcex_fleeto.forcex_fleeto.services import settlement, warranty_rules
+from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import part_on_ticket, update_part
+from sas_forcex_fleeto.forcex_fleeto.registry import register_replacement
+from sas_forcex_fleeto.forcex_fleeto.services import claim_parts, settlement, warranty_rules
 from sas_forcex_fleeto.forcex_fleeto.services.constants import (
     ComponentType,
     InspectionFinding,
-    Status,
+    PartState,
 )
 from sas_forcex_fleeto.forcex_fleeto.services.constants import (
     SettlementAction as A,
 )
-from sas_forcex_fleeto.forcex_fleeto.utils import business_rules, move_ticket, settings
+from sas_forcex_fleeto.forcex_fleeto.utils import business_rules, settings
 
 
 class FXMaterialInspection(Document):
-    """The inspector's finding on a returned part, and the settlement it leads to."""
+    """The inspector's finding on one claimed part, and the settlement it leads to."""
 
     def validate(self):
+        """Check the part, pre-fill the settlement from the lane default, then enforce the MD rules
+        (lead-acid never replaced, replacement threshold, scrap tag)."""
+        self._check_part()
         # Konnect invoice of the vehicle on the ticket (HD Ticket -> FX Vehicle Registry)
-        """Pre-fill the settlement from the lane default, then enforce the MD rules (lead-acid never replaced, replacement threshold, scrap tag)."""
         if not self.original_invoice and self.ticket:
             vehicle = frappe.db.get_value("HD Ticket", self.ticket, "fx_vehicle")
             self.original_invoice = frappe.db.get_value("FX Vehicle Registry", vehicle, "konnect_invoice_no") if vehicle else None
@@ -62,51 +66,44 @@ class FXMaterialInspection(Document):
             frappe.throw(_("Enter the Replacement Serial No"))
 
     def on_submit(self):
-        """Carry out the chosen settlement and move the ticket to the matching stage."""
+        """Settle this part and let the ticket follow its parts."""
         action = self.settlement_action
-        ticket = self.ticket
+        values = {"state": claim_parts.on_inspection(action), "inspection": self.name, "settlement_action": action}
 
-        if action in (A.SAME_RETURN, A.REPAIR_RETURN):
-            move_ticket(ticket, Status.READY_TO_DISPATCH, fx_inspection=self.name)
-
-        elif action == A.SUPPLIER_RMA:
-            rma = frappe.get_doc({"doctype": "FX Supplier RMA", "ticket": ticket, "status": "Draft",
-                                  "supplier": self._component_supplier(),
-                                  "dealer_invoiced_value": self.invoiced_value}).insert(ignore_mandatory=True)
-            # Ticket stays "Under Inspection" until the RMA is actually sent
+        if action == A.SUPPLIER_RMA:
+            # The part waits as "To Send to Supplier" until the RMA is actually sent
             # (FX Supplier RMA -> "Sent to Supplier" moves it to At Supplier).
-            move_ticket(ticket, Status.UNDER_INSPECTION, fx_inspection=self.name, fx_supplier_rma=rma.name)
-
+            values["supplier_rma"] = frappe.get_doc({
+                "doctype": "FX Supplier RMA", "ticket": self.ticket, "component_serial": self.serial_no,
+                "status": "Draft", "supplier": self._component_supplier(),
+                "dealer_invoiced_value": self.invoiced_value}).insert(ignore_mandatory=True).name
         elif action == A.CREDIT_NOTE:
-            cn = make_dealer_credit_note(ticket, self.credit_note_amount, remarks=f"MIR {self.name}: {self.finding}")
-            move_ticket(ticket, Status.CREDIT_NOTE_PENDING, fx_inspection=self.name, fx_credit_note=cn)
-
+            values["credit_note"] = make_dealer_credit_note(
+                self.ticket, self.credit_note_amount, remarks=f"MIR {self.name}: {self.serial_no} {self.finding}")
         elif action == A.REPLACE:
-            self._register_replacement()
-            move_ticket(ticket, Status.READY_TO_DISPATCH, fx_inspection=self.name)
+            # New serial from stock keeps the old part's warranty end date (registry.py).
+            register_replacement(self.ticket, self.serial_no, self.replacement_serial, f"MIR {self.name}")
+            values["replaced_by"] = self.replacement_serial
 
-        elif action == A.REJECT:
-            move_ticket(ticket, Status.REJECTED, fx_inspection=self.name)
+        update_part(self.ticket, self.serial_no, **values)
+
+    def _check_part(self):
+        """The serial must be a claimed part on the ticket that is waiting for inspection,
+        and each part is inspected once."""
+        if not (self.ticket and self.serial_no):
+            return
+        part = part_on_ticket(self.ticket, self.serial_no)
+        self.component_type = part.component_type or self.component_type
+        if not self.component_type:
+            frappe.throw(_("Set the component type on claimed part {0} first").format(self.serial_no))
+        if self.docstatus == 0 and part.state != PartState.TO_INSPECT:
+            frappe.throw(_("Part {0} is '{1}'. Only parts that are To Inspect can be inspected.")
+                         .format(self.serial_no, part.state))
+        if frappe.db.exists("FX Material Inspection", {"ticket": self.ticket, "serial_no": self.serial_no,
+                                                       "docstatus": 1, "name": ["!=", self.name]}):
+            frappe.throw(_("Part {0} already has a submitted inspection").format(self.serial_no))
 
     # ----------------------------------------------------------------------
     def _component_supplier(self):
         """Supplier is picked on the RMA by the warranty team (no item master link yet)."""
         return None
-
-    def _register_replacement(self):
-        """Non-reset rule: the new serial inherits the OLD serial's end date."""
-        vehicle = frappe.db.get_value("HD Ticket", self.ticket, "fx_vehicle")
-        reg = frappe.get_doc("FX Vehicle Registry", vehicle)
-        old = next((c for c in reg.components if c.serial_no == self.serial_no), None)
-        if not old or not old.warranty_end:
-            frappe.throw(_("Original serial {0} not found on vehicle {1}").format(self.serial_no, vehicle))
-
-        with business_rules("Replacement not allowed"):
-            end = warranty_rules.continued_warranty_end(getdate(old.warranty_end), getdate(nowdate()))
-        old.status, old.replaced_by_serial = "Replaced", self.replacement_serial
-        reg.append("components", {
-            "component_type": old.component_type, "serial_no": self.replacement_serial,
-            "warranty_start": old.warranty_start, "warranty_end": end, "source_column": f"Replacement ({self.name})",
-        })
-        reg.flags.ignore_permissions = True
-        reg.save()

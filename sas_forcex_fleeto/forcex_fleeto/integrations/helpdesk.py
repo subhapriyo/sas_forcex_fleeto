@@ -8,9 +8,15 @@ Design (decided by the Helpdesk trial, 05-Nov-2026, helpdesk v1.30.2):
     We never touch `status`, Helpdesk never touches `fx_stage`.
   * Only tickets whose HD Ticket Type is "Service" or "Warranty" are FLEETO
     tickets; every other Helpdesk ticket behaves exactly as stock Helpdesk.
-  * Agents move stages from the Helpdesk header ("→ <next stage>" buttons,
-    an HD Form Script) or the Desk form (public/js/hd_ticket_fx.js).
-    Both call set_stage(), which runs the same validate hook.
+  * One ticket can cover several faulty parts of the same vehicle: the
+    Claimed Parts table (`fx_parts`, rows of FX Claimed Part). Each part is
+    received, inspected and settled on its own; on a warranty claim the
+    ticket's stage follows from all its parts (services/claim_parts).
+  * Agents move the stages they own by button: the Helpdesk header ("→ <stage>",
+    an HD Form Script) or the Desk form (public/js/hd_ticket_fx.js). Stages that
+    documents decide (goodwill, inspection, supplier) have no buttons.
+    The Helpdesk agent screen cannot show tables, so it shows a one-line parts
+    summary and an "Edit parts" button that opens the Desk form.
 
 Wiring (hooks.py):
     doc_events["HD Ticket"]["validate"] -> validate_hd_ticket
@@ -22,17 +28,20 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
-from frappe.utils import getdate, nowdate
+from frappe.utils import cint, getdate, nowdate
 
-from sas_forcex_fleeto.forcex_fleeto.services import ticket_flow, warranty_rules
+from sas_forcex_fleeto.forcex_fleeto.services import claim_parts, ticket_flow, warranty_rules
 from sas_forcex_fleeto.forcex_fleeto.services.constants import (
     ClaimFor,
+    PartState,
     Status,
     TicketType,
 )
-from sas_forcex_fleeto.forcex_fleeto.utils import business_rules, warranty_policy
+from sas_forcex_fleeto.forcex_fleeto.utils import business_rules, move_ticket, warranty_policy
 
 LANES = {TicketType.SERVICE.value, TicketType.WARRANTY.value}
+PART_DOCTYPE = "FX Claimed Part"
+
 # ASSUMPTION (decision D3): the MD's goodwill approval is recorded by the Operations Head.
 GOODWILL_APPROVER_ROLE = "FX Operations Head"
 
@@ -40,6 +49,10 @@ GOODWILL_APPROVER_ROLE = "FX Operations Head"
 EVIDENCE = {"fx_customer_invoice": "customer_invoice", "fx_distributor_invoice": "distributor_invoice",
             "fx_tally_invoice": "tally_invoice", "fx_component_photo": "component_photo",
             "fx_odometer_photo": "odometer_photo"}
+
+# Claimed Part columns only the system writes (receipt, goodwill decision, inspection, RMA).
+PART_SYSTEM_FIELDS = ("state", "warranty_status", "warranty_expires_on", "goodwill_decided_by",
+                      "inspection", "settlement_action", "supplier_rma", "credit_note", "replaced_by")
 
 
 def _f(fieldname, fieldtype, label, after, **kw):
@@ -52,18 +65,15 @@ CUSTOM_FIELDS = {"HD Ticket": [
        in_standard_filter=1, in_list_view=1, read_only=1),
     _f("fx_claim_for", "Select", "Claim For", "fx_stage", options="\n".join(["", *ClaimFor.values()])),
     _f("fx_business_partner", "Link", "Dealer / Distributor", "fx_claim_for", options="Customer"),
-    _f("fx_vehicle", "Link", "Vehicle", "fx_business_partner", options="FX Vehicle Registry"),
+    _f("fx_col1", "Column Break", "", "fx_business_partner"),
+    _f("fx_vehicle", "Link", "Vehicle", "fx_col1", options="FX Vehicle Registry"),
     _f("fx_odometer_km", "Int", "Odometer (km)", "fx_vehicle"),
-    _f("fx_col1", "Column Break", "", "fx_odometer_km"),
-    _f("fx_component_type", "Data", "Component", "fx_col1", read_only=1),
-    _f("fx_component_serial", "Data", "Component Serial", "fx_component_type", search_index=1),
-    _f("fx_warranty_status", "Data", "Warranty Status", "fx_component_serial", read_only=1),
-    _f("fx_warranty_expires_on", "Date", "Warranty Expires On", "fx_warranty_status", read_only=1),
-    _f("fx_override_reason", "Small Text", "Part override reason", "fx_warranty_expires_on"),
-    _f("fx_goodwill_requested", "Check", "Goodwill requested", "fx_override_reason"),
-    _f("fx_goodwill_approved_by", "Link", "Goodwill approved by", "fx_goodwill_requested", options="User", read_only=1),
-    # evidence
-    _f("fx_ev_section", "Section Break", "Evidence", "fx_goodwill_approved_by", collapsible=1),
+    # one row per faulty part (Helpdesk shows the summary line; the table is edited in Desk)
+    _f("fx_parts_section", "Section Break", "Claimed Parts", "fx_odometer_km"),
+    _f("fx_parts", "Table", "Claimed Parts", "fx_parts_section", options=PART_DOCTYPE),
+    _f("fx_parts_summary", "Small Text", "Parts", "fx_parts", read_only=1),
+    # evidence (once per ticket: one invoice, at least one photo)
+    _f("fx_ev_section", "Section Break", "Evidence", "fx_parts_summary", collapsible=1),
     _f("fx_customer_invoice", "Attach", "Customer Invoice", "fx_ev_section"),
     _f("fx_distributor_invoice", "Attach", "Distributor Invoice", "fx_customer_invoice"),
     _f("fx_tally_invoice", "Attach", "Tally Invoice", "fx_distributor_invoice"),
@@ -78,22 +88,23 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_triage_outcome", "Select", "Triage Outcome", "fx_call_channel",
        options="\nResolved Remotely\nEscalate to Field Technician\nSend Component to Factory"),
     _f("fx_triage_checks", "Table", "Checklist", "fx_triage_outcome", options="FX Triage Check"),
-    # settlement links (filled by MIR / RMA / accounting)
-    _f("fx_settle_section", "Section Break", "Settlement", "fx_triage_checks", collapsible=1),
-    _f("fx_inspection", "Link", "Material Inspection", "fx_settle_section", options="FX Material Inspection", read_only=1),
-    _f("fx_supplier_rma", "Link", "Supplier RMA", "fx_inspection", options="FX Supplier RMA", read_only=1),
-    _f("fx_settle_col", "Column Break", "", "fx_supplier_rma"),
-    _f("fx_credit_note", "Link", "Credit Note", "fx_settle_col", options="Sales Invoice", read_only=1),
-    _f("fx_delivery_note", "Link", "FOC / Warranty Challan", "fx_credit_note", options="Delivery Note", read_only=1),
+    # dispatch (inspection, RMA and credit note links now live on each part row)
+    _f("fx_settle_section", "Section Break", "Dispatch", "fx_triage_checks", collapsible=1),
+    _f("fx_delivery_note", "Link", "FOC / Warranty Challan", "fx_settle_section", options="Delivery Note", read_only=1),
     _f("fx_advance_warranty_claim_invoice", "Data", "Advance Warranty Claim Invoice", "fx_delivery_note"),
     _f("fx_demo_key", "Data", "Demo key", "fx_advance_warranty_claim_invoice", hidden=1, read_only=1),
 ]}
 
+# The one-part fields these parts rows replaced; patches/move_parts_to_table.py moves
+# their data into a row and then removes them.
+RETIRED_FIELDS = ("fx_component_type", "fx_component_serial", "fx_warranty_status", "fx_warranty_expires_on",
+                  "fx_override_reason", "fx_goodwill_requested", "fx_goodwill_approved_by",
+                  "fx_inspection", "fx_supplier_rma", "fx_settle_col", "fx_credit_note")
+
 # Shown in the Helpdesk agent / portal ticket panel (HD Ticket Template)
-TEMPLATE_FIELDS = ["fx_stage", "fx_claim_for", "fx_business_partner", "fx_vehicle", "fx_component_serial",
-                   "fx_warranty_status", "fx_override_reason", "fx_goodwill_requested", "fx_odometer_km",
-                   "fx_customer_invoice", "fx_component_photo"]
-HIDE_FROM_CUSTOMER = {"fx_stage", "fx_warranty_status", "fx_override_reason"}
+TEMPLATE_FIELDS = ["fx_stage", "fx_claim_for", "fx_business_partner", "fx_vehicle", "fx_parts_summary",
+                   "fx_odometer_km", "fx_customer_invoice", "fx_component_photo"]
+HIDE_FROM_CUSTOMER = {"fx_stage"}
 
 FORM_SCRIPT_NAME = "FLEETO stage actions"
 # Helpdesk form-script contract (helpdesk/desk/src/composables/formCustomisation.ts):
@@ -102,6 +113,7 @@ FORM_SCRIPT_NAME = "FLEETO stage actions"
 #   We use those on purpose: on Helpdesk 1.30 (frappe-ui 1.0.0-beta.24) a grouped dropdown
 #   item ("Stage: X" menu) rendered fine but its onClick never fired when tested on the
 #   bench, so no request reached the server. Re-test before switching back to a dropdown.
+#   "Edit parts" opens the Desk form: the Helpdesk ticket panel only shows simple fields.
 FORM_SCRIPT = """
 async function setupForm({ doc, call, toast }) {
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
@@ -117,6 +129,7 @@ async function setupForm({ doc, call, toast }) {
       ? run("receive_material", { ticket: doc.name }, "Material received")
       : run("set_stage", { ticket: doc.name, stage }, "Moved to " + stage),
   }));
+  actions.push({ label: "Edit parts", onClick: () => window.open("/desk/hd-ticket/" + encodeURIComponent(doc.name), "_blank") });
   return { actions };
 }
 """
@@ -138,86 +151,155 @@ def validate_hd_ticket(doc, method=None):
     before = doc.get_doc_before_save()
     old = before.get("fx_stage") if before else None
 
-    _match_and_warranty(doc)  # refresh warranty status first: the gate below depends on it
+    _keep_system_part_fields(doc, before)
+    for part in doc.get("fx_parts") or []:
+        _match_and_warranty(doc, part)  # refresh warranty first: the gate below depends on it
+    doc.fx_parts_summary = _summary(doc.get("fx_parts") or [])
+
     with business_rules("Invalid stage change"):
         ticket_flow.assert_transition(t, old, doc.fx_stage)
         ticket_flow.check_warranty_gate(old, doc.fx_stage, in_warranty=_in_warranty(doc),
                                         may_approve_goodwill=_may_approve_goodwill())
-    if old == Status.GOODWILL_PENDING and doc.fx_stage == Status.UNDER_INSPECTION:
-        doc.fx_goodwill_approved_by = frappe.session.user  # audit: who released the goodwill claim
+    _documents_drive_their_stages(doc, t, old)
     _evidence_gate(doc, t, old)
 
 
+def _keep_system_part_fields(doc, before):
+    """Part states and settlement links are written only by the system (receipt, goodwill,
+    inspection, RMA), straight to the database. A form saved from an older copy, or an API
+    client, must not wind them back: keep what the database has; new rows start as New.
+    A part that has already moved on cannot be removed from the claim."""
+    saved = {p.name: p for p in (before.get("fx_parts") if before else [])}
+    for part in doc.get("fx_parts") or []:
+        old_part = saved.pop(part.name, None)
+        for field in PART_SYSTEM_FIELDS:
+            part.set(field, old_part.get(field) if old_part else None)
+        part.state = part.state or PartState.NEW
+    for gone in saved.values():
+        if gone.state != PartState.NEW:
+            frappe.throw(_("Part {0} is already {1}; it cannot be removed from the claim.")
+                         .format(gone.serial_no, gone.state))
+
+
+def _documents_drive_their_stages(doc, t, old):
+    """Goodwill, inspection and supplier stages move only through their documents."""
+    if (t == TicketType.WARRANTY and old in ticket_flow.DOCUMENT_DRIVEN and doc.fx_stage != old
+            and not doc.flags.fx_stage_by_system):
+        frappe.throw(_("At '{0}' the claim moves on through goodwill decisions, inspections and supplier "
+                       "returns, not by hand.").format(old), title=_("Invalid stage change"))
+
+
 def _in_warranty(doc) -> bool:
-    return doc.get("fx_warranty_status") == "Active"
+    """At least one part may go to inspection (in warranty, or goodwill approved)."""
+    return any(p.warranty_status == "Active" or p.state == PartState.TO_INSPECT for p in doc.get("fx_parts") or [])
 
 
 def _may_approve_goodwill() -> bool:
     return GOODWILL_APPROVER_ROLE in frappe.get_roles()
 
 
-def _registry_row(doc):
-    """The Konnect component row matching this ticket's vehicle and serial, if there is one."""
-    if not (doc.get("fx_vehicle") and doc.get("fx_component_serial")):
+def _summary(parts) -> str:
+    return claim_parts.summary([(p.component_type or "Part", p.serial_no, p.warranty_status, p.state) for p in parts])
+
+
+def _registry_row(vehicle, serial):
+    """The Konnect component row for this vehicle and serial, if there is one."""
+    if not (vehicle and serial):
         return None
     return frappe.db.get_value(
-        "FX Vehicle Component",
-        {"parent": doc.fx_vehicle, "parenttype": "FX Vehicle Registry", "serial_no": doc.fx_component_serial},
+        "FX Vehicle Component", {"parent": vehicle, "parenttype": "FX Vehicle Registry", "serial_no": serial},
         ["component_type", "warranty_start", "warranty_end"], as_dict=True)
 
 
-def _match_and_warranty(doc):
-    """Part discrepancy & override (SOW §1) + warranty status, evaluated on the ticket's creation day."""
-    if not doc.get("fx_component_serial"):
+def _match_and_warranty(doc, part):
+    """Part discrepancy & override (SOW §1) + warranty status, for one claimed part,
+    evaluated on the ticket's creation day."""
+    if not part.get("serial_no"):
         return
-    row = _registry_row(doc)
-    if not row and doc.fx_stage != Status.DRAFT and not doc.get("fx_override_reason"):
-        frappe.throw(_("Serial {0} is not on this vehicle in Konnect. Enter a Part Override Reason.")
-                     .format(doc.fx_component_serial))
+    row = _registry_row(doc.get("fx_vehicle"), part.serial_no)
+    if not row and doc.fx_stage != Status.DRAFT and not part.get("override_reason"):
+        frappe.throw(_("Serial {0} is not on this vehicle in Konnect. Enter a Part Override Reason on that part.")
+                     .format(part.serial_no))
     if row:
-        doc.fx_component_type = row.component_type
-    if not doc.get("fx_component_type"):
+        part.component_type = row.component_type
+    if not part.get("component_type"):
         return
     on = getdate(doc.creation) if doc.get("creation") else getdate(nowdate())
     model = frappe.db.get_value("FX Vehicle Registry", doc.fx_vehicle, "model") if doc.get("fx_vehicle") else None
-    policy = warranty_policy(doc.fx_component_type, model)
+    policy = warranty_policy(part.component_type, model)
     km = {"km_limit": policy.km_limit if policy else None, "odometer_km": doc.get("fx_odometer_km")}
     if row and row.warranty_end:
         result = warranty_rules.status_for_end(getdate(row.warranty_end), on, **km)
     else:  # override case: fall back to the vehicle's sale date
         sale = frappe.db.get_value("FX Vehicle Registry", doc.fx_vehicle, "invoice_date") if doc.get("fx_vehicle") else None
         result = warranty_rules.evaluate(getdate(sale) if sale else None, policy.months if policy else 0, on=on, **km)
-    doc.fx_warranty_status = result.status
-    doc.fx_warranty_expires_on = result.expires_on
+    part.warranty_status = result.status
+    part.warranty_expires_on = result.expires_on
 
 
 def _evidence_gate(doc, t, old):
-    """Screen 1: a warranty claim cannot leave Draft without the invoice + a photo."""
+    """Screen 1: a warranty claim cannot leave Draft without its parts, the invoice and a photo."""
     if t != TicketType.WARRANTY or old not in (None, Status.DRAFT) or doc.fx_stage == Status.DRAFT:
         return
     missing = warranty_rules.missing_evidence(doc.get("fx_claim_for") or ClaimFor.CUSTOMER,
                                               {key: doc.get(f) for f, key in EVIDENCE.items()})
-    if missing:
-        labels = {key: doc.meta.get_label(f) for f, key in EVIDENCE.items()}
-        readable = [" or ".join(labels.get(x, x) for x in m.split(" or ")) for m in missing]
+    labels = {key: doc.meta.get_label(f) for f, key in EVIDENCE.items()}
+    readable = [" or ".join(labels.get(x, x) for x in m.split(" or ")) for m in missing]
+    if not doc.get("fx_parts"):
+        readable.insert(0, _("at least one Claimed Part"))
+    if readable:
         frappe.throw(_("Attach before submitting: {0}").format(", ".join(readable)), title=_("Evidence missing"))
 
 
 # ==========================================================================
-# Agent actions (Helpdesk header dropdown + Desk buttons)
+# Parts: one place that changes a part and keeps the ticket's stage in step
+# ==========================================================================
+def part_on_ticket(ticket: str, serial: str):
+    """The claimed part with this serial on this ticket (refuses if there is none)."""
+    part = frappe.db.get_value(PART_DOCTYPE, {"parent": ticket, "parenttype": "HD Ticket", "serial_no": serial},
+                               ["name", "serial_no", "component_type", "state", "warranty_status"], as_dict=True)
+    if not part:
+        frappe.throw(_("Serial {0} is not a claimed part on ticket {1}").format(serial, ticket))
+    return part
+
+
+def update_part(ticket: str, serial: str, **values) -> str:
+    """Write a part's system fields, then move the ticket to where its parts now lead."""
+    frappe.db.set_value(PART_DOCTYPE, part_on_ticket(ticket, serial).name, values)
+    return sync_stage(ticket)
+
+
+def sync_stage(ticket: str) -> str:
+    """Bring a warranty claim's stage in line with its parts (services/claim_parts.ticket_stage).
+    Only stages that documents drive are synced; button stages (dispatch, closing) stay put."""
+    doc = frappe.get_doc("HD Ticket", ticket)
+    parts = doc.get("fx_parts") or []
+    if lane(doc) != TicketType.WARRANTY or not parts or doc.fx_stage not in ticket_flow.DOCUMENT_DRIVEN:
+        doc.db_set("fx_parts_summary", _summary(parts), update_modified=False)
+        return doc.fx_stage
+    stage = claim_parts.ticket_stage([p.state for p in parts])
+    if stage != doc.fx_stage:
+        move_ticket(ticket, stage)
+    else:
+        doc.db_set("fx_parts_summary", _summary(parts), update_modified=False)
+    return stage
+
+
+# ==========================================================================
+# Agent actions (Helpdesk header buttons + Desk buttons)
 # ==========================================================================
 def next_stages_for(doc) -> list[str]:
     """Stages the current user may move this ticket to now; these become the buttons.
 
     Same rules as validate_hd_ticket, so a button is never offered that the save
-    would then refuse (e.g. "Under Inspection" for someone who cannot approve goodwill).
+    would then refuse. Document-driven stages offer none (ticket_flow.manual_next_statuses).
     """
     t = lane(doc)
     if not t:
         return []
     current = doc.get("fx_stage") or Status.DRAFT
     allowed = []
-    for stage in ticket_flow.next_statuses(t, current):
+    for stage in ticket_flow.manual_next_statuses(t, current):
         try:
             ticket_flow.check_warranty_gate(current, stage, in_warranty=_in_warranty(doc),
                                             may_approve_goodwill=_may_approve_goodwill())
@@ -238,7 +320,7 @@ def next_stages(ticket: str) -> list[str]:
 def set_stage(ticket: str, stage: str) -> str:
     """Move a ticket one step. Every rule runs in validate_hd_ticket on save."""
     if stage == Status.MATERIAL_RECEIVED:
-        # Receiving the part is also the warranty decision; never leave a claim parked here.
+        # Receiving the parts is also the warranty decision; never leave a claim parked here.
         return receive_material(ticket)
     doc = frappe.get_doc("HD Ticket", ticket)
     doc.check_permission("write")
@@ -249,15 +331,37 @@ def set_stage(ticket: str, stage: str) -> str:
 
 @frappe.whitelist()
 def receive_material(ticket: str) -> str:
-    """Warranty lane, first diamond: material in hand -> inspection, goodwill or rejection."""
+    """Warranty lane, first diamond: the parts are in hand, so each part is decided on its own:
+    in warranty -> inspect, expired with goodwill asked -> goodwill, otherwise rejected."""
     doc = frappe.get_doc("HD Ticket", ticket)
     doc.check_permission("write")
+    if lane(doc) != TicketType.WARRANTY:
+        frappe.throw(_("Only warranty claims receive material"))
+    if not doc.get("fx_parts"):
+        frappe.throw(_("Add the faulty parts to Claimed Parts first"))
     doc.fx_stage = Status.MATERIAL_RECEIVED
     doc.save()
-    doc.fx_stage = ticket_flow.after_material_receipt(
-        is_in_warranty=doc.get("fx_warranty_status") == "Active", wants_goodwill=bool(doc.get("fx_goodwill_requested")))
-    doc.save()
-    return doc.fx_stage
+    for part in doc.fx_parts:
+        if part.state == PartState.NEW:
+            frappe.db.set_value(PART_DOCTYPE, part.name, "state", claim_parts.on_receipt(
+                in_warranty=part.warranty_status == "Active", wants_goodwill=bool(part.goodwill_requested)))
+    return sync_stage(ticket)
+
+
+@frappe.whitelist()
+def decide_goodwill(ticket: str, part: str, approve: int | str) -> str:
+    """The Operations Head approves or refuses goodwill for ONE expired part."""
+    if not _may_approve_goodwill():
+        frappe.throw(_("Only {0} can decide goodwill").format(GOODWILL_APPROVER_ROLE), frappe.PermissionError)
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("write")
+    row = next((p for p in doc.get("fx_parts") or [] if p.name == part), None)
+    if not row:
+        frappe.throw(_("That part is not on this ticket"))
+    with business_rules("Goodwill decision not allowed"):
+        state = claim_parts.on_goodwill(row.state, approve=bool(cint(approve)))
+    frappe.db.set_value(PART_DOCTYPE, row.name, {"state": state, "goodwill_decided_by": frappe.session.user})
+    return sync_stage(ticket)
 
 
 # ==========================================================================
@@ -280,6 +384,7 @@ def setup():
         tpl_name = "Default"
     if frappe.db.exists("HD Ticket Template", tpl_name):
         tpl = frappe.get_doc("HD Ticket Template", tpl_name)
+        tpl.fields = [f for f in tpl.fields if f.fieldname not in RETIRED_FIELDS]  # one-part fields are gone
         have = {f.fieldname for f in tpl.fields}
         for fn in TEMPLATE_FIELDS:
             if fn not in have:

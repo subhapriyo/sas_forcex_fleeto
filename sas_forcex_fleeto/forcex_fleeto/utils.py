@@ -76,12 +76,13 @@ def move_ticket(ticket: str, new_stage: str, **values) -> None:
 
     Sets `fx_stage` (never Helpdesk's own `status`) and goes through save(),
     so the stage guard in integrations.helpdesk.validate_hd_ticket still runs.
-    `values` are fx_* fields to set at the same time (e.g. fx_inspection=...).
+    `values` are other fx_* ticket fields to set at the same time.
     """
     doc = frappe.get_doc("HD Ticket", ticket)
     doc.update(values)
     doc.fx_stage = new_stage
     doc.flags.ignore_permissions = True  # caller already passed its own permission check
+    doc.flags.fx_stage_by_system = True  # a document moved it, so document-driven stages may change
     doc.save()
 
 

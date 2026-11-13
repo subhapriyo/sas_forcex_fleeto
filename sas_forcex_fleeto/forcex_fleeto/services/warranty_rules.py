@@ -143,7 +143,9 @@ _DEFAULTS: dict[WarrantyRoute, dict[str, A]] = {
 # Actions that are *allowed* per lane (REJECT is always allowed).
 _ALLOWED: dict[WarrantyRoute, set[A]] = {
     WarrantyRoute.LEAD_ACID: {A.SAME_RETURN, A.CREDIT_NOTE},
-    WarrantyRoute.SUPPLIER: {A.SAME_RETURN, A.SUPPLIER_RMA, A.CREDIT_NOTE},
+    # Lithium: no in-house cell repair. A faulty pack goes to the supplier, or is swapped
+    # from FLEETO's stock (Replace Unit); either way the new serial keeps the old end date.
+    WarrantyRoute.SUPPLIER: {A.SAME_RETURN, A.SUPPLIER_RMA, A.CREDIT_NOTE, A.REPLACE},
     WarrantyRoute.FACTORY: {A.SAME_RETURN, A.REPAIR_RETURN, A.CREDIT_NOTE, A.REPLACE},
 }
 
