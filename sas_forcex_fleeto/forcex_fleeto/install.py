@@ -72,6 +72,9 @@ def after_install():
     from .integrations import helpdesk
 
     helpdesk.setup()  # FLEETO tickets live in ForceX Helpdesk (HD Ticket)
+    from .integrations.helpdesk_list import reorder_standard_views
+
+    reorder_standard_views()  # Public Views: Customer after ID, like the default list
     grant_bulk_import()
 
     # Read-only field on a Single: defaults are not written for existing records

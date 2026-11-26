@@ -129,7 +129,7 @@ async function setupForm({ doc, call, toast }) {
       ? run("receive_material", { ticket: doc.name }, "Material received")
       : run("set_stage", { ticket: doc.name, stage }, "Moved to " + stage),
   }));
-  actions.push({ label: "Edit parts", onClick: () => window.open("/desk/hd-ticket/" + encodeURIComponent(doc.name), "_blank") });
+  actions.push({ label: "Edit parts & evidence", onClick: () => window.open("/desk/hd-ticket/" + encodeURIComponent(doc.name), "_blank") });
   return { actions };
 }
 """

@@ -240,7 +240,11 @@ add_to_apps_screen = [
 # Request Events
 # ----------------
 # before_request = ["sas_forcex_fleeto.utils.before_request"]
-# after_request = ["sas_forcex_fleeto.utils.after_request"]
+# "Helpdesk (Desk)" link in the ForceX Helpdesk sidebar
+after_request = ["sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk_desk_link.after_request"]
+
+# Helpdesk ticket list: Customer right after ID (integrations/helpdesk_list.py)
+override_doctype_class = {"HD Ticket": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk_list.FleetoHDTicket"}
 
 # Job Events
 # ----------
