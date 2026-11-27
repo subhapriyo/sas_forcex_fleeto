@@ -155,6 +155,31 @@ async function setupForm({ doc, call, toast }) {
 """
 
 
+
+# Columns of an HD Ticket Template Field row that we carry over when re-ordering the rows.
+_TEMPLATE_ROW_KEYS = ("fieldname", "required", "hide_from_customer", "visible_to",
+                      "editable_after_creation", "placeholder", "url_method")
+
+
+def ordered_template_rows(rows: list[dict]) -> list[dict]:
+    """The Default template's rows as they should be: FLEETO's fields first in TEMPLATE_FIELDS
+    order (added if missing), Ticket Type and Customer required, Ticket Type / Customer / Priority
+    for agents only, then any other rows the site added, unchanged. Retired fields are dropped.
+    Pure: works on plain dicts, so it is unit-tested without a site."""
+    rows = [r for r in rows if r.get("fieldname") not in RETIRED_FIELDS]
+    by_name = {r["fieldname"]: r for r in rows}
+    ours = []
+    for fn in TEMPLATE_FIELDS:
+        row = dict(by_name.get(fn) or {"fieldname": fn, "hide_from_customer": int(fn in HIDE_FROM_CUSTOMER)})
+        row["required"] = int(fn in TEMPLATE_REQUIRED)
+        if fn in AGENTS_ONLY:  # the customer portal's own New Ticket form stays as it was
+            row["hide_from_customer"] = 1
+            row["visible_to"] = "Agents"
+        ours.append(row)
+    others = [r for r in rows if r["fieldname"] not in TEMPLATE_FIELDS]
+    return [{k: r.get(k) for k in _TEMPLATE_ROW_KEYS if r.get(k) is not None} for r in ours + others]
+
+
 def lane(doc) -> str | None:
     return doc.ticket_type if doc.get("ticket_type") in LANES else None
 
@@ -404,22 +429,9 @@ def setup():
         tpl_name = "Default"
     if frappe.db.exists("HD Ticket Template", tpl_name):
         tpl = frappe.get_doc("HD Ticket Template", tpl_name)
-        rows = [f for f in tpl.fields if f.fieldname not in RETIRED_FIELDS]  # one-part fields are gone
-        by_name = {f.fieldname: f for f in rows}
-        ours = []
-        for fn in TEMPLATE_FIELDS:
-            row = by_name.get(fn) or frappe._dict(fieldname=fn, hide_from_customer=int(fn in HIDE_FROM_CUSTOMER))
-            row.required = int(fn in TEMPLATE_REQUIRED)
-            if fn in AGENTS_ONLY:  # the customer portal's own New Ticket form stays as it was
-                row.hide_from_customer = 1
-                row.visible_to = "Agents"
-            ours.append(row)
-        others = [f for f in rows if f.fieldname not in TEMPLATE_FIELDS]
         tpl.set("fields", [])
-        for row in ours + others:  # FLEETO's fields first, in TEMPLATE_FIELDS order
-            tpl.append("fields", {k: row.get(k) for k in ("fieldname", "required", "hide_from_customer",
-                                                          "visible_to", "editable_after_creation",
-                                                          "placeholder", "url_method") if row.get(k) is not None})
+        for row in ordered_template_rows([f.as_dict() for f in tpl.fields]):
+            tpl.append("fields", row)
         tpl.save(ignore_permissions=True)
     fs = frappe.db.exists("HD Form Script", FORM_SCRIPT_NAME)
     values = {"dt": "HD Ticket", "apply_to": "Form", "enabled": 1, "apply_on_new_page": 1, "script": FORM_SCRIPT.strip()}
