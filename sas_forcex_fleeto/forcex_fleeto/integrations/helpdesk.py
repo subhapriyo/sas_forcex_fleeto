@@ -66,7 +66,10 @@ def _f(fieldname, fieldtype, label, after, **kw):
 
 
 CUSTOM_FIELDS = {"HD Ticket": [
-    _f("fx_section", "Section Break", "FLEETO Service & Warranty", "description"),
+    # Its own tab on the Desk form, right after Details (before Helpdesk's SLA tab): without
+    # it the FLEETO sections landed inside the SLA tab. "Edit parts & evidence" opens it.
+    _f("fx_tab", "Tab Break", "FLEETO", "key"),
+    _f("fx_section", "Section Break", "FLEETO Service & Warranty", "fx_tab"),
     _f("fx_stage", "Select", "Stage", "fx_section", options="\n".join(Status.values()), default=Status.DRAFT,
        in_standard_filter=1, in_list_view=1, read_only=1, depends_on=NOT_ON_NEW_TICKET),
     _f("fx_claim_for", "Select", "Claim For", "fx_stage", options="\n".join(["", *ClaimFor.values()])),
@@ -139,7 +142,7 @@ async function setupForm({ doc, call, toast }) {
       ? run("receive_material", { ticket: doc.name }, "Material received")
       : run("set_stage", { ticket: doc.name, stage }, "Moved to " + stage),
   }));
-  actions.push({ label: "Edit parts & evidence", onClick: () => window.open("/desk/hd-ticket/" + encodeURIComponent(doc.name), "_blank") });
+  actions.push({ label: "Edit parts & evidence", onClick: () => window.open("/desk/hd-ticket/" + encodeURIComponent(doc.name) + "#fx_tab", "_blank") });
   return { actions };
 }
 """
