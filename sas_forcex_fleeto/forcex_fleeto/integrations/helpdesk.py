@@ -55,6 +55,12 @@ PART_SYSTEM_FIELDS = ("state", "warranty_status", "warranty_expires_on", "goodwi
                       "inspection", "settlement_action", "supplier_rma", "credit_note", "replaced_by")
 
 
+# Shown on an existing ticket only (depends_on): a new ticket has no stage yet, and its parts
+# and files are added on the Desk form ("Edit parts & evidence"), which has the uploaders.
+# Helpdesk's New Ticket form has no name yet; an existing ticket and the Desk form do.
+NOT_ON_NEW_TICKET = "eval:doc.name"
+
+
 def _f(fieldname, fieldtype, label, after, **kw):
     return {"fieldname": fieldname, "fieldtype": fieldtype, "label": label, "insert_after": after, **kw}
 
@@ -62,7 +68,7 @@ def _f(fieldname, fieldtype, label, after, **kw):
 CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_section", "Section Break", "FLEETO Service & Warranty", "description"),
     _f("fx_stage", "Select", "Stage", "fx_section", options="\n".join(Status.values()), default=Status.DRAFT,
-       in_standard_filter=1, in_list_view=1, read_only=1),
+       in_standard_filter=1, in_list_view=1, read_only=1, depends_on=NOT_ON_NEW_TICKET),
     _f("fx_claim_for", "Select", "Claim For", "fx_stage", options="\n".join(["", *ClaimFor.values()])),
     _f("fx_business_partner", "Link", "Dealer / Distributor", "fx_claim_for", options="Customer"),
     _f("fx_col1", "Column Break", "", "fx_business_partner"),
@@ -71,14 +77,14 @@ CUSTOM_FIELDS = {"HD Ticket": [
     # one row per faulty part (Helpdesk shows the summary line; the table is edited in Desk)
     _f("fx_parts_section", "Section Break", "Claimed Parts", "fx_odometer_km"),
     _f("fx_parts", "Table", "Claimed Parts", "fx_parts_section", options=PART_DOCTYPE),
-    _f("fx_parts_summary", "Small Text", "Parts", "fx_parts", read_only=1),
+    _f("fx_parts_summary", "Small Text", "Parts", "fx_parts", read_only=1, depends_on=NOT_ON_NEW_TICKET),
     # evidence (once per ticket: one invoice, at least one photo)
     _f("fx_ev_section", "Section Break", "Evidence", "fx_parts_summary", collapsible=1),
-    _f("fx_customer_invoice", "Attach", "Customer Invoice", "fx_ev_section"),
+    _f("fx_customer_invoice", "Attach", "Customer Invoice", "fx_ev_section", depends_on=NOT_ON_NEW_TICKET),
     _f("fx_distributor_invoice", "Attach", "Distributor Invoice", "fx_customer_invoice"),
     _f("fx_tally_invoice", "Attach", "Tally Invoice", "fx_distributor_invoice"),
     _f("fx_ev_col", "Column Break", "", "fx_tally_invoice"),
-    _f("fx_component_photo", "Attach Image", "Component Photo", "fx_ev_col"),
+    _f("fx_component_photo", "Attach Image", "Component Photo", "fx_ev_col", depends_on=NOT_ON_NEW_TICKET),
     _f("fx_odometer_photo", "Attach Image", "Odometer Photo", "fx_component_photo"),
     # tele-triage (Screen 2)
     _f("fx_triage_section", "Section Break", "Tele-Calling Triage", "fx_odometer_photo", collapsible=1,
@@ -101,9 +107,13 @@ RETIRED_FIELDS = ("fx_component_type", "fx_component_serial", "fx_warranty_statu
                   "fx_override_reason", "fx_goodwill_requested", "fx_goodwill_approved_by",
                   "fx_inspection", "fx_supplier_rma", "fx_settle_col", "fx_credit_note")
 
-# Shown in the Helpdesk agent / portal ticket panel (HD Ticket Template)
-TEMPLATE_FIELDS = ["fx_stage", "fx_claim_for", "fx_business_partner", "fx_vehicle", "fx_parts_summary",
-                   "fx_odometer_km", "fx_customer_invoice", "fx_component_photo"]
+# HD Ticket Template "Default", in this order: Helpdesk's New Ticket form and the ticket's
+# details panel both show these. Ticket Type, Customer and Priority are Helpdesk's own fields:
+# on the template they also appear on New Ticket (Helpdesk adds them to the panel only).
+TEMPLATE_FIELDS = ["ticket_type", "customer", "priority", "fx_claim_for", "fx_business_partner", "fx_vehicle",
+                   "fx_odometer_km", "fx_stage", "fx_parts_summary", "fx_customer_invoice", "fx_component_photo"]
+TEMPLATE_REQUIRED = {"ticket_type", "customer"}
+AGENTS_ONLY = {"ticket_type", "customer", "priority"}
 HIDE_FROM_CUSTOMER = {"fx_stage"}
 
 FORM_SCRIPT_NAME = "FLEETO stage actions"
@@ -384,11 +394,22 @@ def setup():
         tpl_name = "Default"
     if frappe.db.exists("HD Ticket Template", tpl_name):
         tpl = frappe.get_doc("HD Ticket Template", tpl_name)
-        tpl.fields = [f for f in tpl.fields if f.fieldname not in RETIRED_FIELDS]  # one-part fields are gone
-        have = {f.fieldname for f in tpl.fields}
+        rows = [f for f in tpl.fields if f.fieldname not in RETIRED_FIELDS]  # one-part fields are gone
+        by_name = {f.fieldname: f for f in rows}
+        ours = []
         for fn in TEMPLATE_FIELDS:
-            if fn not in have:
-                tpl.append("fields", {"fieldname": fn, "required": 0, "hide_from_customer": int(fn in HIDE_FROM_CUSTOMER)})
+            row = by_name.get(fn) or frappe._dict(fieldname=fn, hide_from_customer=int(fn in HIDE_FROM_CUSTOMER))
+            row.required = int(fn in TEMPLATE_REQUIRED)
+            if fn in AGENTS_ONLY:  # the customer portal's own New Ticket form stays as it was
+                row.hide_from_customer = 1
+                row.visible_to = "Agents"
+            ours.append(row)
+        others = [f for f in rows if f.fieldname not in TEMPLATE_FIELDS]
+        tpl.set("fields", [])
+        for row in ours + others:  # FLEETO's fields first, in TEMPLATE_FIELDS order
+            tpl.append("fields", {k: row.get(k) for k in ("fieldname", "required", "hide_from_customer",
+                                                          "visible_to", "editable_after_creation",
+                                                          "placeholder", "url_method") if row.get(k) is not None})
         tpl.save(ignore_permissions=True)
     fs = frappe.db.exists("HD Form Script", FORM_SCRIPT_NAME)
     values = {"dt": "HD Ticket", "apply_to": "Form", "enabled": 1, "script": FORM_SCRIPT.strip()}
