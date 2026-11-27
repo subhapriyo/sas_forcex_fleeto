@@ -7,7 +7,7 @@
    supplies it from crypto.getRandomValues, which http pages do have. On https the
    browser's own function is kept. The real fix is serving the site over https.
 
-2. A "Helpdesk (Desk)" sidebar link to the Desk's HD Ticket list (Desk users only;
+2. A "All tickets (full details)" sidebar link to the Desk's HD Ticket list (Desk users only;
    portal customers cannot open the Desk). public/js/helpdesk_desk_link.js adds it and
    puts it back whenever Helpdesk redraws the sidebar.
 

@@ -160,7 +160,7 @@
   },
   {
    "type": "Link",
-   "label": "Helpdesk (Desk)",
+   "label": "All tickets (full details)",
    "link_type": "URL",
    "child": 1,
    "indent": 0,
@@ -340,7 +340,7 @@
   }
  ],
  "creation": "2026-11-13 14:00:00.000000",
- "modified": "2026-11-26 13:30:00",
+ "modified": "2026-11-27 16:45:00",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "docstatus": 0,
