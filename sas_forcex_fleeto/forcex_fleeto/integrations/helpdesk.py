@@ -59,6 +59,8 @@ PART_SYSTEM_FIELDS = ("state", "warranty_status", "warranty_expires_on", "goodwi
 # and files are added on the Desk form ("Edit parts & evidence"), which has the uploaders.
 # Helpdesk's New Ticket form has no name yet; an existing ticket and the Desk form do.
 NOT_ON_NEW_TICKET = "eval:doc.name"
+# The call is noted on the Helpdesk ticket itself (no trip to the Desk form) once a service ticket exists.
+ON_SERVICE_TICKET = "eval:doc.name && doc.ticket_type=='Service'"
 
 
 def _f(fieldname, fieldtype, label, after, **kw):
@@ -93,9 +95,10 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_triage_section", "Section Break", "Tele-Calling Triage", "fx_odometer_photo", collapsible=1,
        depends_on="eval:doc.ticket_type=='Service'"),
     _f("fx_call_channel", "Select", "Call Channel", "fx_triage_section",
-       options="\nPhone Call\nWhatsApp Video Call\nDealer Conference"),
+       options="\nPhone Call\nWhatsApp Video Call\nDealer Conference", depends_on=ON_SERVICE_TICKET),
     _f("fx_triage_outcome", "Select", "Triage Outcome", "fx_call_channel",
-       options="\nResolved Remotely\nEscalate to Field Technician\nSend Component to Factory"),
+       options="\nResolved Remotely\nEscalate to Field Technician\nSend Component to Factory",
+       depends_on=ON_SERVICE_TICKET),
     _f("fx_triage_checks", "Table", "Checklist", "fx_triage_outcome", options="FX Triage Check"),
     # dispatch (inspection, RMA and credit note links now live on each part row)
     _f("fx_settle_section", "Section Break", "Dispatch", "fx_triage_checks", collapsible=1),
@@ -114,7 +117,8 @@ RETIRED_FIELDS = ("fx_component_type", "fx_component_serial", "fx_warranty_statu
 # details panel both show these. Ticket Type, Customer and Priority are Helpdesk's own fields:
 # on the template they also appear on New Ticket (Helpdesk adds them to the panel only).
 TEMPLATE_FIELDS = ["ticket_type", "customer", "priority", "fx_claim_for", "fx_business_partner", "fx_vehicle",
-                   "fx_odometer_km", "fx_stage", "fx_parts_summary", "fx_customer_invoice", "fx_component_photo"]
+                   "fx_odometer_km", "fx_stage", "fx_call_channel", "fx_triage_outcome", "fx_parts_summary",
+                   "fx_customer_invoice", "fx_component_photo"]
 TEMPLATE_REQUIRED = {"ticket_type", "customer"}
 AGENTS_ONLY = {"ticket_type", "customer", "priority"}
 HIDE_FROM_CUSTOMER = {"fx_stage"}
@@ -129,6 +133,9 @@ FORM_SCRIPT_NAME = "FLEETO stage actions"
 #   "Edit parts" opens the Desk form: the Helpdesk ticket panel only shows simple fields.
 FORM_SCRIPT = """
 async function setupForm({ doc, call, toast }) {
+  // New Ticket page (no name yet): a way to register a vehicle that is not in the list.
+  const newVehicle = { label: "+ New vehicle", onClick: () => window.open("/desk/fx-vehicle-registry/new", "_blank") };
+  if (doc && !doc.name) return { actions: [newVehicle] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
   const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
   const next = await call(api + "next_stages", { ticket: doc.name });
@@ -415,7 +422,7 @@ def setup():
                                                           "placeholder", "url_method") if row.get(k) is not None})
         tpl.save(ignore_permissions=True)
     fs = frappe.db.exists("HD Form Script", FORM_SCRIPT_NAME)
-    values = {"dt": "HD Ticket", "apply_to": "Form", "enabled": 1, "script": FORM_SCRIPT.strip()}
+    values = {"dt": "HD Ticket", "apply_to": "Form", "enabled": 1, "apply_on_new_page": 1, "script": FORM_SCRIPT.strip()}
     if fs:
         frappe.get_doc("HD Form Script", fs).update(values).save(ignore_permissions=True)
     else:
