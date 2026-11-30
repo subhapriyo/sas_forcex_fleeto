@@ -97,3 +97,42 @@ class TestHelpdeskPageScripts(unittest.TestCase):
         self.assertTrue(page.is_helpdesk_path("/helpdesk/tickets/12"))
         self.assertFalse(page.is_helpdesk_path("/helpdesks"))
         self.assertFalse(page.is_helpdesk_path("/desk"))
+
+
+class TestFormScriptRecords(unittest.TestCase):
+    """Helpdesk v16.2.2 sends a form script to the New Ticket page only when apply_on_new_page=1,
+    and to an existing ticket only when it is 0. Our buttons are needed on both, so two records."""
+
+    def test_one_record_per_page(self):
+        recs = hd.form_script_records()
+        self.assertEqual(sorted(r["apply_on_new_page"] for r in recs), [0, 1])
+        self.assertEqual(len({r["name"] for r in recs}), 2)
+
+    def test_both_records_carry_the_same_enabled_ticket_script(self):
+        for r in hd.form_script_records():
+            self.assertEqual((r["dt"], r["apply_to"], r["enabled"]), ("HD Ticket", "Form", 1))
+            self.assertEqual(r["script"], hd.FORM_SCRIPT.strip())
+
+    def test_ticket_page_record_keeps_the_old_name(self):
+        # existing sites already have this record: it becomes the ticket-page one
+        rec = next(r for r in hd.form_script_records() if r["name"] == hd.FORM_SCRIPT_NAME)
+        self.assertEqual(rec["apply_on_new_page"], 0)
+
+
+class TestSidebarScriptVersion(unittest.TestCase):
+    """Browsers keep /assets files for a long time; a version in the address makes them
+    fetch the new sidebar script as soon as it changes."""
+
+    HTML = "<html><head><title>x</title></head><body></body></html>"
+
+    def test_script_address_carries_the_version(self):
+        out = page.add_page_scripts(self.HTML, desk_user=True, version="ab12")
+        self.assertIn(page.SCRIPT_URL + "?v=ab12", out)
+
+    def test_version_follows_the_file_content(self):
+        self.assertNotEqual(page.content_version(b"one"), page.content_version(b"two"))
+        self.assertEqual(page.content_version(b"one"), page.content_version(b"one"))
+
+    def test_real_file_gives_a_short_version(self):
+        v = page.script_version()
+        self.assertTrue(v.isalnum() and 6 <= len(v) <= 12, v)

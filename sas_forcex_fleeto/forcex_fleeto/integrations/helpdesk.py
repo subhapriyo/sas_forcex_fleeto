@@ -123,7 +123,8 @@ TEMPLATE_REQUIRED = {"ticket_type", "customer"}
 AGENTS_ONLY = {"ticket_type", "customer", "priority"}
 HIDE_FROM_CUSTOMER = {"fx_stage"}
 
-FORM_SCRIPT_NAME = "FLEETO stage actions"
+FORM_SCRIPT_NAME = "FLEETO stage actions"                 # existing tickets: stage buttons
+NEW_PAGE_SCRIPT_NAME = "FLEETO stage actions (New Ticket)"  # New Ticket page: "+ New vehicle"
 # Helpdesk form-script contract (helpdesk/desk/src/composables/formCustomisation.ts):
 #   the script defines setupForm(ctx) -> {actions}; ctx = {doc, call, toast, ...}; it may be async.
 #   Actions WITHOUT `group` render as plain header buttons wired with @click="action.onClick()".
@@ -154,6 +155,17 @@ async function setupForm({ doc, call, toast }) {
 }
 """
 
+
+
+def form_script_records() -> list[dict]:
+    """The HD Form Script records setup() keeps in place, one per Helpdesk page.
+
+    Helpdesk v16.2.2 sends a script to the New Ticket page only if apply_on_new_page is 1,
+    and to an existing ticket only if it is 0 (before, 1 meant "both"). FORM_SCRIPT handles
+    both pages itself, so the same script is saved twice. Pure, so it is unit-tested."""
+    base = {"dt": "HD Ticket", "apply_to": "Form", "enabled": 1, "script": FORM_SCRIPT.strip()}
+    return [{"name": FORM_SCRIPT_NAME, "apply_on_new_page": 0, **base},
+            {"name": NEW_PAGE_SCRIPT_NAME, "apply_on_new_page": 1, **base}]
 
 
 # Columns of an HD Ticket Template Field row that we carry over when re-ordering the rows.
@@ -429,14 +441,15 @@ def setup():
         tpl_name = "Default"
     if frappe.db.exists("HD Ticket Template", tpl_name):
         tpl = frappe.get_doc("HD Ticket Template", tpl_name)
+        rows = ordered_template_rows([f.as_dict() for f in tpl.fields])  # read before clearing
         tpl.set("fields", [])
-        for row in ordered_template_rows([f.as_dict() for f in tpl.fields]):
+        for row in rows:
             tpl.append("fields", row)
         tpl.save(ignore_permissions=True)
-    fs = frappe.db.exists("HD Form Script", FORM_SCRIPT_NAME)
-    values = {"dt": "HD Ticket", "apply_to": "Form", "enabled": 1, "apply_on_new_page": 1, "script": FORM_SCRIPT.strip()}
-    if fs:
-        frappe.get_doc("HD Form Script", fs).update(values).save(ignore_permissions=True)
-    else:
-        frappe.get_doc({"doctype": "HD Form Script", "name": FORM_SCRIPT_NAME, "__newname": FORM_SCRIPT_NAME, **values}).insert(
-            ignore_permissions=True)
+    for rec in form_script_records():
+        name = rec.pop("name")
+        if frappe.db.exists("HD Form Script", name):
+            frappe.get_doc("HD Form Script", name).update(rec).save(ignore_permissions=True)
+        else:
+            frappe.get_doc({"doctype": "HD Form Script", "__newname": name, "name": name, **rec}).insert(
+                ignore_permissions=True)
