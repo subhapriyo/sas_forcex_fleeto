@@ -6,3 +6,6 @@
 # Patches added in this section will be executed after doctypes are migrated
 sas_forcex_fleeto.forcex_fleeto.patches.retire_fx_service_ticket
 sas_forcex_fleeto.forcex_fleeto.patches.move_parts_to_table
+sas_forcex_fleeto.forcex_fleeto.patches.move_old_service_stages
+sas_forcex_fleeto.forcex_fleeto.patches.rename_factory_engineer
+sas_forcex_fleeto.forcex_fleeto.patches.show_stage_notes_in_helpdesk

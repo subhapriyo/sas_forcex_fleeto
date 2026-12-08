@@ -159,21 +159,6 @@
    "url": "/helpdesk/tickets"
   },
   {
-   "type": "Link",
-   "label": "All tickets (full details)",
-   "link_type": "URL",
-   "child": 1,
-   "indent": 0,
-   "collapsible": 1,
-   "keep_closed": 0,
-   "show_arrow": 0,
-   "open_in_new_tab": 0,
-   "hidden": 0,
-   "added": 0,
-   "is_default_module": 0,
-   "url": "/desk/helpdesk/hd-ticket"
-  },
-  {
    "type": "Section Break",
    "label": "3 · Service Visit",
    "link_type": "DocType",
@@ -340,7 +325,7 @@
   }
  ],
  "creation": "2026-11-13 14:00:00.000000",
- "modified": "2026-11-27 16:45:00",
+ "modified": "2026-12-08 03:30:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "docstatus": 0,

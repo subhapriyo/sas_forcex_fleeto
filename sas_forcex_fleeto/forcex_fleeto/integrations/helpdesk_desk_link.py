@@ -6,8 +6,9 @@
    A tiny inline script in <head> supplies it from crypto.getRandomValues, which http pages
    do have. On https the browser's own function is kept. Real fix: serve the site on https.
 
-2. "All tickets (full details)" sidebar link to the Desk's HD Ticket list (Desk users only;
-   portal customers cannot open the Desk). public/js/helpdesk_desk_link.js draws it.
+2. FLEETO's Helpdesk script (Desk users only; portal customers do not get it):
+   public/js/fleeto_helpdesk.js, the "Parts & evidence" panel and the ticket-list Export button.
+   Helpdesk is the one place agents work on tickets (review 3-Dec-2026).
 
 Helpdesk's page is a built Vue app with no hook for extra scripts, hence the response rewrite.
 The HTML change is a pure function (add_page_scripts) so it is unit-tested without a site.
@@ -27,7 +28,7 @@ import frappe
 
 _log = logging.getLogger(__name__)
 
-SCRIPT_URL = "/assets/sas_forcex_fleeto/js/helpdesk_desk_link.js"
+SCRIPT_URL = "/assets/sas_forcex_fleeto/js/fleeto_helpdesk.js"
 UUID_MARK = "fx-random-uuid"  # id of the inline <script>; also how we spot it is already there
 
 # RFC 4122 version-4 UUID from 16 random bytes (same shape as the browser's own randomUUID)
@@ -64,8 +65,8 @@ def content_version(data: bytes) -> str:
 
 @functools.lru_cache(maxsize=1)
 def script_version() -> str:
-    """Version of public/js/helpdesk_desk_link.js, read once per worker (a deploy restarts workers)."""
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "public", "js", "helpdesk_desk_link.js")
+    """Version of public/js/fleeto_helpdesk.js, read once per worker (a deploy restarts workers)."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "public", "js", "fleeto_helpdesk.js")
     try:
         with open(path, "rb") as f:
             return content_version(f.read())

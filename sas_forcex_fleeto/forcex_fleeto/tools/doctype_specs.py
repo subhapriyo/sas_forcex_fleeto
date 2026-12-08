@@ -107,7 +107,7 @@ SPECS["FX Service Settings"] = dict(issingle=1, fields=[
     f("battery_type_map", "Code", options="JSON",
       default='{"LED": "Lead-Acid Battery", "LI": "Lithium-Ion Battery"}'),
     sec("Technicians"),
-    f("technician_designations", "Small Text", "Technician Designations", default="Field Technician\nFactory Engineer",
+    f("technician_designations", "Small Text", "Technician Designations", default="Field Technician\nService Engineer",
       description="One Designation per line. Active Employees with these designations appear on the Technician Board. "
                   "Blank = every active Employee."),
     sec("Warranty"),
@@ -133,7 +133,7 @@ SPECS["FX WhatsApp Settings"] = dict(issingle=1, track_changes=1, fields=[
     f("last_test_status", "Small Text", "Last Test Result", read_only=1),
     f("last_test_on", "Datetime", "Last Tested On", read_only=1),
     sec("Meta WhatsApp Cloud API", depends_on=META,
-        description="From Meta Business Suite › WhatsApp Manager › API Setup. Use a permanent "
+        description="From Meta Business Suite › WhatsApp Manager › API Setup. Use a permanent "  # noqa: RUF001 - menu path
                     "System User token, not the 24-hour test token."),
     f("phone_number_id", "Data", "Phone Number ID", mandatory_depends_on=META_ON),
     f("business_account_id", "Data", "WhatsApp Business Account ID"),
@@ -199,7 +199,7 @@ SPECS["FX Vehicle Registry"] = dict(
         f("components", "Table", options="FX Vehicle Component"),
         f("import_warnings", "Small Text", read_only=1),
     ],
-    permissions=perms(write=HEADS, read=SVC_DESK + ["FX Business Partner", "FX Spare Store"], importers=HEADS),
+    permissions=perms(write=HEADS, read=[*SVC_DESK, "FX Business Partner", "FX Spare Store"], importers=HEADS),
 )
 
 SPECS["FX Konnect Import Log"] = dict(autoname="hash", fields=[
@@ -231,7 +231,7 @@ SPECS["FX Technician Booking"] = dict(autoname="hash", fields=[
     col(1),
     f("zone", "Data"), f("skillset", "Data"), f("vehicle_tag", "Data", "Dispatch Vehicle Tag"),
     f("notify", "Check", "Send WhatsApp/SMS to tech & dealer", default="1"),
-], permissions=perms(write=["FX Technical Coordinator", "FX Coordinator"] + HEADS, read=["FX CRM"]))
+], permissions=perms(write=["FX Technical Coordinator", "FX Coordinator", *HEADS], read=["FX CRM"]))
 
 SPECS["FX Job Card Part"] = dict(istable=1, fields=[
     f("item_code", "Link", options="Item", reqd=1, in_list_view=1),
@@ -254,7 +254,7 @@ SPECS["FX Job Card"] = dict(autoname="hash", is_submittable=1, fields=[
     sec("Signatures"),
     f("customer_signature", "Signature", "Dealer / Customer Signature"),
     f("technician_signature", "Signature"),
-], permissions=perms(full=["FX Technical Coordinator"] + HEADS, submittable=True))
+], permissions=perms(full=["FX Technical Coordinator", *HEADS], submittable=True))
 
 # ---------------------------------------------------------------- factory
 SPECS["FX Material Receipt"] = dict(autoname="hash", allow_import=1, fields=[
@@ -264,7 +264,7 @@ SPECS["FX Material Receipt"] = dict(autoname="hash", allow_import=1, fields=[
     f("component_type", "Select", options=opts(ComponentType.values()), reqd=1),
     f("serial_no", "Data", reqd=1, in_list_view=1),
     f("notes", "Small Text"),
-], permissions=perms(write=["FX Spare Store", "FX Coordinator"] + HEADS, read=SVC_DESK, importers=HEADS))
+], permissions=perms(write=["FX Spare Store", "FX Coordinator", *HEADS], read=SVC_DESK, importers=HEADS))
 
 # One row per faulty part on a ticket (HD Ticket > Claimed Parts). The agent fills the first
 # block; the system fills the rest as the part is received, inspected and settled.
@@ -305,7 +305,7 @@ SPECS["FX Material Inspection"] = dict(
         f("inspector", "Link", options="User", default="__user"),
         col(1),
         f("finding", "Select", options=opts(InspectionFinding.values()), reqd=1, in_list_view=1),
-        f("settlement_action", "Select", options=opts([""] + SettlementAction.values()), in_list_view=1,
+        f("settlement_action", "Select", options=opts(["", *SettlementAction.values()]), in_list_view=1,
           description="Blank = system default for this component & finding"),
         f("replacement_serial", "Data", depends_on="eval:doc.settlement_action=='Replace Unit'"),
         f("md_approved", "Check", "Goodwill / MD approval"),
@@ -338,7 +338,7 @@ SPECS["FX Supplier RMA"] = dict(autoname="naming_series:", track_changes=1, allo
     f("auto_dealer_cn", "Check", "Auto-generate Dealer Credit Note", default="1"),
     f("dealer_credit", "Currency", read_only=1),
     f("margin_absorbed", "Currency", read_only=1),
-], permissions=perms(write=HEADS + ["FX Spare Store"], read=SVC_DESK, importers=HEADS))
+], permissions=perms(write=[*HEADS, "FX Spare Store"], read=SVC_DESK, importers=HEADS))
 
 # ---------------------------------------------------------------- feedback
 SPECS["FX Feedback Question"] = dict(istable=1, fields=[
@@ -388,7 +388,7 @@ SPECS["FX Feedback Call"] = dict(autoname="hash", track_changes=1, sort_field="i
     f("claimed_by", "Link", options="User", read_only=1),
     f("questionnaire", "Link", options="FX Feedback Questionnaire", read_only=1),
     sec("Call"),
-    f("call_outcome", "Select", options=opts([""] + CallOutcome.values())),
+    f("call_outcome", "Select", options=opts(["", *CallOutcome.values()])),
     f("answers", "Table", options="FX Feedback Answer"),
     f("is_detractor", "Check", read_only=1),
     f("whatsapp_sent", "Check", read_only=1),

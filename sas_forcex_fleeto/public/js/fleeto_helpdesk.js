@@ -1,0 +1,259 @@
+// FLEETO inside ForceX Helpdesk: Helpdesk is the ONE place agents work on tickets
+// (review 3-Dec-2026). Injected by integrations/helpdesk_desk_link.py for Desk users.
+//   1. window.fxClaimPanel(ticket): the "Parts & evidence" button opens this panel. Add or remove
+//      claimed parts, upload the invoice and photos, decide goodwill, open linked documents.
+//   2. "Export" button on the ticket list: downloads the tickets shown, as Excel.
+// Every rule stays on the server (integrations/helpdesk.py); this file only draws and calls.
+(function () {
+  var API = "/api/method/sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
+  var CSS =
+    ".fx-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px}" +
+    ".fx-pn{background:#fff;color:#1f2937;border-radius:12px;width:760px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px/1.45 system-ui,sans-serif}" +
+    ".fx-hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #e5e7eb}" +
+    ".fx-hd h2{margin:0;font-size:17px}.fx-bd{padding:16px 20px}.fx-sec{margin:0 0 18px}.fx-sec h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;margin:0 0 8px}" +
+    ".fx-tb{width:100%;border-collapse:collapse}.fx-tb td,.fx-tb th{border-bottom:1px solid #f1f5f9;padding:6px 4px;text-align:left;vertical-align:top}.fx-tb th{font-size:12px;color:#6b7280;font-weight:600}" +
+    ".fx-b{border:1px solid #d1d5db;background:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;font-size:13px}.fx-b:hover{background:#f9fafb}" +
+    ".fx-p{background:#ea6b16;border-color:#ea6b16;color:#fff}.fx-p:hover{background:#d45f12}.fx-d{color:#b91c1c}" +
+    ".fx-in{border:1px solid #d1d5db;border-radius:7px;padding:6px 8px;font-size:13px;width:100%;box-sizing:border-box}" +
+    ".fx-row{display:grid;grid-template-columns:1.2fr 2fr auto auto;gap:8px;align-items:center}" +
+    ".fx-pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;background:#eef2ff;color:#3730a3}" +
+    ".fx-ok{background:#dcfce7;color:#166534}.fx-warn{background:#fef3c7;color:#92400e}.fx-err{color:#b91c1c;margin-top:8px}" +
+    ".fx-ev{display:grid;grid-template-columns:1fr 1.6fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f5f9}";
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+
+  function csrf() {
+    var m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
+    return (window.csrf_token) || (m ? decodeURIComponent(m[1]) : "");
+  }
+
+  function post(method, args) {
+    var body = new URLSearchParams();
+    Object.keys(args || {}).forEach(function (k) { body.append(k, args[k] == null ? "" : args[k]); });
+    return fetch(API + method, { method: "POST", credentials: "include",
+      headers: { "X-Frappe-CSRF-Token": csrf(), "Accept": "application/json" }, body: body })
+      .then(function (r) { return r.json().then(function (j) {
+        if (!r.ok || j.exc) {
+          var msg = "Not allowed";
+          try { msg = JSON.parse(JSON.parse(j._server_messages)[0]).message; } catch (e) {}
+          throw new Error(msg.replace(/<[^>]+>/g, ""));
+        }
+        return j.message;
+      }); });
+  }
+
+  function upload(file) {
+    var fd = new FormData();
+    fd.append("file", file, file.name);
+    fd.append("is_private", "1");
+    return fetch("/api/method/upload_file", { method: "POST", credentials: "include",
+      headers: { "X-Frappe-CSRF-Token": csrf() }, body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.message) throw new Error("Upload failed"); return j.message.file_url; });
+  }
+
+  // ---------------------------------------------------------------- 1. Parts & evidence panel
+  function pill(text) {
+    var cls = /Active|To Return|To Inspect/.test(text || "") ? " fx-ok" : /Expired|Goodwill|Rejected/.test(text || "") ? " fx-warn" : "";
+    return el("span", { "class": "fx-pill" + cls, text: text || "-" });
+  }
+
+  function section(title, kids) {
+    return el("div", { "class": "fx-sec" }, [el("h3", { text: title })].concat(kids));
+  }
+
+  function partsSection(claim, act) {
+    var rows = claim.parts.map(function (p) {
+      var buttons = [];
+      if (p.removable) buttons.push(el("button", { "class": "fx-b fx-d", text: "Remove",
+        onclick: function () { act("remove_part", { part: p.name }); } }));
+      if (claim.may_decide_goodwill && p.state === "Goodwill Pending") {
+        buttons.push(el("button", { "class": "fx-b", text: "Approve goodwill",
+          onclick: function () { act("decide_goodwill", { part: p.name, approve: 1 }); } }));
+        buttons.push(el("button", { "class": "fx-b fx-d", text: "Refuse",
+          onclick: function () { act("decide_goodwill", { part: p.name, approve: 0 }); } }));
+      }
+      return el("tr", {}, [el("td", { text: p.serial_no }), el("td", { text: p.component_type || "" }),
+        el("td", { text: p.issue || "" }), el("td", {}, [pill(p.warranty_status)]), el("td", {}, [pill(p.state)]),
+        el("td", {}, buttons)]);
+    });
+    var table = el("table", { "class": "fx-tb" }, [el("tr", {}, ["Serial No", "Component", "Issue", "Warranty", "State", ""]
+      .map(function (h) { return el("th", { text: h }); }))].concat(rows.length ? rows
+      : [el("tr", {}, [el("td", { colspan: "6", text: "No parts yet. Add the faulty part below." })])]));
+    var serial = el("input", { "class": "fx-in", placeholder: "Serial number of the faulty part" });
+    var issue = el("input", { "class": "fx-in", placeholder: "What is wrong with it?" });
+    var gw = el("input", { type: "checkbox", title: "Ask for goodwill if out of warranty" });
+    var add = el("button", { "class": "fx-b fx-p", text: "Add part", onclick: function () {
+      if (!serial.value.trim()) { serial.focus(); return; }
+      act("add_part", { serial_no: serial.value.trim(), issue: issue.value, goodwill_requested: gw.checked ? 1 : 0 });
+    } });
+    return section("Claimed parts", [table, el("div", { "class": "fx-row", style: "margin-top:10px" },
+      [serial, issue, el("label", { style: "white-space:nowrap;font-size:12px" }, [gw, document.createTextNode(" Goodwill")]), add])]);
+  }
+
+  function evidenceSection(claim, act, busy) {
+    var rows = claim.evidence.map(function (ev) {
+      var input = el("input", { type: "file", style: "display:none", accept: "image/*,.pdf",
+        onchange: function () {
+          if (!input.files[0]) return;
+          busy("Uploading " + input.files[0].name + " ...");
+          upload(input.files[0]).then(function (url) { act("set_evidence", { field: ev.field, file_url: url }); })
+            .catch(function (e) { busy(e.message, true); });
+        } });
+      var current = ev.file ? el("a", { href: ev.file, target: "_blank", text: ev.file.split("/").pop() })
+        : el("span", { style: "color:#9ca3af", text: "Not attached" });
+      var btns = el("span", {}, [input, el("button", { "class": "fx-b", text: ev.file ? "Replace" : "Upload",
+        onclick: function () { input.click(); } })]);
+      if (ev.file) btns.appendChild(el("button", { "class": "fx-b fx-d", text: "Remove", style: "margin-left:6px",
+        onclick: function () { act("set_evidence", { field: ev.field, file_url: "" }); } }));
+      return el("div", { "class": "fx-ev" }, [el("strong", { text: ev.label }), current, btns]);
+    });
+    return section("Evidence", rows);
+  }
+
+  function linkedSection(claim) {
+    var kids = [];
+    Object.keys(claim.linked).forEach(function (label) {
+      var group = claim.linked[label];
+      if (!group.rows.length) return;
+      var slug = group.doctype.toLowerCase().replace(/ /g, "-");
+      kids.push(el("div", { style: "margin:4px 0" }, [el("strong", { text: label + ": " })].concat(group.rows.map(function (r) {
+        var state = r.state; // worked out on the server (linked_state), so the panel and tests agree
+        return el("span", { style: "margin-right:10px" }, [el("a", { href: "/desk/" + slug + "/" + r.name, target: "_blank",
+          text: r.name }), document.createTextNode(" "), pill(state)]);
+      }))));
+    });
+    return kids.length ? section("Linked documents", kids) : null;
+  }
+
+  window.fxClaimPanel = function (ticket) {
+    if (!document.getElementById("fx-css")) document.head.appendChild(el("style", { id: "fx-css", text: CSS }));
+    var body = el("div", { "class": "fx-bd", text: "Loading ..." });
+    var msg = el("div", { "class": "fx-err" });
+    var changed = false;
+    var overlay = el("div", { "class": "fx-ov", onclick: function (e) { if (e.target === overlay) close(); } }, [
+      el("div", { "class": "fx-pn" }, [
+        el("div", { "class": "fx-hd" }, [el("h2", { text: "Parts & evidence · Ticket " + ticket }),
+          el("button", { "class": "fx-b", text: "Close", onclick: function () { close(); } })]),
+        body, el("div", { style: "padding:0 20px 16px" }, [msg])])]);
+    function close() { overlay.remove(); if (changed) window.location.reload(); }
+    function busy(text, isError) { msg.textContent = text || ""; msg.style.color = isError ? "#b91c1c" : "#374151"; }
+    function draw(claim) {
+      busy("");
+      body.innerHTML = "";
+      if (claim.type === "Warranty") {
+        body.appendChild(partsSection(claim, act));
+        body.appendChild(evidenceSection(claim, act, busy));
+      }
+      var linked = linkedSection(claim);
+      if (linked) body.appendChild(linked);
+      if (!body.children.length) body.appendChild(el("p", { text: "Nothing linked to this ticket yet." }));
+    }
+    function act(method, args) {
+      busy("Saving ...");
+      args.ticket = ticket;
+      post(method, args).then(function (claim) {
+        changed = true;
+        return method === "decide_goodwill" ? post("get_claim", { ticket: ticket }) : claim;
+      }).then(draw).catch(function (e) { busy(e.message, true); });
+    }
+    document.body.appendChild(overlay);
+    post("get_claim", { ticket: ticket }).then(draw).catch(function (e) { body.textContent = e.message; });
+  };
+
+  // ---------------------------------------------------------------- 2. Export on the ticket list
+  // Frappe's own export (frappe.desk.reportview.export_query): the server applies the user's
+  // permissions and the HD Ticket "export" right, so nobody downloads what they cannot read.
+  var EXPORT_FIELDS = ["name", "subject", "ticket_type", "fx_stage", "status", "priority", "customer",
+    "fx_complaint_nature", "fx_claim_for", "fx_distributor", "fx_dealer", "fx_cnf", "fx_chassis_no",
+    "fx_mobile", "fx_vehicle", "fx_odometer_km", "fx_parts_summary", "opening_date", "modified"];
+
+  function exportTickets() {
+    var form = el("form", { method: "POST", action: "/api/method/frappe.desk.reportview.export_query", target: "_blank" });
+    var data = { doctype: "HD Ticket", file_format_type: "Excel", title: "FLEETO Tickets",
+      fields: JSON.stringify(EXPORT_FIELDS.map(function (f) { return "`tabHD Ticket`.`" + f + "`"; })),
+      filters: "[]", order_by: "`tabHD Ticket`.`modified` desc", csrf_token: csrf() };
+    Object.keys(data).forEach(function (k) { form.appendChild(el("input", { type: "hidden", name: k, value: data[k] })); });
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
+  }
+
+  function addExportButton() {
+    if (!/^\/helpdesk\/tickets\/?$/.test(location.pathname) || document.getElementById("fx-export")) return;
+    var create = Array.prototype.find.call(document.querySelectorAll("button"), function (b) {
+      return b.textContent.trim() === "Create" && b.getBoundingClientRect().top < 60;
+    });
+    if (!create) return;
+    var btn = create.cloneNode(true);
+    btn.id = "fx-export";
+    btn.title = "Download these tickets as an Excel file";
+    var walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) if (walker.currentNode.nodeValue.trim() === "Create") walker.currentNode.nodeValue = "Export";
+    var svg = btn.querySelector("svg");
+    if (svg) svg.remove();
+    btn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); exportTickets(); }, true);
+    create.parentNode.insertBefore(btn, create);
+  }
+
+  // ---- Stepper: the ticket's road from start to end, drawn once per ticket page ----
+  var STEP_STYLE = ".fx-steps{display:flex;gap:0;overflow-x:auto;padding:10px 16px 6px;border-bottom:1px solid #e5e7eb}" +
+    ".fx-step{flex:1 1 0;min-width:64px;position:relative;text-align:center;font-size:11px;color:#6b7280}" +
+    ".fx-step:before{content:'';position:absolute;top:11px;left:-50%;width:100%;height:2px;background:#d1d5db;z-index:0}" +
+    ".fx-step:first-child:before{display:none}" +
+    ".fx-dot{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;" +
+    "border-radius:11px;background:#fff;border:2px solid #d1d5db;font-weight:700;font-size:11px}" +
+    ".fx-step b{display:block;margin-top:4px;padding:0 2px;font-weight:600;line-height:1.2;color:#374151}" +
+    ".fx-step.done .fx-dot{background:#0B2A4A;border-color:#0B2A4A;color:#fff}.fx-step.done:before{background:#0B2A4A}" +
+    ".fx-step.current .fx-dot{background:#F07C1E;border-color:#F07C1E;color:#fff;box-shadow:0 0 0 4px rgba(240,124,30,.2)}" +
+    ".fx-step.current:before{background:#0B2A4A}.fx-step.current b{color:#F07C1E}" +
+    ".fx-step.skipped .fx-dot{border-style:dashed}.fx-step.skipped b{color:#9ca3af;font-weight:500}" +
+    ".fx-step.rejected .fx-dot{background:#b91c1c;border-color:#b91c1c;color:#fff}.fx-step.rejected b{color:#b91c1c}";
+
+  function stepDot(st, i) {
+    return { done: "\u2713", current: String(i + 1), rejected: "\u2715", skipped: "\u2013" }[st.state] || String(i + 1);
+  }
+
+  function addStepper() {
+    var m = location.pathname.match(/^\/helpdesk\/tickets\/([^/]+)\/?$/);
+    if (!m || m[1] === "new") return;
+    var ticket = decodeURIComponent(m[1]);
+    var existing = document.getElementById("fx-steps");
+    if (existing && existing.getAttribute("data-ticket") === ticket) return;
+    // Anchor: the full-width header row holding Helpdesk's Activity / Emails / Comments tabs. Climb from
+    // the Activity tab to the first element whose parent stacks its children vertically (the conversation
+    // column), so the stepper gets its own full-width row above the tabs instead of squeezing in beside them.
+    var tab = Array.prototype.find.call(document.querySelectorAll("button"), function (b) { return b.textContent.trim() === "Activity"; });
+    var bar = tab;
+    while (bar && bar.parentElement && bar.parentElement !== document.body &&
+           getComputedStyle(bar.parentElement).flexDirection !== "column") bar = bar.parentElement;
+    if (!bar || !bar.parentElement || bar.parentElement === document.body) return;
+    if (existing) existing.remove();
+    if (!document.getElementById("fx-steps-css")) document.head.appendChild(el("style", { id: "fx-steps-css", text: STEP_STYLE }));
+    var strip = el("nav", { id: "fx-steps", "class": "fx-steps", "data-ticket": ticket, "aria-label": "Ticket progress" });
+    bar.parentElement.insertBefore(strip, bar);
+    post("get_steps", { ticket: ticket }).then(function (steps) {
+      if (!steps || !steps.length) { strip.remove(); return; }
+      steps.forEach(function (st, i) {
+        var tip = st.stage + (st.by ? " \u2014 " + st.by + ", " + st.at : st.state === "skipped" ? " \u2014 skipped" : "");
+        var attrs = { "class": "fx-step " + st.state, title: tip };
+        if (st.state === "current") attrs["aria-current"] = "step"; // screen readers announce where the ticket is
+        strip.appendChild(el("div", attrs,
+          [el("span", { "class": "fx-dot", text: stepDot(st, i) }), el("b", { text: st.label })]));
+      });
+    }).catch(function () { strip.remove(); });
+  }
+
+  new MutationObserver(function () { addExportButton(); addStepper(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  addExportButton();
+})();

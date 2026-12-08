@@ -1,8 +1,8 @@
 // HD Ticket (Desk form) — FLEETO service & warranty behaviour.
 //
-// Loaded via hooks.py doctype_js. The Helpdesk agent app gets the same stage
-// buttons from the "FLEETO stage actions" HD Form Script, plus "Edit parts", which
-// opens this form: the Helpdesk ticket panel cannot show the Claimed Parts table.
+// Loaded via hooks.py doctype_js. Agents work tickets in Helpdesk (review 3-Dec-2026): this
+// form forwards there unless ?desk=1 is in the address (administrators fixing data). When it
+// does stay open, it offers the same stage buttons and part actions as Helpdesk.
 // Business rules stay on the SERVER (integrations/helpdesk.py); this file only adds:
 //   1. Konnect lookup: find the vehicle, add the matched serial as a claimed part
 //   2. evidence hint while the warranty claim is still Draft
@@ -15,10 +15,20 @@ const FX_EVIDENCE_BY_CLAIM = {
 	"Customer Claim": "fx_customer_invoice",
 	"Instore - Dealer": "fx_distributor_invoice",
 	"Instore - Distributor": "fx_tally_invoice",
+	"Instore - C&F": "fx_tally_invoice", // kept in step with services/warranty_rules.EVIDENCE_RULES
 };
 const FX_GOODWILL_ROLE = "FX Operations Head";
 
+// One screen (review 3-Dec-2026): tickets are worked in Helpdesk. The Desk form forwards there;
+// add ?desk=1 to the address to stay (administrators fixing data).
+function fx_stay_on_desk() {
+	return new URLSearchParams(window.location.search).get("desk") === "1";
+}
+
 frappe.ui.form.on("HD Ticket", {
+	onload(frm) {
+		if (!frm.is_new() && !fx_stay_on_desk()) window.location.replace("/helpdesk/tickets/" + encodeURIComponent(frm.doc.name));
+	},
 	refresh(frm) {
 		if (!FX_LANES.includes(frm.doc.ticket_type)) return;
 		frm.add_custom_button(__("Konnect Lookup"), () => fx_lookup(frm), __("FLEETO"));

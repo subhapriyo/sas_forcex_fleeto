@@ -1,0 +1,46 @@
+{
+ "doctype": "DocType",
+ "module": "ForceX FLEETO",
+ "custom": 0,
+ "engine": "InnoDB",
+ "modified": "2026-12-08 03:00:00.000000",
+ "owner": "Administrator",
+ "name": "FX Stage Log",
+ "istable": 1,
+ "permissions": [],
+ "fields": [
+  {
+   "fieldname": "from_stage",
+   "fieldtype": "Data",
+   "label": "From",
+   "in_list_view": 1,
+   "read_only": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "to_stage",
+   "fieldtype": "Data",
+   "label": "To",
+   "in_list_view": 1,
+   "read_only": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "changed_by",
+   "fieldtype": "Link",
+   "label": "By",
+   "options": "User",
+   "in_list_view": 1,
+   "read_only": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "changed_on",
+   "fieldtype": "Datetime",
+   "label": "On",
+   "in_list_view": 1,
+   "read_only": 1,
+   "idx": 4
+  }
+ ]
+}

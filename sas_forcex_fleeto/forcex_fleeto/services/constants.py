@@ -16,7 +16,7 @@ Rule of thumb for future edits:
 from enum import Enum
 
 
-class StrEnum(str, Enum):
+class StrEnum(str, Enum):  # noqa: UP042 - keep: enum.StrEnum would change str() of members in f-strings
     """Enum whose members compare equal to their string value.
 
     Frappe stores Select fields as plain strings, so `doc.status == Status.OPEN`
@@ -48,6 +48,7 @@ class ClaimFor(StrEnum):
     CUSTOMER = "Customer Claim"
     INSTORE_DEALER = "Instore - Dealer"
     INSTORE_DISTRIBUTOR = "Instore - Distributor"
+    INSTORE_CNF = "Instore - C&F"  # review 3-Dec-2026
 
 
 class ComponentType(StrEnum):
@@ -106,11 +107,14 @@ class SettlementAction(StrEnum):
 class Status(StrEnum):
     DRAFT = "Draft"
     OPEN = "Open"                              # ticket confirmed / raised
-    # --- service track ---
-    INVOICE_VERIFIED = "Invoice Verified"
-    TELE_TRIAGE = "Tele-Calling Triage"
-    TECH_ASSIGNED = "Technician Assigned"
-    VISIT_DONE_UNRESOLVED = "Visit Done - Unresolved"
+    # --- service track (review sheet Comments_031226: one stage per column) ---
+    REPLIED = "Replied"                        # CRM's first response to the customer
+    ASSIGNED_TECH_CO = "Assigned to Tech Coordinator"
+    TECH_CO_REPLIED = "Tech Co Replied"        # the Tech Coordinator's first response
+    VISIT_SCHEDULED = "Visit Scheduled"        # set by a technician booking
+    VISITED = "Visited"                        # set by submitting the job card
+    JOB_EXPENSE = "Job Expense"                # set by the technician's expense form (Annex 2)
+    RESOLVED = "Resolved"
     # --- warranty track ---
     MATERIAL_RECEIVED = "Material Received"
     GOODWILL_PENDING = "Goodwill Approval Pending"
@@ -185,4 +189,5 @@ ROLES = [
     "FX RSM",
     "FX Sales Head",
     "FX Spare Store",
+    "FX Service Engineer",  # field technicians: job cards and job expenses (review 3-Dec-2026)
 ]

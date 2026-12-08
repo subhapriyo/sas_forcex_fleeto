@@ -1,0 +1,190 @@
+{
+ "doctype": "DocType",
+ "module": "ForceX FLEETO",
+ "custom": 0,
+ "engine": "InnoDB",
+ "modified": "2026-12-08 03:00:00.000000",
+ "owner": "Administrator",
+ "name": "FX Job Expense",
+ "is_submittable": 1,
+ "autoname": "format:JEX-{YYYY}-{#####}",
+ "title_field": "ticket",
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1
+  },
+  {
+   "role": "FX Service Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "FX Technical Coordinator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "FX Warranty Service Head",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1
+  },
+  {
+   "role": "FX CRM",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "submit": 1
+  },
+  {
+   "role": "FX Operations Head",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "fields": [
+  {
+   "fieldname": "job_card",
+   "fieldtype": "Link",
+   "label": "Job Card",
+   "options": "FX Job Card",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "ticket",
+   "fieldtype": "Link",
+   "label": "Ticket",
+   "options": "HD Ticket",
+   "fetch_from": "job_card.ticket",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "technician",
+   "fieldtype": "Link",
+   "label": "Service Engineer",
+   "options": "Employee",
+   "fetch_from": "job_card.technician",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "col_a",
+   "fieldtype": "Column Break",
+   "label": "",
+   "idx": 4
+  },
+  {
+   "fieldname": "expense_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "default": "Today",
+   "reqd": 1,
+   "idx": 5
+  },
+  {
+   "fieldname": "place",
+   "fieldtype": "Data",
+   "label": "Place",
+   "idx": 6
+  },
+  {
+   "fieldname": "item_changed",
+   "fieldtype": "Small Text",
+   "label": "Item Changed",
+   "idx": 7
+  },
+  {
+   "fieldname": "sec_trips",
+   "fieldtype": "Section Break",
+   "label": "Expenses",
+   "idx": 8
+  },
+  {
+   "fieldname": "expenses",
+   "fieldtype": "Table",
+   "label": "Expenses",
+   "options": "FX Expense Row",
+   "reqd": 1,
+   "idx": 9
+  },
+  {
+   "fieldname": "sec_totals",
+   "fieldtype": "Section Break",
+   "label": "Totals",
+   "idx": 10
+  },
+  {
+   "fieldname": "total_km",
+   "fieldtype": "Float",
+   "label": "Total KM",
+   "read_only": 1,
+   "idx": 11
+  },
+  {
+   "fieldname": "total_travel",
+   "fieldtype": "Currency",
+   "label": "Total Travel",
+   "read_only": 1,
+   "idx": 12
+  },
+  {
+   "fieldname": "col_b",
+   "fieldtype": "Column Break",
+   "label": "",
+   "idx": 13
+  },
+  {
+   "fieldname": "total_food",
+   "fieldtype": "Currency",
+   "label": "Total Food & Beverages",
+   "read_only": 1,
+   "idx": 14
+  },
+  {
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "label": "Grand Total",
+   "read_only": 1,
+   "in_list_view": 1,
+   "bold": 1,
+   "idx": 15
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "idx": 16
+  }
+ ]
+}

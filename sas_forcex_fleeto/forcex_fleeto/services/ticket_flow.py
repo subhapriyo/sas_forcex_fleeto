@@ -7,9 +7,10 @@ Why not Frappe's Workflow DocType?
     and warranty status. Keeping the allowed moves in one Python dict makes
     them testable and greppable.
 
-Three rules live here:
+Four rules live here:
     assert_transition()    is old -> new an allowed move on this lane?
     check_warranty_gate()  inspection only for in-warranty claims, or with goodwill approved
+    check_expense_gate()   a service ticket leaves Job Expense only once the expense is approved
     after_material_receipt() which way the claim goes once the part arrives
 
 To change the flow: edit TRANSITIONS, then run tests/test_ticket_flow.py.
@@ -22,16 +23,19 @@ from .constants import Status as S
 from .constants import TicketType as T
 
 TRANSITIONS: dict[str, dict[str, set[str]]] = {
-    # ---------------- blue lane in the process-flow slide ----------------
+    # ---------------- blue lane: the review sheet's columns, left to right ----------------
+    # Case I: visit(s) then resolved. Case II: resolved without a visit. Case III: a second visit.
     T.SERVICE: {
         S.DRAFT: {S.OPEN},
-        S.OPEN: {S.INVOICE_VERIFIED, S.REJECTED},
-        S.INVOICE_VERIFIED: {S.TELE_TRIAGE},
-        S.TELE_TRIAGE: {S.FEEDBACK_PENDING, S.TECH_ASSIGNED},
-        S.TECH_ASSIGNED: {S.FEEDBACK_PENDING, S.VISIT_DONE_UNRESOLVED},
-        S.VISIT_DONE_UNRESOLVED: {S.TECH_ASSIGNED},
-        # negative feedback goes back to triage
-        S.FEEDBACK_PENDING: {S.CLOSED, S.TELE_TRIAGE},
+        S.OPEN: {S.REPLIED, S.REJECTED},                         # CRM's first response
+        S.REPLIED: {S.ASSIGNED_TECH_CO, S.REJECTED},
+        S.ASSIGNED_TECH_CO: {S.TECH_CO_REPLIED},                 # Tech Coordinator's first response
+        S.TECH_CO_REPLIED: {S.VISIT_SCHEDULED, S.RESOLVED},      # book a visit, or resolve without one
+        S.VISIT_SCHEDULED: {S.VISITED},                          # job card submitted
+        S.VISITED: {S.JOB_EXPENSE},                              # technician's expense form submitted
+        S.JOB_EXPENSE: {S.RESOLVED, S.VISIT_SCHEDULED},          # after approval: done, or visit again
+        S.RESOLVED: {S.FEEDBACK_PENDING},
+        S.FEEDBACK_PENDING: {S.CLOSED, S.ASSIGNED_TECH_CO},      # unhappy customer: back to the Tech Co
         S.REJECTED: set(),
         S.CLOSED: set(),
     },
@@ -64,6 +68,17 @@ TERMINAL = {S.CLOSED, S.REJECTED}
 # Warranty stages left only by documents (goodwill decision, inspection, Supplier RMA),
 # never by a button: the parts decide where the claim goes next.
 DOCUMENT_DRIVEN = {S.MATERIAL_RECEIVED, S.GOODWILL_PENDING, S.UNDER_INSPECTION, S.AT_SUPPLIER}
+
+# Service moves made by documents, never by a button: a booking schedules the visit, the job card
+# marks it visited, the expense form opens Job Expense. (Leaving Job Expense IS a button, once approved.)
+SERVICE_DOCUMENT_MOVES = {S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE}
+
+# A service ticket can be booked from here: after the Tech Co's reply, or for a second visit.
+BOOKABLE_STAGES = (S.TECH_CO_REPLIED, S.JOB_EXPENSE)
+
+# Stages removed by the 3-Dec-2026 review, and where tickets still sitting on them go (patch).
+MIGRATE_OLD_STAGES = {"Invoice Verified": S.REPLIED, "Tele-Calling Triage": S.TECH_CO_REPLIED,
+                      "Technician Assigned": S.VISIT_SCHEDULED, "Visit Done - Unresolved": S.VISITED}
 START = {S.DRAFT, S.OPEN}   # a new ticket enters the flow here, never part-way through
 
 
@@ -80,6 +95,8 @@ def manual_next_statuses(ticket_type: str, current: str) -> list[str]:
     """The moves an agent may make by button (the rest happen through documents)."""
     if ticket_type == T.WARRANTY and current in DOCUMENT_DRIVEN:
         return []
+    if ticket_type == T.SERVICE:
+        return [s for s in next_statuses(ticket_type, current) if s not in SERVICE_DOCUMENT_MOVES]
     return next_statuses(ticket_type, current)
 
 
@@ -112,6 +129,12 @@ def check_warranty_gate(old: str | None, new: str, *, in_warranty: bool, may_app
         raise InvalidTransition("This claim is out of warranty: request goodwill approval instead")
     if old == S.GOODWILL_PENDING and not may_approve_goodwill:
         raise InvalidTransition("Only a goodwill approver can send this claim to inspection")
+
+
+def check_expense_gate(old: str | None, new: str, *, expense_approved: bool) -> None:
+    """Annex 2: a ticket leaves Job Expense only once the Service Head and then CRM approved it."""
+    if old == S.JOB_EXPENSE and new != old and not expense_approved:
+        raise InvalidTransition("The job expense is not approved yet (Service Head, then CRM)")
 
 
 def after_material_receipt(is_in_warranty: bool, wants_goodwill: bool) -> str:

@@ -158,3 +158,11 @@ class TestDefaultActionMessages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCnfClaimEvidence(unittest.TestCase):
+    """Review 3-Dec: Instore - C&F claims; FLEETO's own (Tally) invoice to the C&F is the proof."""
+
+    def test_cnf_claim_needs_the_tally_invoice(self):
+        from sas_forcex_fleeto.forcex_fleeto.services import warranty_rules as wr
+        self.assertEqual(wr.EVIDENCE_RULES["Instore - C&F"], "tally_invoice")

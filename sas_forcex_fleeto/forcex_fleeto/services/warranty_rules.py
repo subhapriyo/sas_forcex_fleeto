@@ -108,6 +108,7 @@ EVIDENCE_RULES: dict[str, str] = {
     ClaimFor.CUSTOMER: "customer_invoice",
     ClaimFor.INSTORE_DEALER: "distributor_invoice",
     ClaimFor.INSTORE_DISTRIBUTOR: "tally_invoice",
+    ClaimFor.INSTORE_CNF: "tally_invoice",  # ASSUMPTION: FLEETO's own (Tally) invoice to the C&F
 }
 PHOTO_FIELDS = ("component_photo", "odometer_photo")
 

@@ -1,0 +1,58 @@
+{
+ "doctype": "DocType",
+ "module": "ForceX FLEETO",
+ "custom": 0,
+ "engine": "InnoDB",
+ "modified": "2026-12-08 03:00:00.000000",
+ "owner": "Administrator",
+ "name": "FX Expense Row",
+ "istable": 1,
+ "permissions": [],
+ "fields": [
+  {
+   "fieldname": "from_place",
+   "fieldtype": "Data",
+   "label": "From",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "to_place",
+   "fieldtype": "Data",
+   "label": "To",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "\nBike\nCar\nBus\nTrain\nAuto\nOther",
+   "in_list_view": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "km",
+   "fieldtype": "Float",
+   "label": "KM",
+   "in_list_view": 1,
+   "idx": 4
+  },
+  {
+   "fieldname": "travel_exp",
+   "fieldtype": "Currency",
+   "label": "Travel Exp",
+   "in_list_view": 1,
+   "idx": 5
+  },
+  {
+   "fieldname": "food_bev",
+   "fieldtype": "Currency",
+   "label": "Food & Beverages",
+   "in_list_view": 1,
+   "idx": 6
+  }
+ ]
+}

@@ -20,7 +20,7 @@ What you get (dates are relative to today, so warranty / queue states stay valid
     8 vehicles (6 lead-acid, 2 lithium; one sold 14 months ago -> battery expired)
     3 technicians, 3 calendar entries (assigned, done, transit block), 1 draft job card
     9 tickets across both lanes:
-        service : Open · Tele-Calling Triage -> Technician Assigned · Feedback Pending · Closed
+        service : Open -> Replied -> Tech Co Replied (bookable) -> Resolved -> Feedback Pending -> Closed
         warranty: Draft (evidence missing) · Open with part override · Under Inspection + draft MIR
                   · Under Inspection + draft Supplier RMA (lithium) · Goodwill Approval Pending
     1 questionnaire (5 questions, as SOW Screen 9) unless an active one already exists
@@ -196,9 +196,7 @@ def battery(n: int, i: int = 1) -> str:
 
 
 def _vehicles() -> dict:
-    header = list(konnect_parser.REQUIRED_COLUMNS) + ["WhatsApp No", "Product Name", "Total Item Value Without GST",
-                                                       "CGST", "SGST", "IGST", "Total Item Value With GST",
-                                                       "Motor", "Controller", "Charger", "Battery1", "Battery2"]
+    header = [*list(konnect_parser.REQUIRED_COLUMNS), "WhatsApp No", "Product Name", "Total Item Value Without GST", "CGST", "SGST", "IGST", "Total Item Value With GST", "Motor", "Controller", "Charger", "Battery1", "Battery2"]
     dealer_names = dict(DEALERS)
     rows = []
     for n, code, cust, btype, days, model in VEHICLES:
@@ -253,12 +251,12 @@ def _tiny_pdf(text: str) -> bytes:
 
 
 def _technicians() -> dict:
-    for d in ("Factory Engineer", "Field Technician"):
+    for d in ("Service Engineer", "Field Technician"):
         if not frappe.db.exists("Designation", d):
             frappe.get_doc({"doctype": "Designation", "designation_name": d}).insert()
     techs = {}
-    for first, desig, mobile in (("Amit", "Factory Engineer", "9830000201"), ("Bipin", "Field Technician", "9830000202"),
-                                 ("Niladri", "Factory Engineer", "9830000203")):
+    for first, desig, mobile in (("Amit", "Service Engineer", "9830000201"), ("Bipin", "Field Technician", "9830000202"),
+                                 ("Niladri", "Service Engineer", "9830000203")):
         full = f"{TECH_PREFIX} {first}"
         name = frappe.db.get_value("Employee", {"employee_name": full})
         if not name:
@@ -322,14 +320,14 @@ def _tickets(files: dict) -> dict:
                              "triage_checks": [{"check_item": "Battery terminal voltage", "done": 1, "reading": "49.2 V"},
                                                {"check_item": "Controller wiring harness", "done": 1},
                                                {"check_item": "BMS fault log code", "done": 0}]},
-                      [S.OPEN, S.INVOICE_VERIFIED, S.TELE_TRIAGE])          # booking moves it to Technician Assigned
+                      [S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED])  # a booking moves it to Visit Scheduled
     t["S3"] = _ticket("S3", {**svc, "vehicle": chassis(6), "business_partner": dealer["DL-00377"],
                              "damage_details": "Horn not working", "call_channel": "WhatsApp Video Call",
                              "triage_outcome": "Resolved Remotely"},
-                      [S.OPEN, S.INVOICE_VERIFIED, S.TELE_TRIAGE, S.FEEDBACK_PENDING])
+                      [S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.RESOLVED, S.FEEDBACK_PENDING])
     t["S4"] = _ticket("S4", {**svc, "vehicle": chassis(7), "business_partner": dealer["DL-00377"],
                              "damage_details": "Brake squeal", "triage_outcome": "Resolved Remotely"},
-                      [S.OPEN, S.INVOICE_VERIFIED, S.TELE_TRIAGE, S.FEEDBACK_PENDING, S.CLOSED])
+                      [S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.RESOLVED, S.FEEDBACK_PENDING, S.CLOSED])
     # ---------------- warranty lane
     w = {"ticket_type": "Warranty", "claim_for": "Customer Claim"}
     t["W1"] = _ticket("W1", {**w, "vehicle": chassis(1), "component_serial": battery(1), "business_partner": dealer["DL-00363"],
@@ -394,7 +392,9 @@ def _calendar(techs: dict, tickets: dict) -> int:
     for e in entries:
         if frappe.db.exists("FX Technician Booking", {k: e[k] for k in ("technician", "booking_date", "from_time")}):
             continue
-        frappe.get_doc({"doctype": "FX Technician Booking", "notify": 0, **e}).insert()
+        b = frappe.get_doc({"doctype": "FX Technician Booking", "notify": 0, **e})
+        b.flags.fx_allow_past_booking = True   # demo history: yesterday's visit, this morning's block
+        b.insert()
         made += 1
     booking = frappe.db.get_value("FX Technician Booking", {"ticket": tickets["S2"], "status": "Assigned"})
     if booking and not frappe.db.exists("FX Job Card", {"booking": booking}):

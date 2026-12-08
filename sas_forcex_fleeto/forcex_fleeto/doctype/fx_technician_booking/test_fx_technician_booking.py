@@ -4,13 +4,18 @@ import unittest
 
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import nowdate
+from frappe.utils import add_days, nowdate
 
 # Frappe auto-builds _Test records for every DocType this one links to and COMMITS
 # them before the tests start (frappe/tests/classes/integration_test_case.py). On a
 # dev site that clashes with real masters (e.g. Fiscal Year), so we opt out and
 # create only the few records each test needs.
 IGNORE_TEST_RECORD_DEPENDENCIES = ["Employee", "HD Ticket"]
+
+def day() -> str:
+    """Tomorrow: bookings can no longer start in the past, and these tests are about overlaps, not dates."""
+    return add_days(nowdate(), 1)
+
 
 def site_company() -> str | None:
     """Employees need a Company. A fresh site may not have one yet."""
@@ -28,7 +33,7 @@ def technician(name="FX Test Tech"):
 
 
 def book(tech, start, end, status="Assigned"):
-    return frappe.get_doc({"doctype": "FX Technician Booking", "technician": tech, "booking_date": nowdate(),
+    return frappe.get_doc({"doctype": "FX Technician Booking", "technician": tech, "booking_date": day(),
                            "from_time": start, "to_time": end, "status": status, "notify": 0})
 
 
@@ -42,7 +47,7 @@ class TestBooking(IntegrationTestCase):
 
     # Frappe rolls back per test CLASS, not per test -> start each test clean.
     def setUp(self):
-        frappe.db.delete("FX Technician Booking", {"technician": technician(), "booking_date": nowdate()})
+        frappe.db.delete("FX Technician Booking", {"technician": technician(), "booking_date": day()})
 
     def test_double_booking_rejected(self):
         tech = technician()
@@ -79,23 +84,23 @@ class TestTechnicianBoard(IntegrationTestCase):
         frappe.db.set_single_value("FX Service Settings", "technician_designations", "")
         frappe.clear_document_cache("FX Service Settings", "FX Service Settings")
         self.tech = technician()
-        frappe.db.delete("FX Technician Booking", {"technician": self.tech, "booking_date": nowdate()})
+        frappe.db.delete("FX Technician Booking", {"technician": self.tech, "booking_date": day()})
 
     def row(self, board):
         return next(r for r in board["rows"] if r["technician"] == self.tech)
 
     def test_board_marks_blocked_slot_busy_and_others_free(self):
-        self.tb.book_slot(self.tech, nowdate(), "09:00:00", "11:00:00", status="Blocked")
-        cells = self.row(self.tb.get_board(nowdate()))["cells"]
+        self.tb.book_slot(self.tech, day(), "09:00:00", "11:00:00", status="Blocked")
+        cells = self.row(self.tb.get_board(day()))["cells"]
         self.assertFalse(cells[0]["free"])
         self.assertEqual(cells[0]["bookings"][0]["status"], "Blocked")
         self.assertTrue(all(c["free"] for c in cells[1:]))
 
     def test_book_slot_still_refuses_double_booking(self):
-        self.tb.book_slot(self.tech, nowdate(), "09:00:00", "11:00:00", status="Blocked")
+        self.tb.book_slot(self.tech, day(), "09:00:00", "11:00:00", status="Blocked")
         with self.assertRaises(frappe.ValidationError):
-            self.tb.book_slot(self.tech, nowdate(), "10:00:00", "12:00:00", status="Blocked")
+            self.tb.book_slot(self.tech, day(), "10:00:00", "12:00:00", status="Blocked")
 
     def test_job_booking_needs_a_ticket(self):
         with self.assertRaises(frappe.ValidationError):
-            self.tb.book_slot(self.tech, nowdate(), "14:30:00", "16:30:00", status="Assigned")
+            self.tb.book_slot(self.tech, day(), "14:30:00", "16:30:00", status="Assigned")

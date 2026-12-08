@@ -67,7 +67,7 @@
    "fieldname": "technician_designations",
    "fieldtype": "Small Text",
    "label": "Technician Designations",
-   "default": "Field Technician\nFactory Engineer",
+   "default": "Field Technician\nService Engineer",
    "description": "One Designation per line. Active Employees with these designations appear on the Technician Board. Blank = every active Employee.",
    "idx": 9
   },

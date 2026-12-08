@@ -314,6 +314,8 @@ scheduler_events = {
 # ForceX Helpdesk: FLEETO tickets are HD Tickets (integrations/helpdesk.py).
 # Helpdesk owns HD Ticket.status (conversation); we own fx_stage (process).
 doc_events = {
-	"HD Ticket": {"validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.validate_hd_ticket"},
+	"HD Ticket": {"validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.validate_hd_ticket",
+	              "on_update": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.after_save_hd_ticket"},
 }
 doctype_js = {"HD Ticket": "public/js/hd_ticket_fx.js"}
+doctype_list_js = {"HD Ticket": "public/js/hd_ticket_list_fx.js"}

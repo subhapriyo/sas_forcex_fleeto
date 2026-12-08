@@ -1,6 +1,8 @@
 """Screen 3: Technician Board (Desk page /desk/fx-technician-board).
 
-One day per screen, one row per technician, one column per roster slot.
+Day view: one row per technician, one column per roster slot.
+Week and Month views: a calendar grid of bookings (get_calendar).
+Every view can be narrowed to one engineer.
 The board only READS; booking goes through FX Technician Booking.insert(),
 so the row lock and overlap check in the controller still guard every booking.
 """
@@ -11,28 +13,30 @@ from frappe.utils import getdate
 
 from sas_forcex_fleeto.forcex_fleeto.services import scheduler
 from sas_forcex_fleeto.forcex_fleeto.services.constants import Status, TicketType
-from sas_forcex_fleeto.forcex_fleeto.utils import as_time, settings
 
-# Service tickets waiting for a technician (the stages that lead to "Technician Assigned")
-BOOKABLE_STAGES = (Status.TELE_TRIAGE, Status.VISIT_DONE_UNRESOLVED)
+# Service tickets waiting for a technician (see ticket_flow.BOOKABLE_STAGES)
+from sas_forcex_fleeto.forcex_fleeto.services.ticket_flow import BOOKABLE_STAGES
+from sas_forcex_fleeto.forcex_fleeto.utils import as_time, business_rules, settings
 
 
-def technicians() -> list[dict]:
-    """Active employees whose Designation is listed in FX Service Settings."""
+def technicians(technician: str | None = None) -> list[dict]:
+    """Active employees whose Designation is listed in FX Service Settings (optionally just one of them)."""
     designations = [d.strip() for d in (settings().get("technician_designations") or "").splitlines() if d.strip()]
     filters = {"status": "Active"}
     if designations:
         filters["designation"] = ["in", designations]
+    if technician:
+        filters["name"] = technician
     return frappe.get_all("Employee", filters=filters, fields=["name", "employee_name", "designation", "cell_number"],
                           order_by="employee_name asc")
 
 
 @frappe.whitelist()
-def get_board(date: str | None = None) -> dict:
+def get_board(date: str | None = None, technician: str | None = None) -> dict:
     """One day of the board: roster slots, and per technician one cell per slot with the bookings touching it."""
     frappe.has_permission("FX Technician Booking", "read", throw=True)
     day = getdate(date)
-    techs = technicians()
+    techs = technicians(technician)
     rows = frappe.get_all(
         "FX Technician Booking",
         filters={"booking_date": day, "technician": ["in", [t.name for t in techs] or [""]]},
@@ -57,6 +61,33 @@ def get_board(date: str | None = None) -> dict:
                   "cells": [{"free": c.free, "bookings": [booking_json(b) for b in c.bookings]}
                             for c in board[t.name]]} for t in techs],
         "can_book": bool(frappe.has_permission("FX Technician Booking", "create")),
+    }
+
+
+@frappe.whitelist()
+def get_calendar(view: str = "month", date: str | None = None, technician: str | None = None) -> dict:
+    """Bookings for the Week or Month grid, with the dates Previous / Next should open."""
+    frappe.has_permission("FX Technician Booking", "read", throw=True)
+    day = getdate(date)
+    with business_rules("Calendar"):
+        start, end = scheduler.view_range(view, day)
+        prev_day, next_day = scheduler.shift_view(view, day, -1), scheduler.shift_view(view, day, 1)
+    techs = {t.name: t.employee_name for t in technicians(technician)}
+    rows = frappe.get_all(
+        "FX Technician Booking",
+        filters={"booking_date": ["between", [start, end]], "technician": ["in", list(techs) or [""]]},
+        fields=["name", "technician", "ticket", "booking_date", "from_time", "to_time", "status"],
+        order_by="booking_date asc, from_time asc",
+    )
+    subjects = dict(frappe.get_all("HD Ticket", filters={"name": ["in", [r.ticket for r in rows if r.ticket] or [""]]},
+                                   fields=["name", "subject"], as_list=True))
+    return {
+        "view": view, "date": str(day), "start": str(start), "end": str(end),
+        "prev": str(prev_day), "next": str(next_day),
+        "bookings": [{"name": r.name, "technician": r.technician, "employee_name": techs.get(r.technician, ""),
+                      "ticket": r.ticket or "", "subject": subjects.get(r.ticket, ""), "status": r.status,
+                      "date": str(r.booking_date), "from_time": f"{as_time(r.from_time):%H:%M}",
+                      "to_time": f"{as_time(r.to_time):%H:%M}"} for r in rows],
     }
 
 

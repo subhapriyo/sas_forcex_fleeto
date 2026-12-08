@@ -1,9 +1,9 @@
 """
 FX Job Card — Screen 4 (mobile digital job card).
 
-Submitting the job card is the technician's "I'm done" signal:
-    READY -> ticket goes to Feedback Pending (Customer Care calls)
-    FAIL  -> ticket goes back to the scheduler for another visit
+Submitting the job card is the technician's "I'm done" signal: the ticket moves to Visited.
+Next the technician fills the Job Expense form (Annex 2); after approval the Tech Coordinator
+either resolves the ticket (READY) or books another visit (FAIL).
 """
 
 import frappe
@@ -37,5 +37,4 @@ class FXJobCard(Document):
     def on_submit(self):
         frappe.db.set_value("FX Technician Booking", self.booking, "status", "Done")
         if self.ticket:
-            move_ticket(self.ticket, Status.FEEDBACK_PENDING if self.vehicle_status == "READY"
-                        else Status.VISIT_DONE_UNRESOLVED)
+            move_ticket(self.ticket, Status.VISITED)

@@ -20,17 +20,26 @@ Design (decided by the Helpdesk trial, 05-Nov-2026, helpdesk v1.30.2):
 
 Wiring (hooks.py):
     doc_events["HD Ticket"]["validate"] -> validate_hd_ticket
+    doc_events["HD Ticket"]["on_update"] -> after_save_hd_ticket (stage note in the activity feed)
     after_migrate                        -> setup  (fields, types, template, form script)
     doctype_js["HD Ticket"]              -> public/js/hd_ticket_fx.js
 """
 
 from __future__ import annotations
 
+import json
+
 import frappe
 from frappe import _
-from frappe.utils import cint, getdate, nowdate
+from frappe.utils import cint, escape_html, get_fullname, getdate, now_datetime, nowdate
 
-from sas_forcex_fleeto.forcex_fleeto.services import claim_parts, ticket_flow, warranty_rules
+from sas_forcex_fleeto.forcex_fleeto.services import (
+    claim_parts,
+    expenses,
+    stepper,
+    ticket_flow,
+    warranty_rules,
+)
 from sas_forcex_fleeto.forcex_fleeto.services.constants import (
     ClaimFor,
     PartState,
@@ -40,6 +49,9 @@ from sas_forcex_fleeto.forcex_fleeto.services.constants import (
 from sas_forcex_fleeto.forcex_fleeto.utils import business_rules, move_ticket, warranty_policy
 
 LANES = {TicketType.SERVICE.value, TicketType.WARRANTY.value}
+# Ticket types offered on New Ticket. "Unspecified": CRM decides later (no FLEETO stages until then).
+TICKET_TYPES = (*sorted(LANES), "Unspecified")
+COMPLAINT_NATURES = ("Service", "Warranty", "PDI", "Transit", "Quality", "Training")
 PART_DOCTYPE = "FX Claimed Part"
 
 # ASSUMPTION (decision D3): the MD's goodwill approval is recorded by the Operations Head.
@@ -74,10 +86,18 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_section", "Section Break", "FLEETO Service & Warranty", "fx_tab"),
     _f("fx_stage", "Select", "Stage", "fx_section", options="\n".join(Status.values()), default=Status.DRAFT,
        in_standard_filter=1, in_list_view=1, read_only=1, depends_on=NOT_ON_NEW_TICKET),
-    _f("fx_claim_for", "Select", "Claim For", "fx_stage", options="\n".join(["", *ClaimFor.values()])),
+    _f("fx_complaint_nature", "Select", "Nature of Service Complaint", "fx_stage",  # CRM fills it once open
+       options="\n".join(["", *COMPLAINT_NATURES]), depends_on=NOT_ON_NEW_TICKET),
+    _f("fx_claim_for", "Select", "Claim For", "fx_complaint_nature", options="\n".join(["", *ClaimFor.values()])),
     _f("fx_business_partner", "Link", "Dealer / Distributor", "fx_claim_for", options="Customer"),
-    _f("fx_col1", "Column Break", "", "fx_business_partner"),
-    _f("fx_vehicle", "Link", "Vehicle", "fx_col1", options="FX Vehicle Registry"),
+    _f("fx_distributor", "Link", "Distributor", "fx_business_partner", options="Customer"),
+    _f("fx_dealer", "Link", "Dealer", "fx_distributor", options="Customer"),
+    _f("fx_cnf", "Link", "C&F", "fx_dealer", options="Customer"),
+    _f("fx_col1", "Column Break", "", "fx_cnf"),
+    # The registry is not complete yet, so the full chassis is typed; the vehicle is linked when found.
+    _f("fx_chassis_no", "Data", "Chassis No", "fx_col1"),
+    _f("fx_mobile", "Data", "Mobile No", "fx_chassis_no", options="Phone"),
+    _f("fx_vehicle", "Link", "Vehicle", "fx_mobile", options="FX Vehicle Registry"),
     _f("fx_odometer_km", "Int", "Odometer (km)", "fx_vehicle"),
     # one row per faulty part (Helpdesk shows the summary line; the table is edited in Desk)
     _f("fx_parts_section", "Section Break", "Claimed Parts", "fx_odometer_km"),
@@ -104,7 +124,10 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_settle_section", "Section Break", "Dispatch", "fx_triage_checks", collapsible=1),
     _f("fx_delivery_note", "Link", "FOC / Warranty Challan", "fx_settle_section", options="Delivery Note", read_only=1),
     _f("fx_advance_warranty_claim_invoice", "Data", "Advance Warranty Claim Invoice", "fx_delivery_note"),
-    _f("fx_demo_key", "Data", "Demo key", "fx_advance_warranty_claim_invoice", hidden=1, read_only=1),
+    # who moved the ticket to each stage, and when (review sheet: User/Date/Time per stage)
+    _f("fx_log_section", "Section Break", "Stage History", "fx_advance_warranty_claim_invoice", collapsible=1),
+    _f("fx_stage_log", "Table", "Stage History", "fx_log_section", options="FX Stage Log", read_only=1),
+    _f("fx_demo_key", "Data", "Demo key", "fx_stage_log", hidden=1, read_only=1),
 ]}
 
 # The one-part fields these parts rows replaced; patches/move_parts_to_table.py moves
@@ -116,10 +139,12 @@ RETIRED_FIELDS = ("fx_component_type", "fx_component_serial", "fx_warranty_statu
 # HD Ticket Template "Default", in this order: Helpdesk's New Ticket form and the ticket's
 # details panel both show these. Ticket Type, Customer and Priority are Helpdesk's own fields:
 # on the template they also appear on New Ticket (Helpdesk adds them to the panel only).
-TEMPLATE_FIELDS = ["ticket_type", "customer", "priority", "fx_claim_for", "fx_business_partner", "fx_vehicle",
-                   "fx_odometer_km", "fx_stage", "fx_call_channel", "fx_triage_outcome", "fx_parts_summary",
+TEMPLATE_FIELDS = ["ticket_type", "customer", "priority", "fx_claim_for", "fx_distributor", "fx_dealer", "fx_cnf",
+                   "fx_chassis_no", "fx_mobile", "fx_odometer_km", "fx_stage", "fx_complaint_nature",
+                   "fx_call_channel", "fx_triage_outcome", "fx_parts_summary",
                    "fx_customer_invoice", "fx_component_photo"]
-TEMPLATE_REQUIRED = {"ticket_type", "customer"}
+# Customer is optional (review 3-Dec): an in-store dealer or distributor claim has no customer.
+TEMPLATE_REQUIRED = {"ticket_type", "fx_chassis_no"}
 AGENTS_ONLY = {"ticket_type", "customer", "priority"}
 HIDE_FROM_CUSTOMER = {"fx_stage"}
 
@@ -131,13 +156,27 @@ NEW_PAGE_SCRIPT_NAME = "FLEETO stage actions (New Ticket)"  # New Ticket page: "
 #   We use those on purpose: on Helpdesk 1.30 (frappe-ui 1.0.0-beta.24) a grouped dropdown
 #   item ("Stage: X" menu) rendered fine but its onClick never fired when tested on the
 #   bench, so no request reached the server. Re-test before switching back to a dropdown.
-#   "Edit parts" opens the Desk form: the Helpdesk ticket panel only shows simple fields.
+#   "Parts & evidence" opens a panel on the same Helpdesk page (public/js/fleeto_helpdesk.js).
+
+# What the stage buttons say: an action, in plain words (review 3-Dec: "like any web application").
+STAGE_ACTION_LABELS = {
+    Status.OPEN: "Open Ticket", Status.REPLIED: "Mark as Replied",
+    Status.ASSIGNED_TECH_CO: "Assign to Tech Coordinator", Status.TECH_CO_REPLIED: "Tech Coordinator Replied",
+    Status.RESOLVED: "Mark as Resolved",
+    Status.FEEDBACK_PENDING: "Ask for Feedback", Status.CLOSED: "Close Ticket", Status.REJECTED: "Reject Claim",
+    Status.MATERIAL_RECEIVED: "Material Received", Status.READY_TO_DISPATCH: "Ready to Dispatch",
+    Status.DISPATCHED: "Mark as Dispatched", Status.DELIVERED: "Mark as Delivered",
+    Status.CREDIT_NOTE_PENDING: "Credit Note Pending",
+}
+STAGE_ACTION_LABELS = {str(k): v for k, v in STAGE_ACTION_LABELS.items()}
+
 FORM_SCRIPT = """
 async function setupForm({ doc, call, toast }) {
   // New Ticket page (no name yet): a way to register a vehicle that is not in the list.
   const newVehicle = { label: "+ New vehicle", onClick: () => window.open("/desk/fx-vehicle-registry/new", "_blank") };
   if (doc && !doc.name) return { actions: [newVehicle] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
+  const LABELS = __LABELS__;
   const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
   const next = await call(api + "next_stages", { ticket: doc.name });
   const run = (method, args, ok) =>
@@ -145,15 +184,17 @@ async function setupForm({ doc, call, toast }) {
       .then(() => { toast.success(ok); window.location.reload(); })
       .catch((e) => toast.error((e && (e.messages && e.messages[0])) || (e && e.message) || "Not allowed"));
   const actions = (next || []).map((stage) => ({
-    label: "→ " + stage,
+    label: LABELS[stage] || stage,
     onClick: () => stage === "Material Received"
       ? run("receive_material", { ticket: doc.name }, "Material received")
       : run("set_stage", { ticket: doc.name, stage }, "Moved to " + stage),
   }));
-  actions.push({ label: "Edit parts & evidence", onClick: () => window.open("/desk/hd-ticket/" + encodeURIComponent(doc.name) + "#fx_tab", "_blank") });
+  // Parts, evidence and linked documents open in a panel on this page (public/js/fleeto_helpdesk.js).
+  actions.push({ label: "Parts & evidence", onClick: () => window.fxClaimPanel
+    ? window.fxClaimPanel(doc.name) : toast.error("Reload the page to open Parts & evidence") });
   return { actions };
 }
-"""
+""".replace("__LABELS__", json.dumps(STAGE_ACTION_LABELS))
 
 
 
@@ -205,6 +246,7 @@ def validate_hd_ticket(doc, method=None):
     if not t:
         return  # not a FLEETO ticket: stock Helpdesk
     doc.fx_stage = doc.get("fx_stage") or Status.DRAFT
+    _link_vehicle(doc)
     before = doc.get_doc_before_save()
     old = before.get("fx_stage") if before else None
 
@@ -217,8 +259,10 @@ def validate_hd_ticket(doc, method=None):
         ticket_flow.assert_transition(t, old, doc.fx_stage)
         ticket_flow.check_warranty_gate(old, doc.fx_stage, in_warranty=_in_warranty(doc),
                                         may_approve_goodwill=_may_approve_goodwill())
+        ticket_flow.check_expense_gate(old, doc.fx_stage, expense_approved=_expense_approved(doc, old))
     _documents_drive_their_stages(doc, t, old)
     _evidence_gate(doc, t, old)
+    _log_stage(doc, old)
 
 
 def _keep_system_part_fields(doc, before):
@@ -244,6 +288,57 @@ def _documents_drive_their_stages(doc, t, old):
             and not doc.flags.fx_stage_by_system):
         frappe.throw(_("At '{0}' the claim moves on through goodwill decisions, inspections and supplier "
                        "returns, not by hand.").format(old), title=_("Invalid stage change"))
+    if (t == TicketType.SERVICE and doc.fx_stage in ticket_flow.SERVICE_DOCUMENT_MOVES and doc.fx_stage != old
+            and not doc.flags.fx_stage_by_system):
+        how = {Status.VISIT_SCHEDULED: _("book a technician on the Technician Board"),
+               Status.VISITED: _("submit the job card"),
+               Status.JOB_EXPENSE: _("send the job expense for approval")}[doc.fx_stage]
+        frappe.throw(_("To move to '{0}', {1}.").format(doc.fx_stage, how), title=_("Invalid stage change"))
+
+
+def normalise_chassis(value) -> str:
+    """Chassis numbers as typed by people: any case, spaces or dashes. Stored without them."""
+    return "".join(ch for ch in (value or "") if ch.isalnum()).upper()
+
+
+def _link_vehicle(doc):
+    """Keep the typed chassis and the Vehicle link in step: fill one from the other."""
+    if doc.get("fx_chassis_no"):
+        doc.fx_chassis_no = normalise_chassis(doc.fx_chassis_no)
+        if not doc.get("fx_vehicle") and frappe.db.exists("FX Vehicle Registry", doc.fx_chassis_no):
+            doc.fx_vehicle = doc.fx_chassis_no
+    elif doc.get("fx_vehicle"):
+        doc.fx_chassis_no = doc.fx_vehicle
+
+
+def _expense_approved(doc, old) -> bool:
+    """Only asked when leaving Job Expense: is this ticket's latest Job Expense approved?"""
+    if old != Status.JOB_EXPENSE or not doc.name:
+        return True
+    from sas_forcex_fleeto.forcex_fleeto.doctype.fx_job_expense.fx_job_expense import is_approved
+    return is_approved(doc.name)
+
+
+def _log_stage(doc, old):
+    """Every stage change: a Stage History row now, and an activity-feed note after the save."""
+    if doc.fx_stage == old:
+        return
+    who = get_fullname(frappe.session.user)
+    entry = expenses.stage_log_entry(old, doc.fx_stage, who, now_datetime())
+    doc.append("fx_stage_log", {"from_stage": entry["from_stage"], "to_stage": entry["to_stage"],
+                                "changed_by": frappe.session.user, "changed_on": entry["changed_on"]})
+    doc.flags.fx_stage_note = entry["note"]
+
+
+def after_save_hd_ticket(doc, method=None):
+    """Put the stage change in the ticket's Comments, where agents already look.
+
+    Helpdesk 16 reads ticket comments from core Comment (HD Ticket Comment was
+    migrated away), so the note is added there, stamped with the current user.
+    """
+    note = doc.flags.pop("fx_stage_note", None)
+    if note:
+        doc.add_comment("Comment", text=f"<p>{escape_html(note)}</p>")
 
 
 def _in_warranty(doc) -> bool:
@@ -360,6 +455,7 @@ def next_stages_for(doc) -> list[str]:
         try:
             ticket_flow.check_warranty_gate(current, stage, in_warranty=_in_warranty(doc),
                                             may_approve_goodwill=_may_approve_goodwill())
+            ticket_flow.check_expense_gate(current, stage, expense_approved=_expense_approved(doc, current))
         except ticket_flow.InvalidTransition:
             continue
         allowed.append(stage)
@@ -422,6 +518,105 @@ def decide_goodwill(ticket: str, part: str, approve: int | str) -> str:
 
 
 # ==========================================================================
+# Parts & evidence panel in Helpdesk (public/js/fleeto_helpdesk.js)
+# ==========================================================================
+def is_evidence_field(fieldname: str) -> bool:
+    """Only the evidence attachments may be set from the panel."""
+    return fieldname in EVIDENCE
+
+
+def can_remove_part(state: str | None) -> bool:
+    """A part can be taken off the claim until it has been received."""
+    return state in (None, "", PartState.NEW)
+
+
+DOCSTATUS_LABELS = {0: "Draft", 1: "Submitted", 2: "Cancelled"}
+
+
+def linked_state(row: dict) -> str:
+    """What the panel shows next to a linked document: its approval step, else its own status.
+
+    Bookings are never submitted, so falling back to docstatus alone would call every booking "Draft".
+    """
+    return row.get("workflow_state") or row.get("status") or DOCSTATUS_LABELS.get(row.get("docstatus"), "Draft")
+
+
+@frappe.whitelist()
+def get_steps(ticket: str) -> list[dict]:
+    """The stepper across the top of a Helpdesk ticket: each step, with who moved it there and when."""
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("read")
+    moves = [stepper.Move(r.to_stage, get_fullname(r.changed_by) if r.changed_by else "", r.changed_on)
+             for r in doc.get("fx_stage_log") or []]
+    return [{"stage": st.stage, "label": st.label, "state": st.state, "by": st.by,
+             "at": st.at.strftime("%d-%m-%Y %H:%M") if st.at else ""}
+            for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves)]
+
+
+@frappe.whitelist()
+def get_claim(ticket: str) -> dict:
+    """Everything the panel shows: parts, evidence files, and the documents linked to the ticket."""
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("read")
+    linked = {}
+    for dt, label in (("FX Technician Booking", "Bookings"), ("FX Job Card", "Job Cards"),
+                      ("FX Job Expense", "Job Expenses"), ("FX Material Inspection", "Inspections"),
+                      ("FX Supplier RMA", "Supplier RMA")):
+        if frappe.db.exists("DocType", dt) and frappe.has_permission(dt, "read"):
+            extra = {"FX Job Expense": ["workflow_state"], "FX Technician Booking": ["status"]}.get(dt, [])
+            rows = frappe.get_all(dt, filters={"ticket": ticket}, fields=["name", "docstatus", "modified", *extra],
+                                  order_by="creation asc")
+            for r in rows:
+                r["state"] = linked_state(r)
+            linked[label] = {"doctype": dt, "rows": rows}
+    return {
+        "ticket": ticket, "type": doc.ticket_type, "stage": doc.fx_stage, "claim_for": doc.get("fx_claim_for"),
+        "parts": [{"name": p.name, "serial_no": p.serial_no, "component_type": p.component_type, "issue": p.issue,
+                   "state": p.state, "warranty_status": p.warranty_status, "goodwill_requested": p.goodwill_requested,
+                   "removable": can_remove_part(p.state)} for p in doc.get("fx_parts") or []],
+        "evidence": [{"field": f, "label": doc.meta.get_label(f), "file": doc.get(f)} for f in EVIDENCE],
+        "may_decide_goodwill": _may_approve_goodwill(),
+        "linked": linked,
+    }
+
+
+@frappe.whitelist()
+def add_part(ticket: str, serial_no: str, issue: str = "", goodwill_requested: int | str = 0,
+             override_reason: str = "") -> dict:
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("write")
+    doc.append("fx_parts", {"serial_no": (serial_no or "").strip(), "issue": issue,
+                            "goodwill_requested": cint(goodwill_requested), "override_reason": override_reason})
+    doc.save()
+    return get_claim(ticket)
+
+
+@frappe.whitelist()
+def remove_part(ticket: str, part: str) -> dict:
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("write")
+    row = next((p for p in doc.get("fx_parts") or [] if p.name == part), None)
+    if not row:
+        frappe.throw(_("That part is not on this ticket"))
+    if not can_remove_part(row.state):
+        frappe.throw(_("Part {0} is already {1}; it cannot be removed.").format(row.serial_no, row.state))
+    doc.remove(row)
+    doc.save()
+    return get_claim(ticket)
+
+
+@frappe.whitelist()
+def set_evidence(ticket: str, field: str, file_url: str = "") -> dict:
+    if not is_evidence_field(field):
+        frappe.throw(_("{0} is not an evidence field").format(field), frappe.PermissionError)
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("write")
+    doc.set(field, file_url or None)
+    doc.save()
+    return get_claim(ticket)
+
+
+# ==========================================================================
 # install / migrate
 # ==========================================================================
 def setup():
@@ -431,7 +626,7 @@ def setup():
     from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
     create_custom_fields(CUSTOM_FIELDS, update=True)
-    for t in sorted(LANES):
+    for t in TICKET_TYPES:
         if not frappe.db.exists("HD Ticket Type", t):
             frappe.get_doc({"doctype": "HD Ticket Type", "name": t, "description": f"FLEETO {t.lower()} ticket"}).insert(
                 ignore_permissions=True)
@@ -446,6 +641,8 @@ def setup():
         for row in rows:
             tpl.append("fields", row)
         tpl.save(ignore_permissions=True)
+    ensure_expense_workflow()
+    ensure_ticket_export()
     for rec in form_script_records():
         name = rec.pop("name")
         if frappe.db.exists("HD Form Script", name):
@@ -453,3 +650,43 @@ def setup():
         else:
             frappe.get_doc({"doctype": "HD Form Script", "__newname": name, "name": name, **rec}).insert(
                 ignore_permissions=True)
+
+
+def ensure_expense_workflow():
+    """Frappe Workflow "FX Job Expense Approval" (Annex 2): Service Engineer sends, Service Head
+    approves, then CRM approves (which submits it). Built from services/expenses, idempotent."""
+    if not frappe.db.exists("DocType", "FX Job Expense"):
+        return
+    for state in expenses.WORKFLOW_STATES:
+        if not frappe.db.exists("Workflow State", state["state"]):
+            frappe.get_doc({"doctype": "Workflow State", "workflow_state_name": state["state"]}).insert(
+                ignore_permissions=True)
+    for action in {t["action"] for t in expenses.WORKFLOW_TRANSITIONS}:
+        if not frappe.db.exists("Workflow Action Master", action):
+            frappe.get_doc({"doctype": "Workflow Action Master", "workflow_action_name": action}).insert(
+                ignore_permissions=True)
+    name = expenses.WORKFLOW_NAME
+    wf = frappe.get_doc("Workflow", name) if frappe.db.exists("Workflow", name) else frappe.new_doc("Workflow")
+    wf.update({"workflow_name": name, "document_type": "FX Job Expense", "is_active": 1,
+               "workflow_state_field": "workflow_state", "send_email_alert": 0})
+    wf.set("states", [dict(s) for s in expenses.WORKFLOW_STATES])
+    wf.set("transitions", [dict(t) for t in expenses.WORKFLOW_TRANSITIONS])
+    wf.save(ignore_permissions=True)
+
+
+# Roles that may download the ticket list (Helpdesk's Export button). Native permission, per role.
+EXPORT_ROLES = ("Agent", "FX CRM", "FX Coordinator", "FX Technical Coordinator", "FX Operations Head",
+                "FX Warranty Service Head")
+
+
+def ensure_ticket_export():
+    """Give the 'export' right on HD Ticket to the agent roles (Custom DocPerm, idempotent)."""
+    from frappe.permissions import add_permission, update_permission_property
+
+    for role in EXPORT_ROLES:
+        if not frappe.db.exists("Role", role):
+            continue
+        if not frappe.db.exists("Custom DocPerm", {"parent": "HD Ticket", "role": role, "permlevel": 0}):
+            add_permission("HD Ticket", role, 0)
+        update_permission_property("HD Ticket", role, 0, "export", 1, validate=False)
+        update_permission_property("HD Ticket", role, 0, "report", 1, validate=False)

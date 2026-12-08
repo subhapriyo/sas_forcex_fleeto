@@ -42,13 +42,14 @@ class TestNewTicketTemplate(unittest.TestCase):
         self.assertEqual(names[-1], "some_custom")
         self.assertNotIn("fx_component_serial", names)  # retired one-part field is dropped
 
-    def test_ticket_type_and_customer_required_and_agents_only(self):
+    def test_ticket_type_and_chassis_required_customer_optional(self):
+        # review 3-Dec: no customer on an in-store dealer/distributor claim; chassis is typed in full
         out = {r["fieldname"]: r for r in hd.ordered_template_rows([])}
-        for fn in ("ticket_type", "customer"):
-            self.assertEqual(out[fn]["required"], 1)
+        for fn in ("ticket_type", "fx_chassis_no"):
+            self.assertEqual(out[fn]["required"], 1, fn)
+        self.assertEqual(out["customer"]["required"], 0)
         for fn in ("ticket_type", "customer", "priority"):
             self.assertEqual(out[fn]["visible_to"], "Agents")
-        self.assertEqual(out["fx_vehicle"]["required"], 0)
 
     def test_ticket_only_fields_hidden_on_new_ticket(self):
         deps = {f["fieldname"]: f.get("depends_on") for f in hd.CUSTOM_FIELDS["HD Ticket"]}
@@ -68,10 +69,47 @@ class TestTicketButtons(unittest.TestCase):
 
     def test_buttons_present(self):
         s = hd.FORM_SCRIPT
-        self.assertIn('"Edit parts & evidence"', s)
-        self.assertIn("#fx_tab", s)  # opens the FLEETO tab directly
+        self.assertIn('"Parts & evidence"', s)
+        self.assertIn("fxClaimPanel", s)  # opens the panel inside Helpdesk
         self.assertIn('"+ New vehicle"', s)
         self.assertIn("/desk/fx-vehicle-registry/new", s)
+
+    def test_one_screen_no_trip_to_the_desk_ticket(self):
+        # review 3-Dec: agents work tickets only in Helpdesk
+        self.assertNotIn("/desk/hd-ticket", hd.FORM_SCRIPT)
+        self.assertNotIn("#fx_tab", hd.FORM_SCRIPT)
+
+    def test_every_manual_stage_has_a_plain_button_label(self):
+        from sas_forcex_fleeto.forcex_fleeto.services import ticket_flow as tf
+        offered = {s for lane in tf.TRANSITIONS for cur in tf.TRANSITIONS[lane]
+                   for s in tf.manual_next_statuses(lane, cur)}
+        self.assertEqual(offered - set(hd.STAGE_ACTION_LABELS), set())
+        self.assertEqual(hd.STAGE_ACTION_LABELS["Replied"], "Mark as Replied")
+        self.assertEqual(hd.STAGE_ACTION_LABELS["Closed"], "Close Ticket")
+        self.assertIn(hd.json.dumps(hd.STAGE_ACTION_LABELS), hd.FORM_SCRIPT)
+
+
+class TestClaimPanelRules(unittest.TestCase):
+    """Parts and evidence edited from Helpdesk: only safe fields, only new parts removed."""
+
+    def test_only_evidence_fields_can_be_set(self):
+        self.assertTrue(hd.is_evidence_field("fx_customer_invoice"))
+        self.assertFalse(hd.is_evidence_field("fx_stage"))
+        self.assertFalse(hd.is_evidence_field("owner"))
+
+    def test_only_a_part_not_yet_received_can_be_removed(self):
+        self.assertTrue(hd.can_remove_part("New"))
+        self.assertFalse(hd.can_remove_part("To Inspect"))
+        self.assertTrue(hd.can_remove_part(None))  # a row not saved yet
+
+    def test_linked_document_shows_its_own_status(self):
+        # A booking is never submitted, so "Draft" would hide that it is Assigned or Done.
+        self.assertEqual(hd.linked_state({"docstatus": 0, "status": "Assigned"}), "Assigned")
+        self.assertEqual(hd.linked_state({"docstatus": 0, "workflow_state": "Pending CRM"}), "Pending CRM")
+        self.assertEqual(hd.linked_state({"docstatus": 0}), "Draft")
+        self.assertEqual(hd.linked_state({"docstatus": 1}), "Submitted")
+        self.assertEqual(hd.linked_state({"docstatus": 2}), "Cancelled")
+
 
 
 class TestHelpdeskPageScripts(unittest.TestCase):
@@ -136,3 +174,41 @@ class TestSidebarScriptVersion(unittest.TestCase):
     def test_real_file_gives_a_short_version(self):
         v = page.script_version()
         self.assertTrue(v.isalnum() and 6 <= len(v) <= 12, v)
+
+
+class TestNewTicketFieldsFromReview(unittest.TestCase):
+    """PDF comments of 3-Dec-2026 on the New Ticket form."""
+
+    def fields(self):
+        return {f["fieldname"]: f for f in hd.CUSTOM_FIELDS["HD Ticket"]}
+
+    def test_new_fields_on_the_new_ticket_form(self):
+        names = hd.TEMPLATE_FIELDS
+        for fn in ("fx_distributor", "fx_dealer", "fx_cnf", "fx_chassis_no", "fx_mobile"):
+            self.assertIn(fn, names)
+        self.assertNotIn("fx_vehicle", names)  # tagged by typing the chassis instead (vehicle registry not complete)
+
+    def test_partner_fields_are_dropdowns(self):
+        f = self.fields()
+        for fn in ("fx_distributor", "fx_dealer", "fx_cnf"):
+            self.assertEqual((f[fn]["fieldtype"], f[fn]["options"]), ("Link", "Customer"), fn)
+
+    def test_nature_of_complaint_is_set_by_crm_after_opening(self):
+        f = self.fields()["fx_complaint_nature"]
+        self.assertEqual(f["options"].split("\n")[1:], ["Service", "Warranty", "PDI", "Transit", "Quality", "Training"])
+        self.assertEqual(f["depends_on"], hd.NOT_ON_NEW_TICKET)
+        self.assertIn("fx_complaint_nature", hd.TEMPLATE_FIELDS)
+
+    def test_claim_for_has_instore_cnf(self):
+        from sas_forcex_fleeto.forcex_fleeto.services.constants import ClaimFor
+        self.assertIn("Instore - C&F", ClaimFor.values())
+        self.assertIn("Instore - C&F", self.fields()["fx_claim_for"]["options"].split("\n"))
+
+    def test_unspecified_ticket_type_exists(self):
+        self.assertIn("Unspecified", hd.TICKET_TYPES)
+        self.assertNotIn("Unspecified", hd.LANES)  # no FLEETO flow until CRM picks Service or Warranty
+
+    def test_vehicle_found_from_the_typed_chassis(self):
+        self.assertEqual(hd.normalise_chassis("  md9demxx260000008 "), "MD9DEMXX260000008")
+        self.assertEqual(hd.normalise_chassis("MD9 DEM-XX 2600"), "MD9DEMXX2600")
+        self.assertEqual(hd.normalise_chassis(None), "")

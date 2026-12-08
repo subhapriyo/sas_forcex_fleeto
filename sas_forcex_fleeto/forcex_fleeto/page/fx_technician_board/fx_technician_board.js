@@ -1,6 +1,7 @@
-// Screen 3: Technician Board. One day, one row per technician, one column per roster slot.
-// Reads api/technician_board.get_board; books through book_slot, so the server's
-// overlap check + row lock still decide whether a slot can be taken.
+// Screen 3: Technician Board.
+// Day view: one row per technician, one column per roster slot (get_board).
+// Week / Month views: an Outlook-style grid of bookings (get_calendar); click a date to open its day.
+// Booking always goes through book_slot, so the server's time checks, overlap check and row lock decide.
 const FX_BOARD_API = "sas_forcex_fleeto.forcex_fleeto.api.technician_board";
 
 frappe.pages["fx-technician-board"].on_page_load = function (wrapper) {
@@ -20,7 +21,40 @@ class FXTechnicianBoard {
 	constructor(page) {
 		this.page = page;
 		this.date = (frappe.route_options && frappe.route_options.date) || frappe.datetime.get_today();
+		this.view = "day";
+		this.technician = "";
 		frappe.route_options = null;
+
+		this.view_field = page.add_field({
+			fieldname: "view",
+			fieldtype: "Select",
+			label: __("View"),
+			options: [
+				{ value: "day", label: __("Day") },
+				{ value: "week", label: __("Week") },
+				{ value: "month", label: __("Month") },
+			],
+			default: this.view,
+			change: () => {
+				this.view = this.view_field.get_value() || "day";
+				this.refresh();
+			},
+		});
+		this.tech_field = page.add_field({
+			fieldname: "technician",
+			fieldtype: "Link",
+			options: "Employee",
+			label: __("Engineer"),
+			placeholder: __("All engineers"),
+			get_query: () => ({ filters: { status: "Active" } }),
+			change: () => {
+				const t = this.tech_field.get_value() || "";
+				if (t !== this.technician) {
+					this.technician = t;
+					this.refresh();
+				}
+			},
+		});
 
 		this.date_field = page.add_field({
 			fieldname: "date",
@@ -35,9 +69,9 @@ class FXTechnicianBoard {
 				}
 			},
 		});
-		page.add_inner_button(__("◀ Previous day"), () => this.go(frappe.datetime.add_days(this.date, -1)));
+		page.add_inner_button(__("◀ Previous"), () => this.step(-1));
 		page.add_inner_button(__("Today"), () => this.go(frappe.datetime.get_today()));
-		page.add_inner_button(__("Next day ▶"), () => this.go(frappe.datetime.add_days(this.date, 1)));
+		page.add_inner_button(__("Next ▶"), () => this.step(1));
 		page.set_primary_action(__("Refresh"), () => this.refresh(), "refresh");
 		page.add_menu_item(__("All bookings (list)"), () => frappe.set_route("List", "FX Technician Booking"));
 
@@ -52,21 +86,90 @@ class FXTechnicianBoard {
 		});
 	}
 
-	go(date) {
+	go(date, view) {
+		if (view && view !== this.view) {
+			this.view = view;
+			this.view_field.set_value(view); // its change handler refreshes
+		}
 		this.date = date;
 		this.date_field.set_value(date);
 		this.refresh();
 	}
 
+	// Week and Month take their Previous / Next dates from the server (scheduler.shift_view).
+	step(dir) {
+		if (this.view === "day") return this.go(frappe.datetime.add_days(this.date, dir));
+		if (this.cal) this.go(dir < 0 ? this.cal.prev : this.cal.next);
+	}
+
 	refresh() {
 		if (this.loading) return;
 		this.loading = true;
-		Promise.all([
-			frappe.call(`${FX_BOARD_API}.get_board`, { date: this.date }),
-			frappe.call(`${FX_BOARD_API}.bookable_tickets`),
-		])
-			.then(([board, tickets]) => this.render(board.message, tickets.message || []))
-			.finally(() => (this.loading = false));
+		const args = { date: this.date, technician: this.technician || null };
+		const load =
+			this.view === "day"
+				? Promise.all([
+						frappe.call(`${FX_BOARD_API}.get_board`, args),
+						frappe.call(`${FX_BOARD_API}.bookable_tickets`),
+				  ]).then(([board, tickets]) => this.render(board.message, tickets.message || []))
+				: Promise.all([
+						frappe.call(`${FX_BOARD_API}.get_calendar`, { ...args, view: this.view }),
+						frappe.call(`${FX_BOARD_API}.bookable_tickets`),
+				  ]).then(([cal, tickets]) => this.render_calendar(cal.message, tickets.message || []));
+		load.finally(() => (this.loading = false));
+	}
+
+	// Week / Month: one cell per date, bookings as coloured chips (same colours as the day view).
+	render_calendar(cal, waiting) {
+		this.cal = cal;
+		const esc = frappe.utils.escape_html;
+		const today = frappe.datetime.get_today();
+		const month = cal.date.slice(0, 7);
+		const by_date = {};
+		cal.bookings.forEach((b) => (by_date[b.date] = by_date[b.date] || []).push(b));
+
+		const days = [];
+		for (let d = cal.start; d <= cal.end; d = frappe.datetime.add_days(d, 1)) days.push(d);
+		const names = [__("Mon"), __("Tue"), __("Wed"), __("Thu"), __("Fri"), __("Sat"), __("Sun")];
+		const title =
+			cal.view === "month"
+				? moment(cal.date).format("MMMM YYYY")
+				: `${frappe.datetime.str_to_user(cal.start)} – ${frappe.datetime.str_to_user(cal.end)}`;
+
+		const cell = (d) => {
+			const chips = (by_date[d] || [])
+				.map(
+					(b) => `<a class="fxb-job fxc-chip is-${frappe.scrub(b.status)}" data-booking="${esc(b.name)}"
+						title="${esc([b.employee_name, b.subject, `${b.from_time}–${b.to_time}`, __(b.status)].filter(Boolean).join("\n"))}">
+						<strong>${esc(b.from_time)}</strong> ${b.ticket ? "#" + esc(b.ticket) : esc(__(b.status))}
+						<span class="fxc-who">${esc(b.employee_name)}</span></a>`
+				)
+				.join("");
+			const cls = [
+				"fxc-day",
+				d === today ? "is-today" : "",
+				d < today ? "is-past" : "",
+				cal.view === "month" && d.slice(0, 7) !== month ? "is-other" : "",
+			].join(" ");
+			return `<div class="${cls}">
+				<button class="fxc-date" data-day="${d}" title="${__("Open this day")}">${moment(d).format("D")}</button>
+				${chips}</div>`;
+		};
+
+		this.$body.html(`
+			${this.waiting_html(waiting)}
+			<section class="fxc-cal is-${cal.view}" aria-label="${esc(title)}">
+				<h5 class="fxc-title">${esc(title)}</h5>
+				<div class="fxc-grid">
+					${names.map((n) => `<div class="fxc-head">${n}</div>`).join("")}
+					${days.map(cell).join("")}
+				</div>
+			</section>`);
+
+		this.$body.find("[data-booking]").on("click", (e) =>
+			frappe.set_route("Form", "FX Technician Booking", $(e.currentTarget).attr("data-booking"))
+		);
+		this.$body.find("[data-day]").on("click", (e) => this.go($(e.currentTarget).attr("data-day"), "day"));
 	}
 
 	render(data, waiting) {
@@ -143,11 +246,13 @@ class FXTechnicianBoard {
 		// Height grows with stacked jobs; the extra strip at the bottom holds the "+ Book" buttons.
 		const height = 12 + Math.max(lanes.count, 1) * 40 + (can_add ? 32 : 0);
 
+		const now = is_today ? frappe.datetime.now_time() : null;
 		const bands = row.cells
 			.map((cell, c) => {
 				const s = this.data.slots[c];
+				const started = now && s.start < now;
 				const add =
-					cell.free && can_add
+					cell.free && can_add && !started
 						? `<button class="fxb-add" data-book="${r}:${c}"
 							aria-label="${esc(__("Book {0}, {1}", [row.employee_name, s.label]))}">+ ${__("Book")}</button>`
 						: "";
@@ -167,8 +272,8 @@ class FXTechnicianBoard {
 			.join("");
 
 		// Orange line for "now" on today's board, so late jobs stand out at a glance.
-		const now = is_today ? scale.now() : null;
-		const now_line = now ? `<div class="fxb-now" style="left:${now}" aria-hidden="true"></div>` : "";
+		const now_at = is_today ? scale.now() : null;
+		const now_line = now_at ? `<div class="fxb-now" style="left:${now_at}" aria-hidden="true"></div>` : "";
 
 		return `
 			<div class="fxb-row">
@@ -201,11 +306,11 @@ class FXTechnicianBoard {
 					label: __("Service Ticket"),
 					depends_on: "eval:doc.kind=='Assigned'",
 					mandatory_depends_on: "eval:doc.kind=='Assigned'",
-					description: __("Service tickets at Tele-Calling Triage or Visit Done - Unresolved"),
+					description: __("Service tickets at Tech Co Replied, or back at Job Expense for another visit"),
 					get_query: () => ({
 						filters: {
 							ticket_type: "Service",
-							fx_stage: ["in", ["Tele-Calling Triage", "Visit Done - Unresolved"]],
+							fx_stage: ["in", ["Tech Co Replied", "Job Expense"]],
 						},
 					}),
 				},
@@ -353,6 +458,27 @@ function fx_board_styles() {
 		.fxb-job.is-cancelled { background: transparent; color: var(--text-muted); border: 1px dashed var(--border-color);
 			text-decoration: line-through !important; }
 		.fxb-job:focus-visible { outline: 2px solid var(--fx-orange); outline-offset: 2px; }
+
+		/* Week / Month grid */
+		.fxc-cal { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: var(--fx-gap); }
+		.fxc-title { margin-bottom: 12px; }
+		.fxc-grid { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); border-top: 1px solid var(--border-color);
+			border-left: 1px solid var(--border-color); }
+		.fxc-head { padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--text-muted);
+			border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+		.fxc-day { min-height: 96px; padding: 4px; display: flex; flex-direction: column; gap: 3px;
+			border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+		.is-week .fxc-day { min-height: 320px; }
+		.fxc-day.is-other { background: var(--subtle-fg); }
+		.fxc-day.is-other .fxc-date { color: var(--text-muted); }
+		.fxc-day.is-today { box-shadow: inset 0 0 0 2px var(--fx-orange); }
+		.fxc-date { align-self: flex-start; padding: 0 6px; border: 0; border-radius: 10px; background: none;
+			font-size: 12px; font-weight: 600; color: var(--text-color); }
+		.fxc-date:hover, .fxc-date:focus-visible { background: var(--fx-navy); color: #fff; outline: none; }
+		.is-today .fxc-date { background: var(--fx-orange); color: #fff; }
+		.fxb-job.fxc-chip { position: static; height: auto; min-height: 22px; padding: 2px 6px; gap: 4px; font-size: 11px;
+			min-width: 0; flex-wrap: wrap; }
+		.fxc-who { opacity: .85; overflow: hidden; text-overflow: ellipsis; }
 
 		/* Legend + empty state */
 		.fxb-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--fx-gap); }

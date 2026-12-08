@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-08 03:30:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -177,7 +177,8 @@
    "write": 1,
    "create": 1,
    "report": 1,
-   "import": 1
+   "import": 1,
+   "export": 1
   },
   {
    "role": "FX Operations Head",
@@ -185,32 +186,38 @@
    "write": 1,
    "create": 1,
    "report": 1,
-   "import": 1
+   "import": 1,
+   "export": 1
   },
   {
    "role": "FX CRM",
    "read": 1,
-   "report": 1
+   "report": 1,
+   "export": 1
   },
   {
    "role": "FX Coordinator",
    "read": 1,
-   "report": 1
+   "report": 1,
+   "export": 1
   },
   {
    "role": "FX Technical Coordinator",
    "read": 1,
-   "report": 1
+   "report": 1,
+   "export": 1
   },
   {
    "role": "FX Business Partner",
    "read": 1,
-   "report": 1
+   "report": 1,
+   "export": 1
   },
   {
    "role": "FX Spare Store",
    "read": 1,
-   "report": 1
+   "report": 1,
+   "export": 1
   }
  ],
  "autoname": "field:chassis_no",

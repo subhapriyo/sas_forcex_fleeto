@@ -8,6 +8,7 @@ calendar UI and the server share one definition of "busy".
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 from dataclasses import dataclass
 
@@ -50,6 +51,16 @@ DEFAULT_SLOTS = [
 def validate_booking(b: Booking) -> None:
     if b.end <= b.start:
         raise ValueError(f"Booking end {b.end} must be after start {b.start}")
+
+
+def check_not_in_past(b: Booking, now: dt.datetime) -> None:
+    """Refuse a booking that starts before the current minute (client rule, Dec 2026).
+
+    Seconds are dropped so the minute the coordinator is in still counts as "now".
+    """
+    if dt.datetime.combine(b.day, b.start) < now.replace(second=0, microsecond=0):
+        raise ValueError(f"{b.day:%d-%m-%Y} {b.start:%I:%M %p} has already passed. "
+                         "Pick a later time or another day.")
 
 
 def overlaps(a: Booking, b: Booking) -> bool:
@@ -99,3 +110,48 @@ def day_board(technicians: list[str], day: dt.date, bookings: list[Booking],
         mine = [b for b in bookings if b.technician == tech and b.day == day]
         board[tech] = [Cell(s, [b for b in mine if b.start < s.end and s.start < b.end]) for s in slots]
     return board
+
+
+# ---------------------------------------------------------------------------
+# Calendar views of the Technician Board: Day, Week, Month (client request, Dec 2026).
+# Weeks run Monday to Sunday, as in Outlook with an Indian locale.
+VIEWS = ("day", "week", "month")
+
+
+def _check_view(view: str) -> None:
+    if view not in VIEWS:
+        raise ValueError(f"Unknown calendar view {view!r}; use one of {', '.join(VIEWS)}")
+
+
+def view_range(view: str, day: dt.date) -> tuple[dt.date, dt.date]:
+    """First and last date shown by a view that contains `day`.
+
+    The month view is a grid of whole weeks, so it starts on the Monday on or before
+    the 1st and ends on the Sunday on or after the last day, like a printed calendar.
+    """
+    _check_view(view)
+    if view == "day":
+        return day, day
+    if view == "week":
+        monday = day - dt.timedelta(days=day.weekday())
+        return monday, monday + dt.timedelta(days=6)
+    first = day.replace(day=1)
+    last = day.replace(day=calendar.monthrange(day.year, day.month)[1])
+    return first - dt.timedelta(days=first.weekday()), last + dt.timedelta(days=6 - last.weekday())
+
+
+def shift_view(view: str, day: dt.date, step: int) -> dt.date:
+    """The date Previous (-1) or Next (+1) lands on: a day, a week or a month away.
+
+    A month step keeps the day of the month where it can (31 Jan → 28 Feb).
+    """
+    _check_view(view)
+    if view == "day":
+        return day + dt.timedelta(days=step)
+    if view == "week":
+        return day + dt.timedelta(weeks=step)
+    month_index = day.year * 12 + day.month - 1 + step
+    year, month = divmod(month_index, 12)
+    month += 1
+    return dt.date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+

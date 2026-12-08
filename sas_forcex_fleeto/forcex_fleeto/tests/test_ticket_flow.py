@@ -1,4 +1,4 @@
-"""Phase 2 — ticket state machine mirrors the FLEETO process-flow slide."""
+"""Phase 2: the ticket state machine mirrors the FLEETO process flow (service lane: review of 3-Dec-2026)."""
 
 import unittest
 from itertools import pairwise
@@ -9,27 +9,79 @@ from sas_forcex_fleeto.forcex_fleeto.services.constants import TicketType as T
 
 
 class TestServiceTrack(unittest.TestCase):
-    def test_happy_path_remote_resolution(self):
-        path = [S.DRAFT, S.OPEN, S.INVOICE_VERIFIED, S.TELE_TRIAGE, S.FEEDBACK_PENDING, S.CLOSED]
+    """The service lane from the review sheet (Comments_031226): every column is a stage."""
+
+    HEAD = (S.DRAFT, S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED)
+
+    def walk(self, path):
         for old, new in pairwise(path):
             tf.assert_transition(T.SERVICE, old, new)
 
-    def test_field_visit_loop_until_resolved(self):
-        tf.assert_transition(T.SERVICE, S.TELE_TRIAGE, S.TECH_ASSIGNED)
-        tf.assert_transition(T.SERVICE, S.TECH_ASSIGNED, S.VISIT_DONE_UNRESOLVED)
-        tf.assert_transition(T.SERVICE, S.VISIT_DONE_UNRESOLVED, S.TECH_ASSIGNED)  # re-assign
-        tf.assert_transition(T.SERVICE, S.TECH_ASSIGNED, S.FEEDBACK_PENDING)
+    def test_case_1_visit_then_resolved(self):
+        self.walk([*self.HEAD, S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE, S.RESOLVED,
+                   S.FEEDBACK_PENDING, S.CLOSED])
 
-    def test_negative_feedback_reopens_triage(self):
-        tf.assert_transition(T.SERVICE, S.FEEDBACK_PENDING, S.TELE_TRIAGE)
+    def test_case_2_resolved_without_visit(self):
+        self.walk([*self.HEAD, S.RESOLVED, S.FEEDBACK_PENDING, S.CLOSED])
 
-    def test_cannot_skip_invoice_verification(self):
+    def test_case_3_second_visit(self):
+        self.walk([*self.HEAD, S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE,
+                   S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE, S.RESOLVED])
+
+    def test_unhappy_feedback_goes_back_to_the_tech_coordinator(self):
+        tf.assert_transition(T.SERVICE, S.FEEDBACK_PENDING, S.ASSIGNED_TECH_CO)
+
+    def test_crm_must_reply_before_assigning(self):
         with self.assertRaises(tf.InvalidTransition):
-            tf.assert_transition(T.SERVICE, S.OPEN, S.TELE_TRIAGE)
+            tf.assert_transition(T.SERVICE, S.OPEN, S.ASSIGNED_TECH_CO)
+
+    def test_expenses_cannot_be_skipped_after_a_visit(self):
+        with self.assertRaises(tf.InvalidTransition):
+            tf.assert_transition(T.SERVICE, S.VISITED, S.RESOLVED)
 
     def test_service_track_cannot_use_warranty_statuses(self):
         with self.assertRaises(tf.InvalidTransition):
             tf.assert_transition(T.SERVICE, S.OPEN, S.MATERIAL_RECEIVED)
+
+    def test_old_stages_are_gone(self):
+        for name in ("INVOICE_VERIFIED", "TELE_TRIAGE", "TECH_ASSIGNED", "VISIT_DONE_UNRESOLVED"):
+            self.assertFalse(hasattr(S, name), name)
+
+
+class TestExpenseGate(unittest.TestCase):
+    """Annex 2: the ticket leaves Job Expense only after the Service Head and CRM approve."""
+
+    def test_unapproved_expense_holds_the_ticket(self):
+        for new in (S.RESOLVED, S.VISIT_SCHEDULED):
+            with self.assertRaises(tf.InvalidTransition):
+                tf.check_expense_gate(S.JOB_EXPENSE, new, expense_approved=False)
+
+    def test_approved_expense_releases_it(self):
+        tf.check_expense_gate(S.JOB_EXPENSE, S.RESOLVED, expense_approved=True)
+        tf.check_expense_gate(S.JOB_EXPENSE, S.VISIT_SCHEDULED, expense_approved=True)
+
+    def test_other_moves_are_not_affected(self):
+        tf.check_expense_gate(S.VISITED, S.JOB_EXPENSE, expense_approved=False)
+        tf.check_expense_gate(S.OPEN, S.REPLIED, expense_approved=False)
+
+
+class TestDocumentDrivenServiceStages(unittest.TestCase):
+    """Bookings, job cards and expense forms move these; agents get no button."""
+
+    def test_no_buttons_where_a_document_decides(self):
+        self.assertEqual(tf.manual_next_statuses(T.SERVICE, S.VISIT_SCHEDULED), [])
+        self.assertEqual(tf.manual_next_statuses(T.SERVICE, S.VISITED), [])
+
+    def test_resolve_without_visit_is_a_button(self):
+        self.assertIn(S.RESOLVED, tf.manual_next_statuses(T.SERVICE, S.TECH_CO_REPLIED))
+        self.assertNotIn(S.VISIT_SCHEDULED, tf.manual_next_statuses(T.SERVICE, S.TECH_CO_REPLIED))
+
+
+class TestOldStageMigration(unittest.TestCase):
+    def test_every_removed_stage_has_a_home(self):
+        self.assertEqual(tf.MIGRATE_OLD_STAGES, {
+            "Invoice Verified": S.REPLIED, "Tele-Calling Triage": S.TECH_CO_REPLIED,
+            "Technician Assigned": S.VISIT_SCHEDULED, "Visit Done - Unresolved": S.VISITED})
 
 
 class TestWarrantyTrack(unittest.TestCase):
@@ -75,7 +127,7 @@ class TestNewTickets(unittest.TestCase):
         tf.assert_transition(T.SERVICE, None, S.OPEN)
 
     def test_new_ticket_cannot_start_mid_flow(self):
-        for stage in (S.CLOSED, S.UNDER_INSPECTION, S.TECH_ASSIGNED):
+        for stage in (S.CLOSED, S.UNDER_INSPECTION, S.VISIT_SCHEDULED):
             with self.assertRaises(tf.InvalidTransition):
                 tf.assert_transition(T.WARRANTY, None, stage)
 
@@ -122,7 +174,7 @@ class TestPartDrivenStages(unittest.TestCase):
         for stage in (S.MATERIAL_RECEIVED, S.GOODWILL_PENDING, S.UNDER_INSPECTION, S.AT_SUPPLIER):
             self.assertEqual(tf.manual_next_statuses(T.WARRANTY, stage), [])
         self.assertEqual(tf.manual_next_statuses(T.WARRANTY, S.READY_TO_DISPATCH), [S.DISPATCHED])
-        self.assertEqual(tf.manual_next_statuses(T.SERVICE, S.TELE_TRIAGE), tf.next_statuses(T.SERVICE, S.TELE_TRIAGE))
+        self.assertEqual(tf.manual_next_statuses(T.SERVICE, S.REPLIED), tf.next_statuses(T.SERVICE, S.REPLIED))
 
 
 if __name__ == "__main__":

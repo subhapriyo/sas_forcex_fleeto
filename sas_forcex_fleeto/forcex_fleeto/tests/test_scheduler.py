@@ -120,3 +120,55 @@ class TestDayBoard(unittest.TestCase):
     def test_other_days_are_ignored(self):
         other = [Booking("T1", D + dt.timedelta(days=1), t(9), t(11), "0099")]
         self.assertTrue(all(c.free for c in scheduler.day_board(["T1"], D, other)["T1"]))
+
+
+class TestNotInPast(unittest.TestCase):
+    """Client rule: an engineer cannot be booked for a time that has already gone."""
+
+    NOW = dt.datetime(2026, 10, 3, 10, 15, 40)   # 10:15 on day D
+
+    def test_earlier_today_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "already passed"):
+            sch.check_not_in_past(booking("AMIT", (9, 0), (11, 0)), self.NOW)
+
+    def test_yesterday_is_refused(self):
+        with self.assertRaises(ValueError):
+            sch.check_not_in_past(booking("AMIT", (17, 0), (19, 0), day=D - dt.timedelta(days=1)), self.NOW)
+
+    def test_later_today_is_allowed(self):
+        sch.check_not_in_past(booking("AMIT", (11, 30), (13, 30)), self.NOW)
+
+    def test_the_current_minute_is_still_allowed(self):
+        # Seconds are ignored: booking 10:15 at 10:15:40 is "now", not the past.
+        sch.check_not_in_past(booking("AMIT", (10, 15), (11, 0)), self.NOW)
+
+    def test_a_future_day_is_allowed_at_any_hour(self):
+        sch.check_not_in_past(booking("AMIT", (9, 0), (11, 0), day=D + dt.timedelta(days=1)), self.NOW)
+
+
+class TestCalendarViews(unittest.TestCase):
+    """Day, Week and Month views of the Technician Board (client request, Dec 2026)."""
+
+    def test_day_view_is_just_that_day(self):
+        self.assertEqual(sch.view_range("day", D), (D, D))
+
+    def test_week_runs_monday_to_sunday(self):
+        # D = Saturday 3 Oct 2026
+        self.assertEqual(sch.view_range("week", D), (dt.date(2026, 9, 28), dt.date(2026, 10, 4)))
+
+    def test_month_grid_covers_whole_weeks(self):
+        # October 2026 starts on a Thursday and ends on a Saturday, like an Outlook month page.
+        self.assertEqual(sch.view_range("month", D), (dt.date(2026, 9, 28), dt.date(2026, 11, 1)))
+
+    def test_previous_and_next_move_by_the_view(self):
+        self.assertEqual(sch.shift_view("day", D, 1), dt.date(2026, 10, 4))
+        self.assertEqual(sch.shift_view("week", D, -1), dt.date(2026, 9, 26))
+        self.assertEqual(sch.shift_view("month", D, 1), dt.date(2026, 11, 3))
+
+    def test_month_step_keeps_to_a_real_day(self):
+        self.assertEqual(sch.shift_view("month", dt.date(2027, 1, 31), 1), dt.date(2027, 2, 28))
+
+    def test_unknown_view_is_refused(self):
+        with self.assertRaises(ValueError):
+            sch.view_range("year", D)
+
