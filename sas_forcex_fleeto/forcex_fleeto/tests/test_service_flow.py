@@ -180,6 +180,18 @@ class TestServiceFlow(IntegrationTestCase):
         from sas_forcex_fleeto.forcex_fleeto.services import when
         self.assertIn(when.day(getdate(e.expense_date)), html)
 
+    def test_stale_sla_category_is_corrected_on_any_ticket(self):
+        # Seen on dev: a ticket with no type stayed "Replied / Paused" after Replied stopped pausing.
+        from sas_forcex_fleeto.forcex_fleeto.patches import sync_status_categories
+
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "No type", "raised_by": "flow.test@example.com",
+                            "description": "test"}).insert(ignore_permissions=True)
+        frappe.db.set_value("HD Ticket", t.name, {"status": "Replied", "status_category": "Paused"},
+                            update_modified=False)
+        sync_status_categories.execute()
+        self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "status_category"),
+                         frappe.db.get_value("HD Ticket Status", "Replied", "category"))
+
     def test_helpdesk_status_moves_with_the_stage(self):
         t = self.to_tech_co_replied()
         # A service step of its own, but an Open category: the SLA clock keeps running.
