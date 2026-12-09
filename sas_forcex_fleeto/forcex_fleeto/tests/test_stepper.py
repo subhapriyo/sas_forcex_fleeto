@@ -68,9 +68,29 @@ class TestServiceSteps(unittest.TestCase):
         visits = [s for s in steps if s.stage == S.VISIT_SCHEDULED]
         self.assertEqual([(v.label, v.at) for v in visits], [("Visit Scheduled", first), ("Visit Scheduled (2)", second)])
         names = [s.label for s in steps]
-        self.assertLess(names.index("Job Expense"), names.index("Visit Scheduled (2)"))
+        self.assertLess(names.index("Visited"), names.index("Visit Scheduled (2)"))
         self.assertEqual(next(s for s in steps if s.label == "Visited (2)").state, stepper.CURRENT)
-        self.assertEqual(next(s for s in steps if s.label == "Job Expense (2)").state, stepper.TODO)
+
+    def test_client_step_names_from_sheet_f(self):
+        # Client's list, 9 Dec: Created, Open, First Response, Tech Co Assign, First Response (Tech Co),
+        # Visit Scheduled, Visited, Resolved, Feedback, Close. No Job Expense step.
+        steps = stepper.steps(T.SERVICE, S.DRAFT, log(S.DRAFT))
+        self.assertEqual([s.label for s in steps], [
+            "Created", "Open", "First Response", "Tech Co Assign", "First Response (Tech Co)",
+            "Visit Scheduled", "Visited", "Resolved", "Feedback", "Close"])
+
+    def test_case_ii_step_reads_resolve_without_visit(self):
+        steps = stepper.steps(T.SERVICE, S.RESOLVED,
+                              log(S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.RESOLVED))
+        self.assertIn("Resolve without visit", [s.label for s in steps])
+
+    def test_waiting_on_the_expense_shows_under_visited(self):
+        moves = log(S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE)
+        steps = stepper.steps(T.SERVICE, S.JOB_EXPENSE, moves)
+        self.assertNotIn(S.JOB_EXPENSE, [s.stage for s in steps])
+        visited = next(s for s in steps if s.stage == S.VISITED)
+        self.assertEqual(visited.state, stepper.CURRENT)
+        self.assertEqual(visited.at, AT)   # keeps the visit's own who and when
 
     def test_unhappy_customer_goes_back_to_the_tech_co(self):
         moves = log(S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.RESOLVED, S.FEEDBACK_PENDING,
@@ -122,5 +142,5 @@ class TestWarrantySteps(unittest.TestCase):
 
 class TestLabels(unittest.TestCase):
     def test_long_stage_names_get_short_labels(self):
-        self.assertEqual(stepper.label(S.ASSIGNED_TECH_CO), "Tech Coordinator")
+        self.assertEqual(stepper.label(S.ASSIGNED_TECH_CO), "Tech Co Assign")
         self.assertEqual(stepper.label(S.OPEN), "Open")

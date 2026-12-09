@@ -42,11 +42,14 @@ CUSTOMER_GROUPS = ("Distributor", "Dealer", "C&F")
 PROPERTY_SETTERS: list[tuple[str, str, str, str]] = []
 
 # Helpdesk status dropdown, in the client's order (9 Dec): (status, colour, SLA category).
-# Colours are Helpdesk's fixed palette, which has one green: Visited is Teal, Closed stays Gray.
+# Colours are Helpdesk's fixed palette, one palette colour per status, so the page script
+# (public/js/fleeto_helpdesk.js, STATUS_SHADES) can repaint each with the client's exact shade.
 # The ticket's stage sets the status (services/ticket_flow.helpdesk_status).
 HELPDESK_STATUSES = [
     ("Open", "Red", "Open"),
-    ("Replied", "Blue", "Paused"),                      # shipped by Helpdesk; customers see "Awaiting Response"
+    # Shipped by Helpdesk as Paused; the client wants the SLA clock to keep running (9 Dec).
+    # Customers still see Helpdesk's own "Awaiting Response" for it.
+    ("Replied", "Blue", "Open"),
     ("Assigned to Tech Coordinator", "Yellow", "Open"),
     ("Visit Scheduled", "Amber", "Open"),               # Open: the SLA clock keeps running through the visit
     ("Visited", "Teal", "Open"),
@@ -56,10 +59,11 @@ HELPDESK_STATUSES = [
 
 
 def ensure_helpdesk_statuses():
-    """Idempotent: adds the missing statuses; sets colour and order on all, leaves shipped categories alone."""
+    """Idempotent: adds the missing statuses; sets colour, order and SLA category on all."""
     for order, (status, colour, category) in enumerate(HELPDESK_STATUSES, 1):
         if frappe.db.exists("HD Ticket Status", status):
-            frappe.db.set_value("HD Ticket Status", status, {"color": colour, "order": order, "enabled": 1})
+            frappe.db.set_value("HD Ticket Status", status,
+                                {"color": colour, "order": order, "enabled": 1, "category": category})
         else:
             frappe.get_doc({"doctype": "HD Ticket Status", "label_agent": status, "color": colour,
                             "category": category, "order": order, "enabled": 1}).insert(ignore_permissions=True)

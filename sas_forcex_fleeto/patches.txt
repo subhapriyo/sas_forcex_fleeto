@@ -15,3 +15,4 @@ sas_forcex_fleeto.forcex_fleeto.patches.number_technician_bookings
 sas_forcex_fleeto.forcex_fleeto.patches.show_engineer_id_and_name
 sas_forcex_fleeto.forcex_fleeto.patches.use_service_step_statuses
 sas_forcex_fleeto.forcex_fleeto.patches.stage_notes_12_hour
+sas_forcex_fleeto.forcex_fleeto.patches.replied_keeps_sla_running

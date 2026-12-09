@@ -296,7 +296,65 @@
     }).catch(function () { strip.remove(); });
   }
 
-  new MutationObserver(function () { addExportButton(); addStepper(); })
+  // ---- Status colours: the client's shades (9 Dec) on Helpdesk's status dots ----
+  // Helpdesk colours a status dot (a 16px svg with one circle) with a palette class from the status's
+  // colour (install.HELPDESK_STATUSES gives each status its own palette colour). We only recolour
+  // those dots; if Helpdesk renames the classes, the dots fall back to the palette colours.
+  var STATUS_SHADES = {
+    red: "#FF0000",     // Open
+    blue: "#00B0F0",    // Replied
+    yellow: "#F4B183",  // Assigned to Tech Coordinator (light orange)
+    amber: "#BF8F00",   // Visit Scheduled (dark gold)
+    teal: "#92D050",    // Visited (light green)
+    green: "#00B050",   // Resolved
+    gray: "#9CA3AF",    // Closed
+  };
+  function addStatusShades() {
+    if (document.getElementById("fx-status-css")) return;
+    var css = Object.keys(STATUS_SHADES).map(function (p) {
+      return 'svg[class~="!text-' + p + '-500"]:has(> circle[r="3.5"]){color:' + STATUS_SHADES[p] + " !important}";
+    }).join("");
+    document.head.appendChild(el("style", { id: "fx-status-css", text: css }));
+  }
+
+  // ---- Activity: the full date and time beside Helpdesk's "x hours ago" (client, 9 Dec) ----
+  // Each activity item has the id "email:<name>" or "comment:<name>"; the server gives their times.
+  // Shown with CSS (a data attribute), so Helpdesk's own text and its updates are left untouched.
+  var AGO = /^(\d+|an?|few) (second|minute|hour|day|week|month|year)s? ago$|^just now$/i;
+  var times = { ticket: null, map: {}, asked: {} };
+  function addActivityTimes() {
+    var m = location.pathname.match(/^\/helpdesk\/tickets\/([^/]+)\/?$/);
+    if (!m || m[1] === "new") return;
+    var ticket = decodeURIComponent(m[1]);
+    if (times.ticket !== ticket) times = { ticket: ticket, map: {}, asked: {} };
+    var items = document.querySelectorAll('[id^="email:"],[id^="comment:"]');
+    var missing = Array.prototype.some.call(items, function (it) { return !(it.id in times.map); });
+    if (missing && !times.asked[items.length]) {
+      times.asked[items.length] = true;   // once per count of items, not on every page change
+      post("get_activity_times", { ticket: ticket }).then(function (map) {
+        if (times.ticket !== ticket) return;
+        times.map = map || {};
+        addActivityTimes();
+      }).catch(function () {});
+    }
+    Array.prototype.forEach.call(items, function (it) {
+      var at = times.map[it.id];
+      if (!at) return;
+      Array.prototype.forEach.call(it.querySelectorAll("span"), function (s) {
+        if (s.children.length || !AGO.test(s.textContent.trim())) return;
+        if (s.getAttribute("data-fx-at") !== at) s.setAttribute("data-fx-at", at);
+      });
+    });
+  }
+  var AT_STYLE = "[data-fx-at]::before{content:attr(data-fx-at) ' · ';color:inherit}";
+
+  function addPageStyles() {
+    if (!document.getElementById("fx-at-css")) document.head.appendChild(el("style", { id: "fx-at-css", text: AT_STYLE }));
+    addStatusShades();
+  }
+
+  new MutationObserver(function () { addExportButton(); addStepper(); addActivityTimes(); })
     .observe(document.documentElement, { childList: true, subtree: true });
+  addPageStyles();
   addExportButton();
 })();

@@ -591,8 +591,33 @@ def get_steps(ticket: str) -> list[dict]:
     visits = stepper.visits_from_bookings(
         frappe.get_all("FX Technician Booking", filters={"ticket": ticket}, pluck="status"))
     return [{"stage": st.stage, "label": st.label, "state": st.state, "by": st.by,
-             "at": st.at.strftime("%d-%m-%Y %I:%M %p") if st.at else ""}   # 12-hour clock (client, 9 Dec)
+             "at": st.at.strftime(STAMP) if st.at else ""}
             for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves, created=created, visits_on_record=visits)]
+
+
+STAMP = "%d-%m-%Y %I:%M %p"   # 12-hour clock, as in the stepper and stage notes (client, 9 Dec)
+
+
+def activity_times(emails: list[tuple], comments: list[tuple]) -> dict[str, str]:
+    """{activity item id: "dd-mm-yyyy hh:mm AM"}. Helpdesk gives each activity item the id
+    "email:<Communication>" or "comment:<Comment>"; the page script matches on those."""
+    out = {}
+    for prefix, rows in (("email", emails), ("comment", comments)):
+        for name, at in rows:
+            if at:
+                out[f"{prefix}:{name}"] = at.strftime(STAMP)
+    return out
+
+
+@frappe.whitelist()
+def get_activity_times(ticket: str) -> dict[str, str]:
+    """Exact time of every email and comment on a ticket, for the activity feed."""
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("read")
+    ref = {"reference_doctype": "HD Ticket", "reference_name": ticket}
+    emails = frappe.get_all("Communication", filters=ref, fields=["name", "communication_date"], as_list=True)
+    comments = frappe.get_all("Comment", filters=ref, fields=["name", "creation"], as_list=True)
+    return activity_times(emails, comments)
 
 
 def vehicle_parts_to_offer(components: list[dict], claimed: set[str]) -> list[dict]:

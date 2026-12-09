@@ -262,3 +262,17 @@ class TestOneTicketScreen(unittest.TestCase):
         self.assertEqual(hd.inspect_action("To Inspect", None, "DEMO-BAT-0201", started), ("continue", "MIR-2026-0001"))
         self.assertEqual(hd.inspect_action("To Inspect", None, "OTHER-1", started), ("new", None))
         self.assertEqual(hd.inspect_action("Inspected", "MIR-2026-0001", "DEMO-BAT-0201", started), (None, None))
+
+
+class TestActivityTimes(unittest.TestCase):
+    """Ticket activity: the full date and time beside Helpdesk's "x hours ago" (client, 9 Dec)."""
+
+    def test_keys_match_the_activity_item_ids_and_use_the_12_hour_clock(self):
+        import datetime as dt
+
+        got = hd.activity_times([("kvufre5ana", dt.datetime(2026, 12, 8, 20, 3))],
+                                [("l0dhm4ce7h", dt.datetime(2026, 12, 8, 9, 5))])
+        self.assertEqual(got, {"email:kvufre5ana": "08-12-2026 08:03 PM", "comment:l0dhm4ce7h": "08-12-2026 09:05 AM"})
+
+    def test_rows_without_a_time_are_left_out(self):
+        self.assertEqual(hd.activity_times([("x", None)], []), {})

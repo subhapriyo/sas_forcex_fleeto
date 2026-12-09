@@ -17,6 +17,11 @@ class TestInstallConfig(unittest.TestCase):
             self.assertIn(colour, colours, name)
             self.assertIn(category, {"Open", "Paused", "Resolved"}, name)
 
+    def test_no_service_status_pauses_the_sla_clock(self):
+        # Client, 9 Dec: keep the clock running while a ticket is Replied too.
+        paused = [s[0] for s in install.HELPDESK_STATUSES if s[2] == "Paused"]
+        self.assertEqual(paused, [])
+
     def test_party_customer_groups_exist(self):
         self.assertEqual(set(install.CUSTOMER_GROUPS), {"Distributor", "Dealer", "C&F"})
 
