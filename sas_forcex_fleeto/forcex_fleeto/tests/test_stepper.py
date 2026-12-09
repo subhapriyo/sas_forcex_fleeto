@@ -80,6 +80,19 @@ class TestServiceSteps(unittest.TestCase):
         self.assertEqual(got[S.RESOLVED], stepper.TODO)
         self.assertEqual(got[S.VISIT_SCHEDULED], stepper.TODO)   # no visit yet: the road ahead still has one
 
+    def test_older_ticket_with_missing_history_shows_steps_done_not_skipped(self):
+        # Tickets moved before the stage log was kept have only their last move on record.
+        steps = stepper.steps(T.SERVICE, S.CLOSED, log(S.CLOSED), visits_on_record=1)
+        names = [s.stage for s in steps]
+        self.assertNotIn(stepper.NO_VISIT, names)          # it had a booking: a visit, not case II
+        self.assertTrue(all(s.state == stepper.DONE for s in steps), states(steps))
+        replied = steps[names.index(S.REPLIED)]
+        self.assertEqual((replied.by, replied.at), ("", None))   # done, but who and when are unknown
+
+    def test_older_ticket_without_a_booking_was_resolved_without_visit(self):
+        names = [s.stage for s in stepper.steps(T.SERVICE, S.CLOSED, log(S.CLOSED))]
+        self.assertIn(stepper.NO_VISIT, names)
+
     def test_closed_ticket_is_all_done(self):
         steps = stepper.steps(T.SERVICE, S.CLOSED, log(S.OPEN, S.CLOSED))
         self.assertEqual(steps[-1].state, stepper.DONE)

@@ -587,9 +587,12 @@ def get_steps(ticket: str) -> list[dict]:
     moves = [stepper.Move(r.to_stage, get_fullname(r.changed_by) if r.changed_by else "", r.changed_on)
              for r in doc.get("fx_stage_log") or []]
     created = stepper.Move(stepper.CREATED, get_fullname(doc.owner), get_datetime(doc.creation))
+    # Visits booked for this ticket (not cancelled or blocked time), for tickets whose log missed them.
+    visits = frappe.db.count("FX Technician Booking",
+                             {"ticket": ticket, "status": ["in", ["Assigned", "In Progress", "Done"]]})
     return [{"stage": st.stage, "label": st.label, "state": st.state, "by": st.by,
              "at": st.at.strftime("%d-%m-%Y %I:%M %p") if st.at else ""}   # 12-hour clock (client, 9 Dec)
-            for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves, created=created)]
+            for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves, created=created, visits_on_record=visits)]
 
 
 def vehicle_parts_to_offer(components: list[dict], claimed: set[str]) -> list[dict]:

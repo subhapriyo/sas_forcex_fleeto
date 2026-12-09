@@ -66,12 +66,14 @@ def label(stage: str) -> str:
 VISIT_ROUND = (S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE)
 
 
-def steps(ticket_type: str, current: str, moves: list[Move], created: Move | None = None) -> list[Step]:
+def steps(ticket_type: str, current: str, moves: list[Move], created: Move | None = None,
+          visits_on_record: int = 0) -> list[Step]:
     """The steps to draw for a ticket on `current`, given its stage log (oldest first).
 
     `created` (who opened the ticket, when) fills the first step. Review sheet F, service lane:
     case II (resolved without a visit) shows one "Resolved without visit" step; case III
     (visited again) shows each visit as its own round, each with its own who and when.
+    `visits_on_record` (the ticket's bookings) covers older tickets whose log missed the visit.
     """
     road = MAIN_ROAD.get(ticket_type)
     if not road:
@@ -84,6 +86,7 @@ def steps(ticket_type: str, current: str, moves: list[Move], created: Move | Non
             rounds += 1
         key = (m.stage, max(rounds, 1)) if m.stage in VISIT_ROUND else (m.stage, 0)
         seen[key] = m   # the same key reached again (unhappy customer) shows its latest move
+    rounds = max(rounds, visits_on_record)
     # Only while the ticket sits at Resolved or later: sent back to the Tech Co, a visit may still come.
     resolved_without_visit = (ticket_type == T.SERVICE and not rounds
                               and current in (S.RESOLVED, S.FEEDBACK_PENDING, S.CLOSED))
@@ -115,7 +118,9 @@ def steps(ticket_type: str, current: str, moves: list[Move], created: Move | Non
     for i, (stage, n) in enumerate(keys):
         move = seen.get((stage, n))
         if i < here:
-            state = DONE if move else SKIPPED
+            # The service lane never jumps a step (case II has its own step), so a step behind the
+            # ticket with no log line was done before the log was kept: done, who and when unknown.
+            state = DONE if move or ticket_type == T.SERVICE else SKIPPED
         elif i == here:
             state = REJECTED if stage == S.REJECTED else DONE if stage == S.CLOSED else CURRENT
         else:
