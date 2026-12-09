@@ -587,9 +587,9 @@ def get_steps(ticket: str) -> list[dict]:
     moves = [stepper.Move(r.to_stage, get_fullname(r.changed_by) if r.changed_by else "", r.changed_on)
              for r in doc.get("fx_stage_log") or []]
     created = stepper.Move(stepper.CREATED, get_fullname(doc.owner), get_datetime(doc.creation))
-    # Visits booked for this ticket (not cancelled or blocked time), for tickets whose log missed them.
-    visits = frappe.db.count("FX Technician Booking",
-                             {"ticket": ticket, "status": ["in", ["Assigned", "In Progress", "Done"]]})
+    # The ticket's bookings stand in for visits its log missed (tickets moved before the log was kept).
+    visits = stepper.visits_from_bookings(
+        frappe.get_all("FX Technician Booking", filters={"ticket": ticket}, pluck="status"))
     return [{"stage": st.stage, "label": st.label, "state": st.state, "by": st.by,
              "at": st.at.strftime("%d-%m-%Y %I:%M %p") if st.at else ""}   # 12-hour clock (client, 9 Dec)
             for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves, created=created, visits_on_record=visits)]
@@ -606,6 +606,15 @@ def vehicle_parts_to_offer(components: list[dict], claimed: set[str]) -> list[di
 def needs_inspection(state: str, inspection: str | None) -> bool:
     """A part waiting at the inspection bench with no Material Inspection started yet."""
     return state == "To Inspect" and not inspection
+
+
+def inspect_action(state: str, inspection: str | None, serial_no: str, drafts: dict[str, str]) -> tuple:
+    """The panel's inspection button for a part: ("new", None), ("continue", draft) or (None, None).
+    `drafts` maps serial number to an inspection already started (draft) on this ticket."""
+    if not needs_inspection(state, inspection):
+        return None, None
+    draft = drafts.get(serial_no)
+    return ("continue", draft) if draft else ("new", None)
 
 
 def _vehicle_parts(doc) -> list[dict]:
@@ -635,12 +644,16 @@ def get_claim(ticket: str) -> dict:
             for r in rows:
                 r["state"] = linked_state(r)
             linked[label] = {"doctype": dt, "rows": rows}
+    # Inspections started but not submitted: the panel continues them instead of starting a second one.
+    drafts = {r.serial_no: r.name for r in frappe.get_all(
+        "FX Material Inspection", filters={"ticket": ticket, "docstatus": 0}, fields=["name", "serial_no"])}
     return {
         "ticket": ticket, "type": doc.ticket_type, "stage": doc.fx_stage, "claim_for": doc.get("fx_claim_for"),
         "parts": [{"name": p.name, "serial_no": p.serial_no, "component_type": p.component_type, "issue": p.issue,
                    "state": p.state, "warranty_status": p.warranty_status, "goodwill_requested": p.goodwill_requested,
                    "removable": can_remove_part(p.state),
-                   "to_inspect": needs_inspection(p.state, p.get("inspection"))} for p in doc.get("fx_parts") or []],
+                   "inspect": inspect_action(p.state, p.get("inspection"), p.serial_no, drafts)}
+                  for p in doc.get("fx_parts") or []],
         "vehicle_parts": _vehicle_parts(doc),
         "evidence": [{"field": f, "label": doc.meta.get_label(f), "file": doc.get(f)} for f in EVIDENCE],
         "may_decide_goodwill": _may_approve_goodwill(),

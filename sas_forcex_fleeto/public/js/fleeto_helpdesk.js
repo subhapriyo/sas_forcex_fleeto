@@ -8,7 +8,10 @@
   var API = "/api/method/sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
   var CSS =
     ".fx-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px}" +
-    ".fx-pn{background:#fff;color:#1f2937;border-radius:12px;width:760px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px/1.45 system-ui,sans-serif}" +
+    ".fx-pn{background:#fff;color:#1f2937;border-radius:12px;width:760px;max-width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25);font:14px/1.45 system-ui,sans-serif;" +
+    // Fits the window: header stays, the contents scroll inside the panel (not the page behind it)
+    "max-height:calc(100vh - 80px);display:flex;flex-direction:column;overflow:hidden}" +
+    ".fx-pn>.fx-hd{flex:none}.fx-pn>.fx-bd{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}" +
     ".fx-hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #e5e7eb}" +
     ".fx-hd h2{margin:0;font-size:17px}.fx-bd{padding:16px 20px}.fx-sec{margin:0 0 18px}.fx-sec h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;margin:0 0 8px}" +
     ".fx-tb{width:100%;border-collapse:collapse}.fx-tb td,.fx-tb th{border-bottom:1px solid #f1f5f9;padding:6px 4px;text-align:left;vertical-align:top}.fx-tb th{font-size:12px;color:#6b7280;font-weight:600}" +
@@ -82,11 +85,16 @@
         buttons.push(el("button", { "class": "fx-b fx-d", text: "Refuse",
           onclick: function () { act("decide_goodwill", { part: p.name, approve: 0 }); } }));
       }
-      // Was a Desk-form button; opens a new Material Inspection already filled with ticket and serial.
-      if (claim.may_inspect && p.to_inspect) {
+      // Was a Desk-form button: a new Material Inspection filled with ticket and serial,
+      // or the one already started for this part (never a second one).
+      var inspect = p.inspect || [];
+      if (claim.may_inspect && inspect[0] === "new") {
         buttons.push(el("a", { "class": "fx-b", target: "_blank", text: "Inspect",
           href: "/desk/fx-material-inspection/new?ticket=" + encodeURIComponent(claim.ticket) +
             "&serial_no=" + encodeURIComponent(p.serial_no) }));
+      } else if (inspect[0] === "continue") {
+        buttons.push(el("a", { "class": "fx-b", target: "_blank", text: "Continue inspection",
+          href: "/desk/fx-material-inspection/" + encodeURIComponent(inspect[1]) }));
       }
       return el("tr", {}, [el("td", { text: p.serial_no }), el("td", { text: p.component_type || "" }),
         el("td", { text: p.issue || "" }), el("td", {}, [pill(p.warranty_status)]), el("td", {}, [pill(p.state)]),

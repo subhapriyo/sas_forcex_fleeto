@@ -256,3 +256,9 @@ class TestOneTicketScreen(unittest.TestCase):
         self.assertTrue(hd.needs_inspection("To Inspect", None))
         self.assertFalse(hd.needs_inspection("To Inspect", "MI-0001"))
         self.assertFalse(hd.needs_inspection("New", None))
+
+    def test_inspection_already_started_is_continued_not_doubled(self):
+        started = {"DEMO-BAT-0201": "MIR-2026-0001"}
+        self.assertEqual(hd.inspect_action("To Inspect", None, "DEMO-BAT-0201", started), ("continue", "MIR-2026-0001"))
+        self.assertEqual(hd.inspect_action("To Inspect", None, "OTHER-1", started), ("new", None))
+        self.assertEqual(hd.inspect_action("Inspected", "MIR-2026-0001", "DEMO-BAT-0201", started), (None, None))

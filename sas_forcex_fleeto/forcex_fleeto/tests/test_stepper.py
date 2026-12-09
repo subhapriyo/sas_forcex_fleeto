@@ -89,6 +89,12 @@ class TestServiceSteps(unittest.TestCase):
         replied = steps[names.index(S.REPLIED)]
         self.assertEqual((replied.by, replied.at), ("", None))   # done, but who and when are unknown
 
+    def test_visits_from_bookings_count_finished_ones_and_one_upcoming(self):
+        self.assertEqual(stepper.visits_from_bookings([]), 0)
+        self.assertEqual(stepper.visits_from_bookings(["Assigned", "Assigned"]), 1)   # rebooked, still one visit
+        self.assertEqual(stepper.visits_from_bookings(["Done", "Assigned"]), 2)       # case III
+        self.assertEqual(stepper.visits_from_bookings(["Done", "Cancelled", "Blocked"]), 1)
+
     def test_older_ticket_without_a_booking_was_resolved_without_visit(self):
         names = [s.stage for s in stepper.steps(T.SERVICE, S.CLOSED, log(S.CLOSED))]
         self.assertIn(stepper.NO_VISIT, names)

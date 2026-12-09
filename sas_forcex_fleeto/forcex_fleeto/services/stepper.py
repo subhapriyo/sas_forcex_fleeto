@@ -66,6 +66,13 @@ def label(stage: str) -> str:
 VISIT_ROUND = (S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE)
 
 
+def visits_from_bookings(statuses: list[str]) -> int:
+    """Visits a ticket's bookings stand for: each finished one, plus one for any still open
+    (a rebooked slot is the same visit). Cancelled and blocked time are not visits."""
+    done = sum(1 for s in statuses if s == "Done")
+    return done + (1 if any(s in ("Assigned", "In Progress") for s in statuses) else 0)
+
+
 def steps(ticket_type: str, current: str, moves: list[Move], created: Move | None = None,
           visits_on_record: int = 0) -> list[Step]:
     """The steps to draw for a ticket on `current`, given its stage log (oldest first).
