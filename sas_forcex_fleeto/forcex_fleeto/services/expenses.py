@@ -8,6 +8,7 @@ so who may approve is configuration, not code. Unit-tested in tests/test_job_exp
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 # ---------------------------------------------------------------- workflow, as data
@@ -64,3 +65,15 @@ def stage_log_entry(old: str | None, new: str, who: str, at: datetime) -> dict:
     move = f"{old} → {new}" if old else new
     return {"from_stage": old, "to_stage": new, "changed_on": at,
             "note": f"Stage: {move}, by {who} at {at:%d-%m-%Y %I:%M %p}"}
+
+
+# A stage note written before 9-Dec-2026, with a 24-hour time and no AM/PM.
+_OLD_NOTE_TIME = re.compile(r"(Stage: [^<]*? at \d{2}-\d{2}-\d{4} )(\d{2}):(\d{2})(?! ?[AP]M)")
+
+
+def note_to_12_hour(text: str) -> str:
+    """Rewrite an old stage note's time to the 12-hour clock: "20:03" -> "08:03 PM"."""
+    def twelve(m):
+        hour = int(m.group(2))
+        return f"{m.group(1)}{(hour % 12) or 12:02d}:{m.group(3)} {'PM' if hour >= 12 else 'AM'}"
+    return _OLD_NOTE_TIME.sub(twelve, text or "")

@@ -59,6 +59,16 @@ class TestStageLog(unittest.TestCase):
         row = ex.stage_log_entry(None, S.DRAFT, "Care Desk", datetime(2026, 12, 8, 9, 0))
         self.assertEqual(row["note"], "Stage: Draft, by Care Desk at 08-12-2026 09:00 AM")
 
+    def test_old_24_hour_notes_are_rewritten_to_12_hour(self):
+        self.assertEqual(ex.note_to_12_hour("<p>Stage: Draft → Open, by Care Desk at 08-12-2026 20:03</p>"),
+                         "<p>Stage: Draft → Open, by Care Desk at 08-12-2026 08:03 PM</p>")
+        self.assertEqual(ex.note_to_12_hour("Stage: Draft, by A at 08-12-2026 00:15"),
+                         "Stage: Draft, by A at 08-12-2026 12:15 AM")
+
+    def test_12_hour_notes_and_other_text_are_left_alone(self):
+        for text in ("Stage: Draft, by A at 08-12-2026 09:00 AM", "Meeting at 20:03", ""):
+            self.assertEqual(ex.note_to_12_hour(text), text)
+
 
 class TestDemoLoginCanRunTheWholeFlow(unittest.TestCase):
     """video.demo runs the demo alone, so it needs every role the expense approval asks for."""
