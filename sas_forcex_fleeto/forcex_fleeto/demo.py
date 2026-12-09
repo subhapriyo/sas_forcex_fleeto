@@ -150,11 +150,13 @@ def _dealers() -> list[str]:
         existing = frappe.db.get_value("Customer", {"fx_konnect_party_code": code})
         if not existing:
             c = frappe.get_doc({"doctype": "Customer", "customer_name": name, "customer_type": "Company",
-                                "customer_group": _leaf("Customer Group", "Commercial"),
+                                "customer_group": _leaf("Customer Group", "Dealer"),
                                 "territory": _leaf("Territory", "India"), "fx_konnect_party_code": code})
             if frappe.get_meta("Customer").has_field("gst_category"):
                 c.gst_category = "Unregistered"
             existing = c.insert().name
+        elif frappe.db.exists("Customer Group", "Dealer"):  # demo sites made before the party groups
+            frappe.db.set_value("Customer", existing, "customer_group", "Dealer")
         names.append(existing)
     return names
 
@@ -381,12 +383,12 @@ def _calendar(techs: dict, tickets: dict) -> int:
     today, yesterday = nowdate(), add_days(nowdate(), -1)
     entries = [
         {"technician": techs["Amit"], "ticket": tickets["S2"], "booking_date": today, "from_time": "14:30:00",
-         "to_time": "16:30:00", "status": "Assigned", "zone": "Kolkata North / Hooghly", "skillset": "High-Voltage / BMS",
+         "to_time": "16:30:00", "status": "Assigned",
          "vehicle_tag": "WB-02-AL-4102"},
         {"technician": techs["Amit"], "ticket": tickets["S4"], "booking_date": yesterday, "from_time": "09:00:00",
-         "to_time": "11:00:00", "status": "Done", "zone": "Kolkata North / Hooghly"},
+         "to_time": "11:00:00", "status": "Done"},
         {"technician": techs["Bipin"], "booking_date": today, "from_time": "09:00:00", "to_time": "11:00:00",
-         "status": "Blocked", "zone": "Barasat"},                                  # on transit
+         "status": "Blocked"},                                                     # on transit
     ]
     made = 0
     for e in entries:

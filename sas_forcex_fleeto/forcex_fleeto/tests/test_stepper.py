@@ -8,6 +8,8 @@ from sas_forcex_fleeto.forcex_fleeto.services.constants import Status as S
 from sas_forcex_fleeto.forcex_fleeto.services.constants import TicketType as T
 
 AT = dt.datetime(2026, 12, 8, 10, 0)
+BEFORE = dt.datetime(2026, 12, 8, 9, 0)
+CREATED = stepper.Move(stepper.CREATED, "Agent", BEFORE)
 
 
 def log(*stages):
@@ -19,12 +21,17 @@ def states(steps):
 
 
 class TestServiceSteps(unittest.TestCase):
-    def test_new_ticket_starts_at_draft_with_the_whole_road_ahead(self):
-        steps = stepper.steps(T.SERVICE, S.DRAFT, log(S.DRAFT))
-        self.assertEqual(steps[0].stage, S.DRAFT)
+    def test_new_ticket_starts_at_created_with_the_whole_road_ahead(self):
+        steps = stepper.steps(T.SERVICE, S.DRAFT, log(S.DRAFT), created=CREATED)
+        self.assertEqual(steps[0].stage, stepper.CREATED)
         self.assertEqual(steps[0].state, stepper.CURRENT)
+        self.assertNotIn(S.DRAFT, [s.stage for s in steps])   # Created stands in for Draft
         self.assertEqual(steps[-1].stage, S.CLOSED)
         self.assertTrue(all(s.state == stepper.TODO for s in steps[1:]))
+
+    def test_created_step_carries_who_and_when(self):
+        first = stepper.steps(T.SERVICE, S.OPEN, log(S.OPEN), created=CREATED)[0]
+        self.assertEqual((first.stage, first.state, first.by, first.at), (stepper.CREATED, stepper.DONE, "Agent", BEFORE))
 
     def test_done_steps_carry_who_and_when(self):
         steps = stepper.steps(T.SERVICE, S.REPLIED, log(S.DRAFT, S.OPEN, S.REPLIED))
@@ -32,13 +39,46 @@ class TestServiceSteps(unittest.TestCase):
         self.assertEqual((opened.state, opened.by, opened.at), (stepper.DONE, "Demo CRM", AT))
         self.assertEqual(next(s for s in steps if s.stage == S.REPLIED).state, stepper.CURRENT)
 
-    def test_resolved_without_a_visit_marks_the_visit_steps_skipped(self):
+    def test_case_ii_resolved_without_a_visit_is_one_step(self):
         steps = stepper.steps(T.SERVICE, S.RESOLVED,
                               log(S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.RESOLVED))
-        got = dict(states(steps))
-        self.assertEqual(got[S.VISIT_SCHEDULED], stepper.SKIPPED)
-        self.assertEqual(got[S.JOB_EXPENSE], stepper.SKIPPED)
-        self.assertEqual(got[S.RESOLVED], stepper.CURRENT)
+        names = [s.stage for s in steps]
+        self.assertNotIn(S.VISIT_SCHEDULED, names)
+        self.assertNotIn(S.JOB_EXPENSE, names)
+        no_visit = steps[names.index(S.TECH_CO_REPLIED) + 1]
+        self.assertEqual((no_visit.stage, no_visit.state, no_visit.by, no_visit.at),
+                         (stepper.NO_VISIT, stepper.DONE, "Demo CRM", AT))
+        self.assertEqual(steps[names.index(stepper.NO_VISIT) + 1].stage, S.RESOLVED)
+        self.assertEqual(dict(states(steps))[S.RESOLVED], stepper.CURRENT)
+
+    def test_waiting_at_tech_co_replied_still_shows_the_visit_ahead(self):
+        got = dict(states(stepper.steps(T.SERVICE, S.TECH_CO_REPLIED,
+                                        log(S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED))))
+        self.assertEqual(got[S.VISIT_SCHEDULED], stepper.TODO)
+        self.assertNotIn(stepper.NO_VISIT, got)
+
+    def test_case_iii_each_visit_keeps_its_own_who_and_when(self):
+        first, second = dt.datetime(2026, 12, 1, 9), dt.datetime(2026, 12, 3, 9)
+        moves = [
+            *log(S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED),
+            stepper.Move(S.VISIT_SCHEDULED, "Coordinator", first), stepper.Move(S.VISITED, "Tech", first),
+            stepper.Move(S.JOB_EXPENSE, "Tech", first),
+            stepper.Move(S.VISIT_SCHEDULED, "Coordinator", second), stepper.Move(S.VISITED, "Tech", second)]
+        steps = stepper.steps(T.SERVICE, S.VISITED, moves)
+        visits = [s for s in steps if s.stage == S.VISIT_SCHEDULED]
+        self.assertEqual([(v.label, v.at) for v in visits], [("Visit Scheduled", first), ("Visit Scheduled (2)", second)])
+        names = [s.label for s in steps]
+        self.assertLess(names.index("Job Expense"), names.index("Visit Scheduled (2)"))
+        self.assertEqual(next(s for s in steps if s.label == "Visited (2)").state, stepper.CURRENT)
+        self.assertEqual(next(s for s in steps if s.label == "Job Expense (2)").state, stepper.TODO)
+
+    def test_unhappy_customer_goes_back_to_the_tech_co(self):
+        moves = log(S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.RESOLVED, S.FEEDBACK_PENDING,
+                    S.ASSIGNED_TECH_CO)
+        got = dict(states(stepper.steps(T.SERVICE, S.ASSIGNED_TECH_CO, moves)))
+        self.assertEqual(got[S.ASSIGNED_TECH_CO], stepper.CURRENT)
+        self.assertEqual(got[S.RESOLVED], stepper.TODO)
+        self.assertEqual(got[S.VISIT_SCHEDULED], stepper.TODO)   # no visit yet: the road ahead still has one
 
     def test_closed_ticket_is_all_done(self):
         steps = stepper.steps(T.SERVICE, S.CLOSED, log(S.OPEN, S.CLOSED))

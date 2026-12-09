@@ -82,6 +82,12 @@
         buttons.push(el("button", { "class": "fx-b fx-d", text: "Refuse",
           onclick: function () { act("decide_goodwill", { part: p.name, approve: 0 }); } }));
       }
+      // Was a Desk-form button; opens a new Material Inspection already filled with ticket and serial.
+      if (claim.may_inspect && p.to_inspect) {
+        buttons.push(el("a", { "class": "fx-b", target: "_blank", text: "Inspect",
+          href: "/desk/fx-material-inspection/new?ticket=" + encodeURIComponent(claim.ticket) +
+            "&serial_no=" + encodeURIComponent(p.serial_no) }));
+      }
       return el("tr", {}, [el("td", { text: p.serial_no }), el("td", { text: p.component_type || "" }),
         el("td", { text: p.issue || "" }), el("td", {}, [pill(p.warranty_status)]), el("td", {}, [pill(p.state)]),
         el("td", {}, buttons)]);
@@ -96,8 +102,19 @@
       if (!serial.value.trim()) { serial.focus(); return; }
       act("add_part", { serial_no: serial.value.trim(), issue: issue.value, goodwill_requested: gw.checked ? 1 : 0 });
     } });
-    return section("Claimed parts", [table, el("div", { "class": "fx-row", style: "margin-top:10px" },
-      [serial, issue, el("label", { style: "white-space:nowrap;font-size:12px" }, [gw, document.createTextNode(" Goodwill")]), add])]);
+    // The vehicle's own parts from Konnect (by chassis no): click one to fill the serial, then describe the issue.
+    var picks = (claim.vehicle_parts || []).map(function (v) {
+      return el("button", { "class": "fx-b", style: "margin:0 6px 6px 0", title: "Use this serial number",
+        text: (v.component_type ? v.component_type + " " : "") + v.serial_no,
+        onclick: function () { serial.value = v.serial_no; issue.focus(); } });
+    });
+    var fromVehicle = picks.length ? el("div", { style: "margin-top:10px;font-size:12px" },
+      [el("div", { style: "margin-bottom:6px;color:#6b7280", text: "Parts on this vehicle (Konnect):" })].concat(picks)) : null;
+    var kids = [table];
+    if (fromVehicle) kids.push(fromVehicle);
+    kids.push(el("div", { "class": "fx-row", style: "margin-top:10px" },
+      [serial, issue, el("label", { style: "white-space:nowrap;font-size:12px" }, [gw, document.createTextNode(" Goodwill")]), add]));
+    return section("Claimed parts", kids);
   }
 
   function evidenceSection(claim, act, busy) {
@@ -199,20 +216,30 @@
     btn.title = "Download these tickets as an Excel file";
     var walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) if (walker.currentNode.nodeValue.trim() === "Create") walker.currentNode.nodeValue = "Export";
+    // Same shape as Create: swap its "+" icon for a download icon, and leave a gap between the two.
     var svg = btn.querySelector("svg");
-    if (svg) svg.remove();
+    if (svg) {
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.innerHTML = '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/>' +
+        '<line x1="12" x2="12" y1="15" y2="3"/>';
+    }
+    btn.style.marginRight = "8px";
     btn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); exportTickets(); }, true);
     create.parentNode.insertBefore(btn, create);
   }
 
   // ---- Stepper: the ticket's road from start to end, drawn once per ticket page ----
-  var STEP_STYLE = ".fx-steps{display:flex;gap:0;overflow-x:auto;padding:10px 16px 6px;border-bottom:1px solid #e5e7eb}" +
-    ".fx-step{flex:1 1 0;min-width:64px;position:relative;text-align:center;font-size:11px;color:#6b7280}" +
+  var STEP_STYLE = ".fx-steps{display:flex;gap:0;overflow-x:auto;padding:10px 8px 6px;border-bottom:1px solid #e5e7eb}" +
+    ".fx-step{flex:1 1 0;min-width:52px;position:relative;text-align:center;font-size:11px;color:#6b7280}" +
     ".fx-step:before{content:'';position:absolute;top:11px;left:-50%;width:100%;height:2px;background:#d1d5db;z-index:0}" +
     ".fx-step:first-child:before{display:none}" +
     ".fx-dot{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;" +
     "border-radius:11px;background:#fff;border:2px solid #d1d5db;font-weight:700;font-size:11px}" +
     ".fx-step b{display:block;margin-top:4px;padding:0 2px;font-weight:600;line-height:1.2;color:#374151}" +
+    ".fx-step small{display:block;padding:0 2px;font-size:10px;line-height:1.25;color:#6b7280;" +
+    "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".fx-step.done .fx-dot{background:#0B2A4A;border-color:#0B2A4A;color:#fff}.fx-step.done:before{background:#0B2A4A}" +
     ".fx-step.current .fx-dot{background:#F07C1E;border-color:#F07C1E;color:#fff;box-shadow:0 0 0 4px rgba(240,124,30,.2)}" +
     ".fx-step.current:before{background:#0B2A4A}.fx-step.current b{color:#F07C1E}" +
@@ -247,8 +274,16 @@
         var tip = st.stage + (st.by ? " \u2014 " + st.by + ", " + st.at : st.state === "skipped" ? " \u2014 skipped" : "");
         var attrs = { "class": "fx-step " + st.state, title: tip };
         if (st.state === "current") attrs["aria-current"] = "step"; // screen readers announce where the ticket is
-        strip.appendChild(el("div", attrs,
-          [el("span", { "class": "fx-dot", text: stepDot(st, i) }), el("b", { text: st.label })]));
+        // Who and when under each step (review sheet F: User / Date / Time); the tooltip keeps the full text.
+        var parts = [el("span", { "class": "fx-dot", text: stepDot(st, i) }), el("b", { text: st.label })];
+        if (st.by) parts.push(el("small", { text: st.by }));
+        // "dd-mm-yyyy hh:mm AM" -> "dd-mm-yy" and "hh:mm AM" on their own lines, to fit a narrow step
+        if (st.at) {
+          var cut = st.at.indexOf(" ");
+          parts.push(el("small", { text: st.at.slice(0, cut).replace(/-(\d\d)(\d\d)$/, "-$2") }));
+          parts.push(el("small", { text: st.at.slice(cut + 1) }));
+        }
+        strip.appendChild(el("div", attrs, parts));
       });
     }).catch(function () { strip.remove(); });
   }

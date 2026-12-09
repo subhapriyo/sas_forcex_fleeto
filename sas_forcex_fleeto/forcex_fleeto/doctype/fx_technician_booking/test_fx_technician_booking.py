@@ -67,6 +67,25 @@ class TestBooking(IntegrationTestCase):
         b.save()
         book(tech, "14:30:00", "16:30:00").insert()
 
+    def test_serial_no_is_padded_and_counts_up(self):
+        tech = technician()
+        first = book(tech, "09:00:00", "10:00:00").insert()
+        second = book(tech, "10:00:00", "11:00:00").insert()
+        self.assertRegex(first.serial_no, r"^\d{4,}$")
+        self.assertEqual(int(second.serial_no), int(first.serial_no) + 1)
+
+    def test_serial_no_is_the_list_title(self):
+        self.assertEqual(frappe.get_meta("FX Technician Booking").title_field, "serial_no")
+
+    def test_ticket_no_follows_the_ticket(self):
+        ticket = frappe.db.get_value("HD Ticket", {}, "name")
+        if not ticket:
+            self.skipTest("No HD Ticket on this site")
+        b = book(technician(), "12:00:00", "13:00:00", status="Blocked")
+        b.ticket = ticket
+        b.insert()
+        self.assertEqual(b.ticket_no, ticket)
+
 
 class TestTechnicianBoard(IntegrationTestCase):
     """api/technician_board: the board reads bookings; book_slot keeps the conflict guard."""

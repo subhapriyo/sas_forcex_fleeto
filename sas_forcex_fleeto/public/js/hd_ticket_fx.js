@@ -19,10 +19,10 @@ const FX_EVIDENCE_BY_CLAIM = {
 };
 const FX_GOODWILL_ROLE = "FX Operations Head";
 
-// One screen (review 3-Dec-2026): tickets are worked in Helpdesk. The Desk form forwards there;
-// add ?desk=1 to the address to stay (administrators fixing data).
+// One screen (review 3-Dec-2026, again 9-Dec): tickets are worked in Helpdesk only. The Desk form
+// forwards there; a System Manager may add ?desk=1 to the address to stay (fixing data).
 function fx_stay_on_desk() {
-	return new URLSearchParams(window.location.search).get("desk") === "1";
+	return new URLSearchParams(window.location.search).get("desk") === "1" && frappe.user.has_role("System Manager");
 }
 
 frappe.ui.form.on("HD Ticket", {

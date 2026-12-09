@@ -63,4 +63,4 @@ def stage_log_entry(old: str | None, new: str, who: str, at: datetime) -> dict:
     """One row of the ticket's stage log, and the sentence shown in Helpdesk's activity feed."""
     move = f"{old} → {new}" if old else new
     return {"from_stage": old, "to_stage": new, "changed_on": at,
-            "note": f"Stage: {move}, by {who} at {at:%d-%m-%Y %H:%M}"}
+            "note": f"Stage: {move}, by {who} at {at:%d-%m-%Y %I:%M %p}"}

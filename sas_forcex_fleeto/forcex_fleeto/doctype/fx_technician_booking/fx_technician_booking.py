@@ -12,6 +12,7 @@ Double-booking protection, two layers:
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.model.naming import getseries
 from frappe.utils import getdate, now_datetime
 
 from sas_forcex_fleeto.forcex_fleeto.services import scheduler
@@ -19,11 +20,20 @@ from sas_forcex_fleeto.forcex_fleeto.services.constants import Status
 from sas_forcex_fleeto.forcex_fleeto.services.ticket_flow import BOOKABLE_STAGES
 from sas_forcex_fleeto.forcex_fleeto.utils import as_time, business_rules, move_ticket
 
+# Counter row in the standard Series table, shared with the back-fill patch.
+SERIAL_KEY = "FX-TB-SNO-"
+
 
 class FXTechnicianBooking(Document):
     """A technician's time slot: a service visit (Assigned) or unavailable time (Blocked)."""
 
+    def before_insert(self):
+        # The ID stays a hash; this is the readable running number (0001, 0002 ...) shown first in the list.
+        self.serial_no = getseries(SERIAL_KEY, 4)
+
     def validate(self):
+        if not self.ticket:
+            self.ticket_no = None  # fetch_from fills it from the ticket, but does not clear it
         with business_rules("Booking not possible"):
             scheduler.validate_booking(self._as_booking())
             if self._time_is_being_chosen():
@@ -85,26 +95,3 @@ class FXTechnicianBooking(Document):
                     who, c.start.strftime("%I:%M %p"), c.end.strftime("%I:%M %p"), c.ticket or c.status),
                 title=_("Calendar conflict"),
             )
-
-
-@frappe.whitelist()
-def roster(booking_date: str, zone: str | None = None) -> dict:
-    """Data for the calendar grid: {technician: [{slot, ticket|None}]}."""
-    day = getdate(booking_date)
-    emp_filters = {"status": "Active", "designation": ["in", ["Field Technician", "Service Engineer"]]}
-    techs = frappe.get_list("Employee", filters=emp_filters, fields=["name", "employee_name"])
-    rows = frappe.get_list("FX Technician Booking", filters={"booking_date": day, **({"zone": zone} if zone else {})},
-                           fields=["technician", "ticket", "from_time", "to_time", "status"])
-    bookings = [scheduler.Booking(r.technician, day, as_time(r.from_time), as_time(r.to_time), r.ticket or "", r.status)
-                for r in rows]
-
-    grid = {}
-    for t in techs:
-        cells = []
-        for slot in scheduler.DEFAULT_SLOTS:
-            probe = scheduler.Booking(t.name, day, slot.start, slot.end)
-            hit = next(iter(scheduler.find_conflicts(probe, bookings)), None)
-            cells.append({"slot": slot.label, "ticket": hit.ticket if hit else None,
-                          "status": hit.status if hit else "Available"})
-        grid[t.name] = {"name": t.employee_name, "cells": cells}
-    return grid

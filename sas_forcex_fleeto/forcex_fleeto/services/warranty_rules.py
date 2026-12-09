@@ -124,6 +124,24 @@ def missing_evidence(claim_for: str, files: dict[str, str | None]) -> list[str]:
     return missing
 
 
+# Whoever raised the claim gets the credit note / FOC challan. ASSUMPTION (9-Dec-2026): a customer
+# claim is credited to the dealer who sold the vehicle, an in-store claim to the party holding the stock.
+CREDIT_PARTY: dict[str, str] = {
+    ClaimFor.CUSTOMER: "dealer",
+    ClaimFor.INSTORE_DEALER: "dealer",
+    ClaimFor.INSTORE_DISTRIBUTOR: "distributor",
+    ClaimFor.INSTORE_CNF: "cnf",
+}
+
+
+def credit_party(claim_for: str | None, *, dealer: str | None, distributor: str | None,
+                 cnf: str | None) -> str | None:
+    """The customer a warranty credit goes to; falls back to whichever party is filled in."""
+    parties = {"dealer": dealer, "distributor": distributor, "cnf": cnf}
+    first_choice = parties.get(CREDIT_PARTY.get(claim_for, "dealer"))
+    return first_choice or next((p for p in parties.values() if p), None)
+
+
 # ==========================================================================
 # 3. Routing + settlement rules
 # ==========================================================================

@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-08 03:30:00.000000",
+ "modified": "2026-12-09 13:30:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -35,48 +35,58 @@
    "idx": 3
   },
   {
+   "fieldname": "technician_name",
+   "fieldtype": "Data",
+   "label": "Technician Name",
+   "fetch_from": "technician.employee_name",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "idx": 4
+  },
+  {
    "fieldname": "arrival_time",
    "fieldtype": "Datetime",
    "label": "Arrival Time",
-   "idx": 4
+   "idx": 5
   },
   {
    "fieldname": "arrival_lat",
    "fieldtype": "Float",
    "label": "Arrival Lat",
    "precision": "6",
-   "idx": 5
+   "idx": 6
   },
   {
    "fieldname": "arrival_lng",
    "fieldtype": "Float",
    "label": "Arrival Lng",
    "precision": "6",
-   "idx": 6
+   "idx": 7
   },
   {
    "fieldname": "departure_time",
    "fieldtype": "Datetime",
    "label": "Departure Time",
-   "idx": 7
+   "idx": 8
   },
   {
    "fieldname": "col_1",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 8
+   "idx": 9
   },
   {
    "fieldname": "odometer_km",
    "fieldtype": "Int",
    "label": "Odometer Km",
-   "idx": 9
+   "idx": 10
   },
   {
    "fieldname": "odometer_photo",
    "fieldtype": "Attach Image",
    "label": "Odometer Photo",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "vehicle_status",
@@ -85,50 +95,50 @@
    "options": "READY\nFAIL",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 11
+   "idx": 12
   },
   {
    "fieldname": "sec_work",
    "fieldtype": "Section Break",
    "label": "Work",
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "root_cause",
    "fieldtype": "Small Text",
    "label": "Root Cause",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "work_done",
    "fieldtype": "Small Text",
    "label": "Work Done",
-   "idx": 14
+   "idx": 15
   },
   {
    "fieldname": "parts",
    "fieldtype": "Table",
    "label": "Parts",
    "options": "FX Job Card Part",
-   "idx": 15
+   "idx": 16
   },
   {
    "fieldname": "sec_signatures",
    "fieldtype": "Section Break",
    "label": "Signatures",
-   "idx": 16
+   "idx": 17
   },
   {
    "fieldname": "customer_signature",
    "fieldtype": "Signature",
    "label": "Dealer / Customer Signature",
-   "idx": 17
+   "idx": 18
   },
   {
    "fieldname": "technician_signature",
    "fieldtype": "Signature",
    "label": "Technician Signature",
-   "idx": 18
+   "idx": 19
   }
  ],
  "permissions": [

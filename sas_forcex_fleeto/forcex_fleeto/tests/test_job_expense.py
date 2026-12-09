@@ -53,11 +53,11 @@ class TestStageLog(unittest.TestCase):
         row = ex.stage_log_entry(S.OPEN, S.REPLIED, "Priya Das", at)
         self.assertEqual(row["from_stage"], S.OPEN)
         self.assertEqual(row["to_stage"], S.REPLIED)
-        self.assertEqual(row["note"], "Stage: Open → Replied, by Priya Das at 08-12-2026 10:42")
+        self.assertEqual(row["note"], "Stage: Open → Replied, by Priya Das at 08-12-2026 10:42 AM")
 
     def test_new_ticket_has_no_from(self):
         row = ex.stage_log_entry(None, S.DRAFT, "Care Desk", datetime(2026, 12, 8, 9, 0))
-        self.assertEqual(row["note"], "Stage: Draft, by Care Desk at 08-12-2026 09:00")
+        self.assertEqual(row["note"], "Stage: Draft, by Care Desk at 08-12-2026 09:00 AM")
 
 
 class TestDemoLoginCanRunTheWholeFlow(unittest.TestCase):

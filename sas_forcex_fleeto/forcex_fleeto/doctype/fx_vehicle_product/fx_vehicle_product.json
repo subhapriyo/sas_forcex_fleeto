@@ -1,0 +1,131 @@
+{
+ "doctype": "DocType",
+ "name": "FX Vehicle Product",
+ "module": "ForceX FLEETO",
+ "custom": 0,
+ "engine": "InnoDB",
+ "modified": "2026-12-09 12:00:00.000000",
+ "owner": "Administrator",
+ "autoname": "field:product_description",
+ "allow_import": 1,
+ "allow_rename": 1,
+ "title_field": "product_description",
+ "search_fields": "model",
+ "fields": [
+  {
+   "fieldname": "product_description",
+   "fieldtype": "Data",
+   "label": "Product Description",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Link",
+   "label": "Model",
+   "options": "FX Vehicle Model",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "battery_chemistry",
+   "fieldtype": "Select",
+   "label": "Battery Chemistry",
+   "options": "\nLead-Acid Battery\nLithium-Ion Battery",
+   "in_standard_filter": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "col_1",
+   "fieldtype": "Column Break",
+   "label": "",
+   "idx": 4
+  },
+  {
+   "fieldname": "volt",
+   "fieldtype": "Int",
+   "label": "Volt",
+   "in_list_view": 1,
+   "idx": 5
+  },
+  {
+   "fieldname": "ah",
+   "fieldtype": "Int",
+   "label": "Ah",
+   "in_list_view": 1,
+   "idx": 6
+  },
+  {
+   "fieldname": "colour",
+   "fieldtype": "Data",
+   "label": "Colour",
+   "in_list_view": 1,
+   "idx": 7
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  },
+  {
+   "role": "FX Warranty Service Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  },
+  {
+   "role": "FX Operations Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  },
+  {
+   "role": "FX CRM",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Coordinator",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Technical Coordinator",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Business Partner",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Spare Store",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  }
+ ]
+}

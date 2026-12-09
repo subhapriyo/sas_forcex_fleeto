@@ -129,6 +129,36 @@
    "link_to": "FX Vehicle Registry"
   },
   {
+   "type": "Link",
+   "label": "Vehicle Models",
+   "link_type": "DocType",
+   "child": 1,
+   "indent": 0,
+   "collapsible": 1,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "open_in_new_tab": 0,
+   "hidden": 0,
+   "added": 0,
+   "is_default_module": 0,
+   "link_to": "FX Vehicle Model"
+  },
+  {
+   "type": "Link",
+   "label": "Vehicle Products",
+   "link_type": "DocType",
+   "child": 1,
+   "indent": 0,
+   "collapsible": 1,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "open_in_new_tab": 0,
+   "hidden": 0,
+   "added": 0,
+   "is_default_module": 0,
+   "link_to": "FX Vehicle Product"
+  },
+  {
    "type": "Section Break",
    "label": "2 · Claims",
    "link_type": "DocType",

@@ -86,6 +86,26 @@ class InvalidTransition(Exception):
     pass
 
 
+# Helpdesk's own status is derived from the stage, so the status button and the stage never
+# disagree (review sheet C). Only "Replied" is a Paused status (SLA clock stops); the visit
+# steps are Open statuses, so the clock keeps running through them.
+# Helpdesk status per stage: the service steps the client listed (9 Dec). Stages in between share
+# the step they belong to; warranty stages in progress stay Open. Statuses: install.HELPDESK_STATUSES.
+_HELPDESK_STATUS = {
+    S.REPLIED: "Replied",
+    S.ASSIGNED_TECH_CO: "Assigned to Tech Coordinator", S.TECH_CO_REPLIED: "Assigned to Tech Coordinator",
+    S.VISIT_SCHEDULED: "Visit Scheduled",
+    S.VISITED: "Visited", S.JOB_EXPENSE: "Visited",
+    S.RESOLVED: "Resolved", S.FEEDBACK_PENDING: "Resolved",
+    S.CLOSED: "Closed", S.REJECTED: "Closed",
+}
+
+
+def helpdesk_status(stage: str) -> str:
+    """Helpdesk status for a FLEETO stage; Open for anything not listed above."""
+    return _HELPDESK_STATUS.get(stage, "Open")
+
+
 def next_statuses(ticket_type: str, current: str) -> list[str]:
     """Statuses reachable from `current` — used to render action buttons."""
     return sorted(TRANSITIONS.get(ticket_type, {}).get(current, set()))

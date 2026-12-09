@@ -17,6 +17,8 @@ from .constants import Status as S
 from .constants import TicketType as T
 
 DONE, CURRENT, TODO, SKIPPED, REJECTED = "done", "current", "todo", "skipped", "rejected"
+# Steps that are not stages: the ticket being created, and case II's resolve without a visit.
+CREATED, NO_VISIT = "Created", "Resolved without visit"
 
 MAIN_ROAD: dict[str, list[str]] = {
     T.SERVICE: [S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED, S.VISIT_SCHEDULED, S.VISITED,
@@ -60,29 +62,64 @@ def label(stage: str) -> str:
     return SHORT_LABELS.get(stage, stage)
 
 
-def steps(ticket_type: str, current: str, moves: list[Move]) -> list[Step]:
-    """The steps to draw for a ticket on `current`, given its stage log (oldest first)."""
-    road = list(MAIN_ROAD.get(ticket_type, []))
+# A service visit is a round of these stages; a second visit (review sheet F, case III) is a second round.
+VISIT_ROUND = (S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE)
+
+
+def steps(ticket_type: str, current: str, moves: list[Move], created: Move | None = None) -> list[Step]:
+    """The steps to draw for a ticket on `current`, given its stage log (oldest first).
+
+    `created` (who opened the ticket, when) fills the first step. Review sheet F, service lane:
+    case II (resolved without a visit) shows one "Resolved without visit" step; case III
+    (visited again) shows each visit as its own round, each with its own who and when.
+    """
+    road = MAIN_ROAD.get(ticket_type)
     if not road:
         return []
-    last_seen = {m.stage: m for m in moves}   # a stage reached twice (second visit) shows its latest move
 
-    if current not in road:
-        # Side road or Draft: place it after the furthest main step reached so far.
-        reached = [road.index(m.stage) for m in moves if m.stage in road and m.stage != current]
-        road.insert(max(reached) + 1 if reached else 0, current)
-    here = road.index(current)
+    # Each move lands on a key: (stage, visit round); round 0 for stages outside a visit.
+    rounds, seen = 0, {}
+    for m in moves:
+        if m.stage == S.VISIT_SCHEDULED:
+            rounds += 1
+        key = (m.stage, max(rounds, 1)) if m.stage in VISIT_ROUND else (m.stage, 0)
+        seen[key] = m   # the same key reached again (unhappy customer) shows its latest move
+    # Only while the ticket sits at Resolved or later: sent back to the Tech Co, a visit may still come.
+    resolved_without_visit = (ticket_type == T.SERVICE and not rounds
+                              and current in (S.RESOLVED, S.FEEDBACK_PENDING, S.CLOSED))
+
+    keys = [(CREATED, 0)]
+    for stage in road:
+        if stage == S.VISIT_SCHEDULED and resolved_without_visit:
+            keys.append((NO_VISIT, 0))
+            seen[(NO_VISIT, 0)] = seen.get((S.RESOLVED, 0))
+        elif stage == S.VISIT_SCHEDULED:
+            # Round by round: Visit Scheduled, Visited, Job Expense, Visit Scheduled (2) ...
+            keys += [(s, n) for n in range(1, max(rounds, 1) + 1) for s in VISIT_ROUND]
+        elif stage not in VISIT_ROUND:
+            keys.append((stage, 0))
+    if created:
+        seen[(CREATED, 0)] = created
+
+    here_key = (CREATED, 0) if current == S.DRAFT else \
+        (current, max(rounds, 1)) if current in VISIT_ROUND else (current, 0)
+    if here_key not in keys:
+        # Side road (goodwill, rejection ...): place it after the furthest main step reached so far.
+        reached = [keys.index(k) for k in seen if k in keys and k != here_key and k[0] != CREATED]
+        keys.insert(max(reached) + 1 if reached else 1, here_key)
+    here = keys.index(here_key)
     if current == S.REJECTED:
-        road = road[: here + 1]   # nothing comes after a rejection
+        keys = keys[: here + 1]   # nothing comes after a rejection
 
     out = []
-    for i, stage in enumerate(road):
-        move = last_seen.get(stage)
+    for i, (stage, n) in enumerate(keys):
+        move = seen.get((stage, n))
         if i < here:
             state = DONE if move else SKIPPED
         elif i == here:
             state = REJECTED if stage == S.REJECTED else DONE if stage == S.CLOSED else CURRENT
         else:
-            state, move = TODO, None   # a later step reached before (e.g. before a re-visit) is to do again
-        out.append(Step(stage, label(stage), state, move.by if move else "", move.at if move else None))
+            state, move = TODO, None   # a later step reached before (unhappy customer) is to do again
+        text = label(stage) + (f" ({n})" if n > 1 else "")
+        out.append(Step(stage, text, state, move.by if move else "", move.at if move else None))
     return out

@@ -4,16 +4,41 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-08 03:30:00.000000",
+ "modified": "2026-12-09 13:30:00.000000",
  "owner": "Administrator",
+ "title_field": "serial_no",
+ "search_fields": "serial_no,ticket_no,technician",
  "fields": [
+  {
+   "fieldname": "serial_no",
+   "fieldtype": "Data",
+   "label": "Serial No (#)",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Running number, given when the booking is saved",
+   "idx": 1
+  },
+  {
+   "fieldname": "ticket_no",
+   "fieldtype": "Data",
+   "label": "Ticket No",
+   "fetch_from": "ticket.name",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "idx": 2
+  },
   {
    "fieldname": "ticket",
    "fieldtype": "Link",
    "label": "Ticket",
    "options": "HD Ticket",
    "in_list_view": 1,
-   "idx": 1
+   "idx": 3
   },
   {
    "fieldname": "technician",
@@ -22,7 +47,17 @@
    "options": "Employee",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 2
+   "idx": 4
+  },
+  {
+   "fieldname": "technician_name",
+   "fieldtype": "Data",
+   "label": "Technician Name",
+   "fetch_from": "technician.employee_name",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "idx": 5
   },
   {
    "fieldname": "booking_date",
@@ -30,21 +65,21 @@
    "label": "Booking Date",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 3
+   "idx": 6
   },
   {
    "fieldname": "from_time",
    "fieldtype": "Time",
    "label": "From Time",
    "reqd": 1,
-   "idx": 4
+   "idx": 7
   },
   {
    "fieldname": "to_time",
    "fieldtype": "Time",
    "label": "To Time",
    "reqd": 1,
-   "idx": 5
+   "idx": 8
   },
   {
    "fieldname": "status",
@@ -53,38 +88,26 @@
    "options": "Assigned\nIn Progress\nDone\nCancelled\nBlocked",
    "default": "Assigned",
    "in_list_view": 1,
-   "idx": 6
+   "idx": 9
   },
   {
    "fieldname": "col_1",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 7
-  },
-  {
-   "fieldname": "zone",
-   "fieldtype": "Data",
-   "label": "Zone",
-   "idx": 8
-  },
-  {
-   "fieldname": "skillset",
-   "fieldtype": "Data",
-   "label": "Skillset",
-   "idx": 9
+   "idx": 10
   },
   {
    "fieldname": "vehicle_tag",
    "fieldtype": "Data",
    "label": "Dispatch Vehicle Tag",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "notify",
    "fieldtype": "Check",
    "label": "Send WhatsApp/SMS to tech & dealer",
    "default": "1",
-   "idx": 11
+   "idx": 12
   }
  ],
  "permissions": [

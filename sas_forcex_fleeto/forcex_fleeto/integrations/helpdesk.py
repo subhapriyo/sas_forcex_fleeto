@@ -31,7 +31,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, get_fullname, getdate, now_datetime, nowdate
+from frappe.utils import cint, escape_html, get_datetime, get_fullname, getdate, now_datetime, nowdate
 
 from sas_forcex_fleeto.forcex_fleeto.services import (
     claim_parts,
@@ -79,6 +79,18 @@ def _f(fieldname, fieldtype, label, after, **kw):
     return {"fieldname": fieldname, "fieldtype": fieldtype, "label": label, "insert_after": after, **kw}
 
 
+# Each party dropdown lists only customers of its group (customer groups made in install.py).
+PARTY_GROUPS = {"fx_distributor": "Distributor", "fx_dealer": "Dealer", "fx_cnf": "C&F"}
+
+
+def _party_filter(fieldname: str) -> str:
+    return json.dumps([["Customer", "customer_group", "=", PARTY_GROUPS[fieldname]]])
+
+
+# Replaced on screen by Chassis No and Distributor / Dealer / C&F (review 3-Dec, decided 9-Dec).
+HIDDEN_OLD_FIELDS = ("fx_business_partner", "fx_vehicle")
+
+
 CUSTOM_FIELDS = {"HD Ticket": [
     # Its own tab on the Desk form, right after Details (before Helpdesk's SLA tab): without
     # it the FLEETO sections landed inside the SLA tab. "Edit parts & evidence" opens it.
@@ -89,15 +101,18 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_complaint_nature", "Select", "Nature of Service Complaint", "fx_stage",  # CRM fills it once open
        options="\n".join(["", *COMPLAINT_NATURES]), depends_on=NOT_ON_NEW_TICKET),
     _f("fx_claim_for", "Select", "Claim For", "fx_complaint_nature", options="\n".join(["", *ClaimFor.values()])),
-    _f("fx_business_partner", "Link", "Dealer / Distributor", "fx_claim_for", options="Customer"),
-    _f("fx_distributor", "Link", "Distributor", "fx_business_partner", options="Customer"),
-    _f("fx_dealer", "Link", "Dealer", "fx_distributor", options="Customer"),
-    _f("fx_cnf", "Link", "C&F", "fx_dealer", options="Customer"),
+    # Hidden (9-Dec): filled from Distributor / Dealer / C&F by Claim For; invoices still use it.
+    _f("fx_business_partner", "Link", "Dealer / Distributor", "fx_claim_for", options="Customer", hidden=1),
+    _f("fx_distributor", "Link", "Distributor", "fx_business_partner", options="Customer",
+       link_filters=_party_filter("fx_distributor")),
+    _f("fx_dealer", "Link", "Dealer", "fx_distributor", options="Customer", link_filters=_party_filter("fx_dealer")),
+    _f("fx_cnf", "Link", "C&F", "fx_dealer", options="Customer", link_filters=_party_filter("fx_cnf")),
     _f("fx_col1", "Column Break", "", "fx_cnf"),
     # The registry is not complete yet, so the full chassis is typed; the vehicle is linked when found.
     _f("fx_chassis_no", "Data", "Chassis No", "fx_col1"),
     _f("fx_mobile", "Data", "Mobile No", "fx_chassis_no", options="Phone"),
-    _f("fx_vehicle", "Link", "Vehicle", "fx_mobile", options="FX Vehicle Registry"),
+    # Hidden (9-Dec): still filled from the typed Chassis No, so warranty and reports keep working.
+    _f("fx_vehicle", "Link", "Vehicle", "fx_mobile", options="FX Vehicle Registry", hidden=1),
     _f("fx_odometer_km", "Int", "Odometer (km)", "fx_vehicle"),
     # one row per faulty part (Helpdesk shows the summary line; the table is edited in Desk)
     _f("fx_parts_section", "Section Break", "Claimed Parts", "fx_odometer_km"),
@@ -219,7 +234,7 @@ def ordered_template_rows(rows: list[dict]) -> list[dict]:
     order (added if missing), Ticket Type and Customer required, Ticket Type / Customer / Priority
     for agents only, then any other rows the site added, unchanged. Retired fields are dropped.
     Pure: works on plain dicts, so it is unit-tested without a site."""
-    rows = [r for r in rows if r.get("fieldname") not in RETIRED_FIELDS]
+    rows = [r for r in rows if r.get("fieldname") not in RETIRED_FIELDS + HIDDEN_OLD_FIELDS]
     by_name = {r["fieldname"]: r for r in rows}
     ours = []
     for fn in TEMPLATE_FIELDS:
@@ -247,6 +262,7 @@ def validate_hd_ticket(doc, method=None):
         return  # not a FLEETO ticket: stock Helpdesk
     doc.fx_stage = doc.get("fx_stage") or Status.DRAFT
     _link_vehicle(doc)
+    _fill_credit_party(doc)
     before = doc.get_doc_before_save()
     old = before.get("fx_stage") if before else None
 
@@ -263,6 +279,19 @@ def validate_hd_ticket(doc, method=None):
     _documents_drive_their_stages(doc, t, old)
     _evidence_gate(doc, t, old)
     _log_stage(doc, old)
+    _mirror_stage_in_status(doc)
+
+
+def _mirror_stage_in_status(doc):
+    """The stage is the one source of truth; Helpdesk's status button just mirrors it.
+
+    Helpdesk works out status_category in its own before_validate and keeps it unless it is
+    blank, so it is set here too: the SLA, resolution date and feedback mail read the category.
+    """
+    status = ticket_flow.helpdesk_status(doc.fx_stage)
+    if doc.status != status:
+        doc.status = status
+        doc.status_category = frappe.get_cached_value("HD Ticket Status", status, "category") or doc.status_category
 
 
 def _keep_system_part_fields(doc, before):
@@ -309,6 +338,15 @@ def _link_vehicle(doc):
             doc.fx_vehicle = doc.fx_chassis_no
     elif doc.get("fx_vehicle"):
         doc.fx_chassis_no = doc.fx_vehicle
+
+
+def _fill_credit_party(doc):
+    """The hidden Dealer / Distributor field feeds credit notes and FOC challans (accounting.py).
+    Keep it in step with the party fields; an older ticket with only that field set is left alone."""
+    party = warranty_rules.credit_party(doc.get("fx_claim_for"), dealer=doc.get("fx_dealer"),
+                                        distributor=doc.get("fx_distributor"), cnf=doc.get("fx_cnf"))
+    if party:
+        doc.fx_business_partner = party
 
 
 def _expense_approved(doc, old) -> bool:
@@ -548,9 +586,34 @@ def get_steps(ticket: str) -> list[dict]:
     doc.check_permission("read")
     moves = [stepper.Move(r.to_stage, get_fullname(r.changed_by) if r.changed_by else "", r.changed_on)
              for r in doc.get("fx_stage_log") or []]
+    created = stepper.Move(stepper.CREATED, get_fullname(doc.owner), get_datetime(doc.creation))
     return [{"stage": st.stage, "label": st.label, "state": st.state, "by": st.by,
-             "at": st.at.strftime("%d-%m-%Y %H:%M") if st.at else ""}
-            for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves)]
+             "at": st.at.strftime("%d-%m-%Y %I:%M %p") if st.at else ""}   # 12-hour clock (client, 9 Dec)
+            for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves, created=created)]
+
+
+def vehicle_parts_to_offer(components: list[dict], claimed: set[str]) -> list[dict]:
+    """The vehicle's serialised parts not yet on the claim, so the agent picks instead of typing."""
+    taken = {s.strip().upper() for s in claimed}
+    return [{"serial_no": c["serial_no"].strip(), "component_type": c.get("component_type") or ""}
+            for c in components
+            if (c.get("serial_no") or "").strip() and c["serial_no"].strip().upper() not in taken]
+
+
+def needs_inspection(state: str, inspection: str | None) -> bool:
+    """A part waiting at the inspection bench with no Material Inspection started yet."""
+    return state == "To Inspect" and not inspection
+
+
+def _vehicle_parts(doc) -> list[dict]:
+    """Parts of the ticket's vehicle (Konnect data), found by its chassis number."""
+    chassis = (doc.get("fx_chassis_no") or "").strip().upper()
+    if not chassis or not frappe.db.exists("FX Vehicle Registry", chassis) \
+            or not frappe.has_permission("FX Vehicle Registry", "read", doc=chassis):
+        return []
+    comps = frappe.get_all("FX Vehicle Component", filters={"parent": chassis, "parenttype": "FX Vehicle Registry"},
+                           fields=["serial_no", "component_type"], order_by="idx")
+    return vehicle_parts_to_offer(comps, {p.serial_no or "" for p in doc.get("fx_parts") or []})
 
 
 @frappe.whitelist()
@@ -573,9 +636,12 @@ def get_claim(ticket: str) -> dict:
         "ticket": ticket, "type": doc.ticket_type, "stage": doc.fx_stage, "claim_for": doc.get("fx_claim_for"),
         "parts": [{"name": p.name, "serial_no": p.serial_no, "component_type": p.component_type, "issue": p.issue,
                    "state": p.state, "warranty_status": p.warranty_status, "goodwill_requested": p.goodwill_requested,
-                   "removable": can_remove_part(p.state)} for p in doc.get("fx_parts") or []],
+                   "removable": can_remove_part(p.state),
+                   "to_inspect": needs_inspection(p.state, p.get("inspection"))} for p in doc.get("fx_parts") or []],
+        "vehicle_parts": _vehicle_parts(doc),
         "evidence": [{"field": f, "label": doc.meta.get_label(f), "file": doc.get(f)} for f in EVIDENCE],
         "may_decide_goodwill": _may_approve_goodwill(),
+        "may_inspect": bool(frappe.has_permission("FX Material Inspection", "create")),
         "linked": linked,
     }
 

@@ -25,6 +25,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
+from sas_forcex_fleeto.forcex_fleeto import vehicle_masters
 from sas_forcex_fleeto.forcex_fleeto.services import konnect_parser, warranty_rules
 from sas_forcex_fleeto.forcex_fleeto.utils import (
     battery_type_map,
@@ -153,6 +154,8 @@ def _upsert(row: konnect_parser.ParsedRow) -> bool:
     name = frappe.db.get_value("FX Vehicle Registry", {"sync_key": row.sync_key}) or \
         frappe.db.exists("FX Vehicle Registry", row.chassis_no)
     doc = frappe.get_doc("FX Vehicle Registry", name) if name else frappe.new_doc("FX Vehicle Registry")
+    # Model and Product Description are dropdowns now (Annex 1): add any name Konnect knows and we don't.
+    vehicle_masters.ensure_product(row.product_name, vehicle_masters.ensure_model(row.model))
 
     doc.update({
         "chassis_no": row.chassis_no, "model": row.model, "product_name": row.product_name,
@@ -174,10 +177,14 @@ def _upsert(row: konnect_parser.ParsedRow) -> bool:
             continue  # never overwrite: may already carry a non-reset replacement history
         policy = warranty_policy(comp.component_type, row.model)
         end = warranty_rules.warranty_end(getdate(start), policy.months) if (policy and start) else None
-        doc.append("components", {
-            "component_type": comp.component_type, "serial_no": comp.serial_no,
-            "warranty_start": start, "warranty_end": end, "source_column": comp.source_column,
-        })
+        values = {"component_type": comp.component_type, "serial_no": comp.serial_no,
+                  "warranty_start": start, "warranty_end": end, "source_column": comp.source_column}
+        # A BOM line still waiting for its serial number takes this one instead of a second row.
+        slot = next((c for c in doc.components if c.component_type == comp.component_type and not c.serial_no), None)
+        if slot:
+            slot.update(values)
+        else:
+            doc.append("components", values)
 
     doc.flags.ignore_permissions = True
     doc.save()

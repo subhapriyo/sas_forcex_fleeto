@@ -166,3 +166,24 @@ class TestCnfClaimEvidence(unittest.TestCase):
     def test_cnf_claim_needs_the_tally_invoice(self):
         from sas_forcex_fleeto.forcex_fleeto.services import warranty_rules as wr
         self.assertEqual(wr.EVIDENCE_RULES["Instore - C&F"], "tally_invoice")
+
+
+class TestCreditParty(unittest.TestCase):
+    """The credit note and FOC challan go to the party that raised the claim (review 3-Dec fields)."""
+
+    def party(self, claim_for, dealer="DLR", distributor="DST", cnf="CNF"):
+        return wr.credit_party(claim_for, dealer=dealer, distributor=distributor, cnf=cnf)
+
+    def test_each_claim_goes_to_its_own_party(self):
+        self.assertEqual(self.party(ClaimFor.CUSTOMER), "DLR")
+        self.assertEqual(self.party(ClaimFor.INSTORE_DEALER), "DLR")
+        self.assertEqual(self.party(ClaimFor.INSTORE_DISTRIBUTOR), "DST")
+        self.assertEqual(self.party(ClaimFor.INSTORE_CNF), "CNF")
+
+    def test_falls_back_to_whoever_is_filled(self):
+        self.assertEqual(self.party(ClaimFor.CUSTOMER, dealer=None, cnf=None), "DST")
+        self.assertEqual(self.party(None, dealer=None, distributor=None), "CNF")
+
+    def test_nobody_filled_means_no_party(self):
+        self.assertIsNone(self.party(ClaimFor.CUSTOMER, dealer=None, distributor=None, cnf=None))
+

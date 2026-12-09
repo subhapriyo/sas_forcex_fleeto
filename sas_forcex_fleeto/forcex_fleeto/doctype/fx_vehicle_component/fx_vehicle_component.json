@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -17,27 +17,52 @@
    "idx": 1
   },
   {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "Component Description",
+   "in_list_view": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "make",
+   "fieldtype": "Data",
+   "label": "Make",
+   "idx": 3
+  },
+  {
    "fieldname": "serial_no",
    "fieldtype": "Data",
    "label": "Serial No",
-   "reqd": 1,
    "in_list_view": 1,
    "search_index": 1,
-   "idx": 2
+   "idx": 4
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Int",
+   "label": "Qty",
+   "default": "1",
+   "idx": 5
+  },
+  {
+   "fieldname": "warranty_months",
+   "fieldtype": "Int",
+   "label": "Warranty Month",
+   "idx": 6
   },
   {
    "fieldname": "warranty_start",
    "fieldtype": "Date",
    "label": "Warranty Start",
    "in_list_view": 1,
-   "idx": 3
+   "idx": 7
   },
   {
    "fieldname": "warranty_end",
    "fieldtype": "Date",
    "label": "Warranty End",
    "in_list_view": 1,
-   "idx": 4
+   "idx": 8
   },
   {
    "fieldname": "status",
@@ -45,20 +70,20 @@
    "label": "Status",
    "options": "Active\nReplaced\nScrapped",
    "default": "Active",
-   "idx": 5
+   "idx": 9
   },
   {
    "fieldname": "replaced_by_serial",
    "fieldtype": "Data",
    "label": "Replaced By Serial",
-   "idx": 6
+   "idx": 10
   },
   {
    "fieldname": "source_column",
    "fieldtype": "Data",
    "label": "Source Column",
    "read_only": 1,
-   "idx": 7
+   "idx": 11
   }
  ],
  "permissions": [],

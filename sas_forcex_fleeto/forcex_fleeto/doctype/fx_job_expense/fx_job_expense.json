@@ -3,7 +3,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-08 03:00:00.000000",
+ "modified": "2026-12-09 13:30:00.000000",
  "owner": "Administrator",
  "name": "FX Job Expense",
  "is_submittable": 1,
@@ -99,10 +99,19 @@
    "idx": 3
   },
   {
+   "fieldname": "technician_name",
+   "fieldtype": "Data",
+   "label": "Service Engineer Name",
+   "fetch_from": "technician.employee_name",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "idx": 4
+  },
+  {
    "fieldname": "col_a",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 4
+   "idx": 5
   },
   {
    "fieldname": "expense_date",
@@ -110,25 +119,25 @@
    "label": "Date",
    "default": "Today",
    "reqd": 1,
-   "idx": 5
+   "idx": 6
   },
   {
    "fieldname": "place",
    "fieldtype": "Data",
    "label": "Place",
-   "idx": 6
+   "idx": 7
   },
   {
    "fieldname": "item_changed",
    "fieldtype": "Small Text",
    "label": "Item Changed",
-   "idx": 7
+   "idx": 8
   },
   {
    "fieldname": "sec_trips",
    "fieldtype": "Section Break",
    "label": "Expenses",
-   "idx": 8
+   "idx": 9
   },
   {
    "fieldname": "expenses",
@@ -136,40 +145,40 @@
    "label": "Expenses",
    "options": "FX Expense Row",
    "reqd": 1,
-   "idx": 9
+   "idx": 10
   },
   {
    "fieldname": "sec_totals",
    "fieldtype": "Section Break",
    "label": "Totals",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "total_km",
    "fieldtype": "Float",
    "label": "Total KM",
    "read_only": 1,
-   "idx": 11
+   "idx": 12
   },
   {
    "fieldname": "total_travel",
    "fieldtype": "Currency",
    "label": "Total Travel",
    "read_only": 1,
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "col_b",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "total_food",
    "fieldtype": "Currency",
    "label": "Total Food & Beverages",
    "read_only": 1,
-   "idx": 14
+   "idx": 15
   },
   {
    "fieldname": "grand_total",
@@ -178,13 +187,14 @@
    "read_only": 1,
    "in_list_view": 1,
    "bold": 1,
-   "idx": 15
+   "idx": 16
   },
   {
    "fieldname": "note",
    "fieldtype": "Small Text",
    "label": "Note",
-   "idx": 16
+   "idx": 17
   }
- ]
+ ],
+ "default_print_format": "Service Job Card"
 }

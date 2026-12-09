@@ -1,0 +1,80 @@
+"""Annex 1 / 1A: product details, model BOM on the vehicle, Aadhaar last 4 digits (pure)."""
+
+import unittest
+
+from sas_forcex_fleeto.forcex_fleeto.services import vehicle_catalog as vc
+from sas_forcex_fleeto.forcex_fleeto.services.constants import ComponentType as C
+
+
+class TestParseProduct(unittest.TestCase):
+    """Konnect product names carry the details Annex 1 wants as dropdowns."""
+
+    def test_full_product_name(self):
+        p = vc.parse_product("Magnum LED 60V-32AH-1210-MBK")
+        self.assertEqual((p.volt, p.ah, p.chemistry, p.colour), (60, 32, C.LEAD_ACID_BATTERY, "MBK"))
+
+    def test_short_lithium_name(self):
+        p = vc.parse_product("Aayan LI 60V")
+        self.assertEqual((p.volt, p.ah, p.chemistry, p.colour), (60, None, C.LITHIUM_BATTERY, None))
+
+    def test_case_and_spacing_do_not_matter(self):
+        p = vc.parse_product("  wolf warrior led 72v-46ah-1010-mcr ")
+        self.assertEqual((p.volt, p.ah, p.colour), (72, 46, "MCR"))
+
+    def test_unknown_text_gives_nothing(self):
+        p = vc.parse_product("Spare kit")
+        self.assertEqual((p.volt, p.ah, p.chemistry, p.colour), (None, None, None, None))
+
+
+def row(ctype, desc="", serial="", **kw):
+    return {"component_type": ctype, "description": desc, "serial_no": serial, **kw}
+
+
+BOM = (row(C.CHASSIS, "Chassis", warranty_months=36, qty=1), row(C.LEAD_ACID_BATTERY, "Battery1"),
+       row(C.LEAD_ACID_BATTERY, "Battery2"), row(C.OTHER, "Front Visor", make="ABC"))
+
+
+class TestMergeBom(unittest.TestCase):
+    """The model's BOM fills the vehicle's component list without duplicating what Konnect sent."""
+
+    def test_empty_vehicle_gets_every_bom_line(self):
+        out = vc.merge_bom([], list(BOM))
+        self.assertEqual([r["description"] for r in out], ["Chassis", "Battery1", "Battery2", "Front Visor"])
+        self.assertTrue(all(r["serial_no"] == "" for r in out))
+
+    def test_konnect_rows_are_filled_in_not_duplicated(self):
+        have = [row(C.CHASSIS, serial="MD9X1"), row(C.LEAD_ACID_BATTERY, serial="B-1")]
+        out = vc.merge_bom(have, list(BOM))
+        self.assertEqual(len(out), 4)
+        chassis = next(r for r in out if r["component_type"] == C.CHASSIS)
+        self.assertEqual((chassis["serial_no"], chassis["description"], chassis["warranty_months"]),
+                         ("MD9X1", "Chassis", 36))
+        self.assertEqual([r["serial_no"] for r in out if r["component_type"] == C.LEAD_ACID_BATTERY], ["B-1", ""])
+
+    def test_running_twice_changes_nothing(self):
+        once = vc.merge_bom([], list(BOM))
+        self.assertEqual(vc.merge_bom(once, list(BOM)), once)
+
+    def test_values_typed_on_the_vehicle_win(self):
+        have = [row(C.OTHER, "Front Visor", make="XYZ")]
+        out = vc.merge_bom(have, list(BOM))
+        self.assertEqual(next(r for r in out if r["description"] == "Front Visor")["make"], "XYZ")
+
+
+class TestAadhaar(unittest.TestCase):
+    """Only the last 4 digits are kept (decided 9-Dec-2026)."""
+
+    def test_full_number_keeps_last_four(self):
+        self.assertEqual(vc.aadhaar_last4("1234 5678 9012"), "9012")
+
+    def test_masked_input_and_four_digits(self):
+        self.assertEqual(vc.aadhaar_last4("XXXX-XXXX-4321"), "4321")
+        self.assertEqual(vc.aadhaar_last4("4321"), "4321")
+
+    def test_blank_stays_blank(self):
+        self.assertEqual(vc.aadhaar_last4(""), "")
+        self.assertEqual(vc.aadhaar_last4(None), "")
+
+    def test_too_few_digits_is_refused(self):
+        with self.assertRaises(ValueError):
+            vc.aadhaar_last4("12a")

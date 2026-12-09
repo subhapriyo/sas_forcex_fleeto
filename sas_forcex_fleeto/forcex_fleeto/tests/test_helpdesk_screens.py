@@ -212,3 +212,47 @@ class TestNewTicketFieldsFromReview(unittest.TestCase):
         self.assertEqual(hd.normalise_chassis("  md9demxx260000008 "), "MD9DEMXX260000008")
         self.assertEqual(hd.normalise_chassis("MD9 DEM-XX 2600"), "MD9DEMXX2600")
         self.assertEqual(hd.normalise_chassis(None), "")
+
+
+class TestReview3DecCleanups(unittest.TestCase):
+    """Old fields hidden, party dropdowns filtered by customer group (decided 9-Dec)."""
+
+    def field(self, name):
+        return next(f for f in hd.CUSTOM_FIELDS["HD Ticket"] if f["fieldname"] == name)
+
+    def test_old_vehicle_and_dealer_distributor_fields_are_hidden(self):
+        for name in hd.HIDDEN_OLD_FIELDS:
+            self.assertEqual(self.field(name).get("hidden"), 1, name)
+
+    def test_hidden_fields_leave_the_ticket_template(self):
+        rows = [{"fieldname": "fx_vehicle"}, {"fieldname": "fx_business_partner"}, {"fieldname": "site_field"}]
+        names = [r["fieldname"] for r in hd.ordered_template_rows(rows)]
+        self.assertNotIn("fx_vehicle", names)
+        self.assertNotIn("fx_business_partner", names)
+        self.assertIn("site_field", names)   # rows the site added are kept
+
+    def test_each_party_dropdown_lists_only_its_customer_group(self):
+        import json
+
+        for fieldname, group in hd.PARTY_GROUPS.items():
+            self.assertEqual(json.loads(self.field(fieldname)["link_filters"]),
+                             [["Customer", "customer_group", "=", group]])
+        self.assertEqual(set(hd.PARTY_GROUPS.values()), {"Distributor", "Dealer", "C&F"})
+
+
+
+class TestOneTicketScreen(unittest.TestCase):
+    """Helpdesk is the only ticket screen (9 Dec): what the Desk form offered moves into its panel."""
+
+    def test_vehicle_parts_not_yet_claimed_are_offered(self):
+        comps = [{"serial_no": "M1", "component_type": "Motor"}, {"serial_no": "B1", "component_type": "Battery"},
+                 {"serial_no": "", "component_type": "Charger"}]
+        self.assertEqual(hd.vehicle_parts_to_offer(comps, {"B1"}), [{"serial_no": "M1", "component_type": "Motor"}])
+
+    def test_offer_ignores_case_and_spaces_of_claimed_serials(self):
+        self.assertEqual(hd.vehicle_parts_to_offer([{"serial_no": "m1 ", "component_type": "Motor"}], {"M1"}), [])
+
+    def test_part_waits_for_inspection_until_one_is_made(self):
+        self.assertTrue(hd.needs_inspection("To Inspect", None))
+        self.assertFalse(hd.needs_inspection("To Inspect", "MI-0001"))
+        self.assertFalse(hd.needs_inspection("New", None))

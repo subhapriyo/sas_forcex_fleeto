@@ -10,6 +10,12 @@ Why generate instead of clicking in Desk?
 After the first migrate you MAY switch to editing in Desk (developer_mode=1)
 — Desk re-exports the JSON. If you do, stop running this generator, or it
 will overwrite your Desk edits. Pick one workflow per DocType and note it here.
+
+!! Maintained in their JSON files since Dec 2026 (do NOT regenerate these, it would drop
+   permissions and fields added since): FX Vehicle Registry, FX Vehicle Component,
+   FX Job Card, FX Technician Booking, FX Service Settings. New DocTypes since then
+   (FX Job Expense, FX Expense Row, FX Stage Log, FX Vehicle Model, FX Model BOM Item,
+   FX Vehicle Product) were never generated here.
 """
 
 from __future__ import annotations
@@ -229,7 +235,7 @@ SPECS["FX Technician Booking"] = dict(autoname="hash", fields=[
     f("to_time", "Time", reqd=1),
     f("status", "Select", options="Assigned\nIn Progress\nDone\nCancelled\nBlocked", default="Assigned", in_list_view=1),
     col(1),
-    f("zone", "Data"), f("skillset", "Data"), f("vehicle_tag", "Data", "Dispatch Vehicle Tag"),
+    f("vehicle_tag", "Data", "Dispatch Vehicle Tag"),
     f("notify", "Check", "Send WhatsApp/SMS to tech & dealer", default="1"),
 ], permissions=perms(write=["FX Technical Coordinator", "FX Coordinator", *HEADS], read=["FX CRM"]))
 

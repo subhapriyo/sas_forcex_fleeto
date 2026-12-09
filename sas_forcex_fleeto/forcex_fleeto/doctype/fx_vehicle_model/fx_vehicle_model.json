@@ -1,0 +1,100 @@
+{
+ "doctype": "DocType",
+ "name": "FX Vehicle Model",
+ "module": "ForceX FLEETO",
+ "custom": 0,
+ "engine": "InnoDB",
+ "modified": "2026-12-09 12:00:00.000000",
+ "owner": "Administrator",
+ "autoname": "field:model_name",
+ "allow_import": 1,
+ "allow_rename": 1,
+ "track_changes": 1,
+ "fields": [
+  {
+   "fieldname": "model_name",
+   "fieldtype": "Data",
+   "label": "Model",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "sec_bom",
+   "fieldtype": "Section Break",
+   "label": "Bill of Materials",
+   "description": "Every vehicle of this model gets these components; serial numbers are filled in per vehicle.",
+   "idx": 2
+  },
+  {
+   "fieldname": "bom",
+   "fieldtype": "Table",
+   "label": "Components",
+   "options": "FX Model BOM Item",
+   "idx": 3
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  },
+  {
+   "role": "FX Warranty Service Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  },
+  {
+   "role": "FX Operations Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  },
+  {
+   "role": "FX CRM",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Coordinator",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Technical Coordinator",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Business Partner",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Spare Store",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  }
+ ]
+}

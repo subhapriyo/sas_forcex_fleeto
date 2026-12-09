@@ -19,7 +19,8 @@ CUSTOM_FIELDS = {
         {"fieldname": "fx_konnect_party_code", "label": "Konnect Party Code", "fieldtype": "Data",
          "insert_after": "customer_name", "unique": 1, "search_index": 1},
         {"fieldname": "fx_distributor", "label": "Distributor", "fieldtype": "Link", "options": "Customer",
-         "insert_after": "fx_konnect_party_code"},
+         "insert_after": "fx_konnect_party_code",
+         "link_filters": '[["Customer", "customer_group", "=", "Distributor"]]'},
     ],
     "Sales Invoice": [
         {"fieldname": "fx_service_ticket", "label": "Service Ticket", "fieldtype": "Link",
@@ -30,6 +31,58 @@ CUSTOM_FIELDS = {
          "options": "HD Ticket", "insert_after": "customer", "read_only": 1},
     ],
 }
+
+
+# Customer groups for the ticket's Distributor / Dealer / C&F dropdowns (decided 9-Dec-2026).
+CUSTOMER_GROUPS = ("Distributor", "Dealer", "C&F")
+
+# Native settings, as (doctype, property, value, type).
+# Not Employee "show title in link": it hides the EMP ID on every link. Bookings, job cards and
+# expenses show the ID and a Technician Name field beside it instead (client note, 9 Dec).
+PROPERTY_SETTERS: list[tuple[str, str, str, str]] = []
+
+# Helpdesk status dropdown, in the client's order (9 Dec): (status, colour, SLA category).
+# Colours are Helpdesk's fixed palette, which has one green: Visited is Teal, Closed stays Gray.
+# The ticket's stage sets the status (services/ticket_flow.helpdesk_status).
+HELPDESK_STATUSES = [
+    ("Open", "Red", "Open"),
+    ("Replied", "Blue", "Paused"),                      # shipped by Helpdesk; customers see "Awaiting Response"
+    ("Assigned to Tech Coordinator", "Yellow", "Open"),
+    ("Visit Scheduled", "Amber", "Open"),               # Open: the SLA clock keeps running through the visit
+    ("Visited", "Teal", "Open"),
+    ("Resolved", "Green", "Resolved"),
+    ("Closed", "Gray", "Resolved"),
+]
+
+
+def ensure_helpdesk_statuses():
+    """Idempotent: adds the missing statuses; sets colour and order on all, leaves shipped categories alone."""
+    for order, (status, colour, category) in enumerate(HELPDESK_STATUSES, 1):
+        if frappe.db.exists("HD Ticket Status", status):
+            frappe.db.set_value("HD Ticket Status", status, {"color": colour, "order": order, "enabled": 1})
+        else:
+            frappe.get_doc({"doctype": "HD Ticket Status", "label_agent": status, "color": colour,
+                            "category": category, "order": order, "enabled": 1}).insert(ignore_permissions=True)
+
+
+def ensure_customer_groups():
+    """Idempotent: one leaf group per party type under the root customer group."""
+    root = frappe.db.get_value("Customer Group", {"is_group": 1, "parent_customer_group": ["in", ["", None]]}) \
+        or "All Customer Groups"
+    for group in CUSTOMER_GROUPS:
+        if not frappe.db.exists("Customer Group", group):
+            frappe.get_doc({"doctype": "Customer Group", "customer_group_name": group,
+                            "parent_customer_group": root, "is_group": 0}).insert(ignore_permissions=True)
+
+
+def ensure_property_setters():
+    from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+    for doctype, prop, value, prop_type in PROPERTY_SETTERS:
+        # A Property Setter overrides the DocType's own value when the meta loads; the DocType row is untouched.
+        if not frappe.db.exists("Property Setter", {"doc_type": doctype, "property": prop, "value": value}):
+            make_property_setter(doctype, None, prop, value, prop_type, for_doctype=True,
+                                 validate_fields_for_doctype=False)
 
 
 def ensure_roles():
@@ -68,7 +121,10 @@ def grant_bulk_import():
 
 def after_install():
     """Runs after install and after every migrate: custom fields, Helpdesk setup, import rights, settings defaults."""
+    ensure_customer_groups()  # before the custom fields whose dropdowns filter on them
     create_custom_fields(CUSTOM_FIELDS, update=True)
+    ensure_property_setters()
+    ensure_helpdesk_statuses()
     from .integrations import helpdesk
 
     helpdesk.setup()  # FLEETO tickets live in ForceX Helpdesk (HD Ticket)

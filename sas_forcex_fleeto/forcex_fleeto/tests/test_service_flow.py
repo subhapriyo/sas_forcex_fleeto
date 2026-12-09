@@ -155,3 +155,32 @@ class TestServiceFlow(IntegrationTestCase):
         self.assertTrue(steps[S.OPEN]["by"] and steps[S.OPEN]["at"])   # who and when, for the tooltip
         self.assertEqual(steps[S.CLOSED]["state"], "todo")
 
+    def test_credit_goes_to_the_dealer_typed_on_the_ticket(self):
+        # The hidden Dealer / Distributor field feeds credit notes; it follows the new party fields.
+        if not frappe.db.exists("Customer Group", "Dealer"):
+            self.skipTest("Party customer groups not set up (run migrate)")
+        dealer = frappe.db.get_value("Customer", {"customer_name": "FX Flow Dealer"}) or frappe.get_doc({
+            "doctype": "Customer", "customer_name": "FX Flow Dealer", "customer_group": "Dealer",
+            "territory": frappe.get_all("Territory", filters={"is_group": 0}, pluck="name", limit=1)[0]}).insert().name
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Credit party", "raised_by": "flow.test@example.com",
+                            "description": "test", "ticket_type": "Warranty", "fx_claim_for": "Customer Claim",
+                            "fx_dealer": dealer}).insert(ignore_permissions=True)
+        self.assertEqual(t.fx_business_partner, dealer)
+
+    def test_job_card_prints_like_annex_2(self):
+        t = self.to_tech_co_replied()
+        e = self.expense(self.visit(t, start="13:00:00", end="14:00:00"))
+        html = frappe.get_print("FX Job Expense", e.name, print_format="Service Job Card")
+        for text in ("Service Job Card", "Ticket No", t, "Service Person", "BP Name", "Model", "Item Changed",
+                     "Travel Exp", "Food &amp; Beverages", "Office", "Customer", "Service Person Signature"):
+            self.assertIn(text, html)
+
+    def test_helpdesk_status_moves_with_the_stage(self):
+        t = self.to_tech_co_replied()
+        # A service step of its own, but an Open category: the SLA clock keeps running.
+        self.assertEqual(frappe.db.get_value("HD Ticket", t, ["status", "status_category"]),
+                         ("Assigned to Tech Coordinator", "Open"))
+        helpdesk.set_stage(t, S.RESOLVED)
+        # The category moves with the status: Helpdesk's SLA and resolution date read the category.
+        self.assertEqual(frappe.db.get_value("HD Ticket", t, ["status", "status_category"]), ("Resolved", "Resolved"))
+

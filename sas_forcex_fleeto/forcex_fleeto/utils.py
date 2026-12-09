@@ -61,14 +61,18 @@ def warranty_policy(component_type: str, model: str | None = None):
 
 
 def as_time(value) -> dt.time | None:
-    """MariaDB returns TIME columns as timedelta; Desk sends 'HH:MM:SS'."""
+    """MariaDB returns TIME columns as timedelta; Desk sends 'HH:MM:SS', sometimes 'H:MM:SS'."""
     if value is None or value == "":
         return None
     if isinstance(value, dt.time):
         return value
     if isinstance(value, dt.timedelta):
         return (dt.datetime.min + value).time()
-    return dt.time.fromisoformat(str(value))
+    text = str(value).strip()
+    # fromisoformat needs a two-digit hour; str(timedelta) and some Desk paths give "9:00:00".
+    if text.find(":") == 1:
+        text = "0" + text
+    return dt.time.fromisoformat(text)
 
 
 def move_ticket(ticket: str, new_stage: str, **values) -> None:

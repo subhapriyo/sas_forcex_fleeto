@@ -179,3 +179,31 @@ class TestPartDrivenStages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHelpdeskStatusFollowsStage(unittest.TestCase):
+    """Helpdesk's status dropdown shows the service steps (client list, 9 Dec) and never disagrees with the stage."""
+
+    def test_each_service_step_has_its_own_status(self):
+        cases = {
+            S.DRAFT: "Open", S.OPEN: "Open",
+            S.REPLIED: "Replied",
+            S.ASSIGNED_TECH_CO: "Assigned to Tech Coordinator", S.TECH_CO_REPLIED: "Assigned to Tech Coordinator",
+            S.VISIT_SCHEDULED: "Visit Scheduled",
+            S.VISITED: "Visited", S.JOB_EXPENSE: "Visited",
+            S.RESOLVED: "Resolved", S.FEEDBACK_PENDING: "Resolved",
+            S.CLOSED: "Closed", S.REJECTED: "Closed",
+        }
+        for stage, status in cases.items():
+            self.assertEqual(tf.helpdesk_status(stage), status, stage)
+
+    def test_warranty_steps_in_progress_stay_open(self):
+        for stage in (S.MATERIAL_RECEIVED, S.UNDER_INSPECTION, S.AT_SUPPLIER, S.DISPATCHED, S.CREDIT_NOTE_PENDING):
+            self.assertEqual(tf.helpdesk_status(stage), "Open", stage)
+
+    def test_every_stage_maps_to_a_configured_status(self):
+        from sas_forcex_fleeto.forcex_fleeto import install
+
+        configured = {s[0] for s in install.HELPDESK_STATUSES}
+        for stage in S.values():
+            self.assertIn(tf.helpdesk_status(stage), configured, stage)
