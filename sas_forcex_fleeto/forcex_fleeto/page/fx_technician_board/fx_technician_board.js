@@ -4,6 +4,22 @@
 // Booking always goes through book_slot, so the server's time checks, overlap check and row lock decide.
 const FX_BOARD_API = "sas_forcex_fleeto.forcex_fleeto.api.technician_board";
 
+// Times and dates as people read them everywhere in FLEETO (client, 9 Dec; services/when.py):
+// "9:00 AM" and "Thu, Nov 5, 2026". Display only: positions and checks use the raw "HH:MM" values.
+const FX_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const FX_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fx_clock(hhmm) {
+	const [h, m] = String(hhmm || "").split(":").map(Number);
+	if (Number.isNaN(h) || Number.isNaN(m)) return hhmm || "";
+	return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+function fx_day(ymd) {
+	const [y, mo, d] = String(ymd || "").split("-").map(Number);
+	if (!y || !mo || !d) return ymd || "";
+	const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+	return `${FX_DAYS[wd]}, ${FX_MONTHS[mo - 1]} ${d}, ${y}`;
+}
+
 frappe.pages["fx-technician-board"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({
 		parent: wrapper,
@@ -134,14 +150,14 @@ class FXTechnicianBoard {
 		const title =
 			cal.view === "month"
 				? moment(cal.date).format("MMMM YYYY")
-				: `${frappe.datetime.str_to_user(cal.start)} – ${frappe.datetime.str_to_user(cal.end)}`;
+				: `${fx_day(cal.start)} – ${fx_day(cal.end)}`;
 
 		const cell = (d) => {
 			const chips = (by_date[d] || [])
 				.map(
 					(b) => `<a class="fxb-job fxc-chip is-${frappe.scrub(b.status)}" data-booking="${esc(b.name)}"
-						title="${esc([b.employee_name, b.subject, `${b.from_time}–${b.to_time}`, __(b.status)].filter(Boolean).join("\n"))}">
-						<strong>${esc(b.from_time)}</strong> ${b.ticket ? "#" + esc(b.ticket) : esc(__(b.status))}
+						title="${esc([b.employee_name, b.subject, `${fx_clock(b.from_time)} – ${fx_clock(b.to_time)}`, __(b.status)].filter(Boolean).join("\n"))}">
+						<strong>${esc(fx_clock(b.from_time))}</strong> ${b.ticket ? "#" + esc(b.ticket) : esc(__(b.status))}
 						<span class="fxc-who">${esc(b.employee_name)}</span></a>`
 				)
 				.join("");
@@ -198,7 +214,7 @@ class FXTechnicianBoard {
 
 		this.$body.html(`
 			${this.waiting_html(waiting)}
-			<section class="fxb-board" aria-label="${__("Technician timeline for {0}", [frappe.datetime.str_to_user(data.date)])}">
+			<section class="fxb-board" aria-label="${__("Technician timeline for {0}", [fx_day(data.date)])}">
 				<div class="fxb-row fxb-head">
 					<div class="fxb-tech">${is_past ? __("Past day · view only") : __("Technician")}</div>
 					<div class="fxb-track">${scale.ticks.map((t) => `<span class="fxb-tick ${t.edge}" style="left:${t.left}">${t.label}</span>`).join("")}</div>
@@ -264,9 +280,9 @@ class FXTechnicianBoard {
 			.map(
 				(b) => `<a class="fxb-job is-${frappe.scrub(b.status)}" data-booking="${esc(b.name)}"
 					style="${scale.span(b.from_time, b.to_time)};top:${8 + lanes.of[b.name] * 40}px"
-					title="${esc([b.subject, `${b.from_time}–${b.to_time}`, __(b.status)].filter(Boolean).join("\n"))}">
+					title="${esc([b.subject, `${fx_clock(b.from_time)} – ${fx_clock(b.to_time)}`, __(b.status)].filter(Boolean).join("\n"))}">
 					<strong>${b.ticket ? "#" + esc(b.ticket) : esc(__(b.status))}</strong>
-					<span>${esc(b.from_time)}–${esc(b.to_time)}</span>
+					<span>${esc(fx_clock(b.from_time))} – ${esc(fx_clock(b.to_time))}</span>
 				</a>`
 			)
 			.join("");

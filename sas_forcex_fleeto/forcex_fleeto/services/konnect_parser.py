@@ -24,6 +24,7 @@ import datetime as dt
 import re
 from dataclasses import dataclass, field
 
+from . import when
 from .constants import ComponentType
 
 # --------------------------------------------------------------------------
@@ -307,8 +308,8 @@ def _parse_one(row_no: int, values: list, col: dict[str, int], btmap: dict, stri
     if row.invoice_date and row.konnect_invoice_date and row.invoice_date < row.konnect_invoice_date:
         # Retail invoice earlier than the dealer's purchase invoice: legal but suspicious.
         row.warnings.append(
-            f"Invoice Date {row.invoice_date:%d-%m-%Y} is earlier than Konnect date "
-            f"{row.konnect_invoice_date:%d-%m-%Y}"
+            f"Invoice Date {when.day(row.invoice_date)} is earlier than Konnect date "
+            f"{when.day(row.konnect_invoice_date)}"
         )
 
     # --- chassis sanity --------------------------------------------------

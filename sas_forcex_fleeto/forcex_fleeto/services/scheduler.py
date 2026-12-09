@@ -12,6 +12,8 @@ import calendar
 import datetime as dt
 from dataclasses import dataclass
 
+from . import when
+
 # Statuses that occupy the technician. "Blocked" = transit / leave / training.
 BUSY_STATUSES = {"Assigned", "In Progress", "Blocked"}
 
@@ -36,7 +38,7 @@ class Slot:
 
     @property
     def label(self) -> str:
-        return f"{self.start:%I:%M %p} - {self.end:%I:%M %p}"
+        return f"{when.clock(self.start)} - {when.clock(self.end)}"
 
 
 # Standard roster columns from the SOW prototype. Override in FX Service Settings.
@@ -59,7 +61,7 @@ def check_not_in_past(b: Booking, now: dt.datetime) -> None:
     Seconds are dropped so the minute the coordinator is in still counts as "now".
     """
     if dt.datetime.combine(b.day, b.start) < now.replace(second=0, microsecond=0):
-        raise ValueError(f"{b.day:%d-%m-%Y} {b.start:%I:%M %p} has already passed. "
+        raise ValueError(f"{when.day(b.day)} {when.clock(b.start)} has already passed. "
                          "Pick a later time or another day.")
 
 

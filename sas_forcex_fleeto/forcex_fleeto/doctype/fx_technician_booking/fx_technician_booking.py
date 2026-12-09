@@ -15,7 +15,7 @@ from frappe.model.document import Document
 from frappe.model.naming import getseries
 from frappe.utils import getdate, now_datetime
 
-from sas_forcex_fleeto.forcex_fleeto.services import scheduler
+from sas_forcex_fleeto.forcex_fleeto.services import scheduler, when
 from sas_forcex_fleeto.forcex_fleeto.services.constants import Status
 from sas_forcex_fleeto.forcex_fleeto.services.ticket_flow import BOOKABLE_STAGES
 from sas_forcex_fleeto.forcex_fleeto.utils import as_time, business_rules, move_ticket
@@ -92,6 +92,6 @@ class FXTechnicianBooking(Document):
             who = frappe.db.get_value("Employee", self.technician, "employee_name") or self.technician
             frappe.throw(
                 _("{0} is already booked {1}–{2} ({3}).").format(  # noqa: RUF001 - en dash: a time range, shown to users
-                    who, c.start.strftime("%I:%M %p"), c.end.strftime("%I:%M %p"), c.ticket or c.status),
+                    who, when.clock(c.start), when.clock(c.end), c.ticket or c.status),
                 title=_("Calendar conflict"),
             )

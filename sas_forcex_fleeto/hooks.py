@@ -100,10 +100,13 @@ add_to_apps_screen = [
 # ----------
 
 # add methods and filters to jinja environment
-# jinja = {
-# 	"methods": "sas_forcex_fleeto.utils.jinja_methods",
-# 	"filters": "sas_forcex_fleeto.utils.jinja_filters"
-# }
+# Print formats write dates like the screens: fx_day / fx_stamp (forcex_fleeto/jinja.py)
+jinja = {
+	"methods": [
+		"sas_forcex_fleeto.forcex_fleeto.jinja.fx_day",
+		"sas_forcex_fleeto.forcex_fleeto.jinja.fx_stamp",
+	],
+}
 
 # Installation
 # ------------

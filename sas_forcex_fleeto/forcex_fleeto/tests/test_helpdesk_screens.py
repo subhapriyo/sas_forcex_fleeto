@@ -267,12 +267,13 @@ class TestOneTicketScreen(unittest.TestCase):
 class TestActivityTimes(unittest.TestCase):
     """Ticket activity: the full date and time beside Helpdesk's "x hours ago" (client, 9 Dec)."""
 
-    def test_keys_match_the_activity_item_ids_and_use_the_12_hour_clock(self):
+    def test_keys_match_the_activity_item_ids_and_read_like_helpdesk(self):
         import datetime as dt
 
         got = hd.activity_times([("kvufre5ana", dt.datetime(2026, 12, 8, 20, 3))],
                                 [("l0dhm4ce7h", dt.datetime(2026, 12, 8, 9, 5))])
-        self.assertEqual(got, {"email:kvufre5ana": "08-12-2026 08:03 PM", "comment:l0dhm4ce7h": "08-12-2026 09:05 AM"})
+        self.assertEqual(got, {"email:kvufre5ana": "Tue, Dec 8, 2026 8:03 PM",
+                               "comment:l0dhm4ce7h": "Tue, Dec 8, 2026 9:05 AM"})
 
     def test_rows_without_a_time_are_left_out(self):
         self.assertEqual(hd.activity_times([("x", None)], []), {})

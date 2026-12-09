@@ -174,6 +174,11 @@ class TestServiceFlow(IntegrationTestCase):
         for text in ("Service Job Card", "Ticket No", t, "Service Person", "BP Name", "Model", "Item Changed",
                      "Travel Exp", "Food &amp; Beverages", "Office", "Customer", "Service Person Signature"):
             self.assertIn(text, html)
+        # Dates read like the screens (client, 9 Dec): "Thu, Nov 5, 2026"
+        from frappe.utils import getdate
+
+        from sas_forcex_fleeto.forcex_fleeto.services import when
+        self.assertIn(when.day(getdate(e.expense_date)), html)
 
     def test_helpdesk_status_moves_with_the_stage(self):
         t = self.to_tech_co_replied()

@@ -1,4 +1,12 @@
 // Feedback Desk (SOW screens 7-8).
+// "Thu, Nov 5, 2026", as dates read everywhere in FLEETO (client, 9 Dec; services/when.py)
+function fx_day(ymd) {
+	const [y, mo, d] = String(ymd || "").split("-").map(Number);
+	if (!y || !mo || !d) return ymd || "";
+	const wd = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+	return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][wd]}, ${
+		["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][mo - 1]} ${d}, ${y}`;
+}
 // "Next call" hands the executive the oldest customer in the queue. The server locks the row,
 // so two executives never get the same person. The executive asks the questions and records
 // ONE outcome; every rule (required answers, retry limit, detractor alert, WhatsApp thank-you)
@@ -90,7 +98,7 @@ class FXFeedbackDesk {
 					${c.whatsapp && c.whatsapp !== c.mobile ? `<div class="fxd-alt">${__("WhatsApp")} ${esc(c.whatsapp)}</div>` : ""}
 					<dl>
 						${fact(__("Invoice"), c.invoice_no)}
-						${fact(__("Invoice date"), frappe.datetime.str_to_user(c.invoice_date))}
+						${fact(__("Invoice date"), fx_day(c.invoice_date))}
 						${fact(__("Model"), v.model || v.product_name)}
 						${fact(__("Chassis"), v.chassis_no)}
 						${fact(__("Questionnaire"), c.questionnaire_name || c.questionnaire)}

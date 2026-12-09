@@ -53,21 +53,24 @@ class TestStageLog(unittest.TestCase):
         row = ex.stage_log_entry(S.OPEN, S.REPLIED, "Priya Das", at)
         self.assertEqual(row["from_stage"], S.OPEN)
         self.assertEqual(row["to_stage"], S.REPLIED)
-        self.assertEqual(row["note"], "Stage: Open → Replied, by Priya Das at 08-12-2026 10:42 AM")
+        self.assertEqual(row["note"], "Stage: Open → Replied, by Priya Das at Tue, Dec 8, 2026 10:42 AM")
 
     def test_new_ticket_has_no_from(self):
         row = ex.stage_log_entry(None, S.DRAFT, "Care Desk", datetime(2026, 12, 8, 9, 0))
-        self.assertEqual(row["note"], "Stage: Draft, by Care Desk at 08-12-2026 09:00 AM")
+        self.assertEqual(row["note"], "Stage: Draft, by Care Desk at Tue, Dec 8, 2026 9:00 AM")
 
-    def test_old_24_hour_notes_are_rewritten_to_12_hour(self):
-        self.assertEqual(ex.note_to_12_hour("<p>Stage: Draft → Open, by Care Desk at 08-12-2026 20:03</p>"),
-                         "<p>Stage: Draft → Open, by Care Desk at 08-12-2026 08:03 PM</p>")
-        self.assertEqual(ex.note_to_12_hour("Stage: Draft, by A at 08-12-2026 00:15"),
-                         "Stage: Draft, by A at 08-12-2026 12:15 AM")
+    def test_old_notes_are_rewritten_in_the_new_style(self):
+        # Both earlier styles: 24-hour (before 9 Dec) and dd-mm-yyyy 12-hour (9 Dec afternoon).
+        self.assertEqual(ex.restamp_note("<p>Stage: Draft → Open, by Care Desk at 08-12-2026 20:03</p>"),
+                         "<p>Stage: Draft → Open, by Care Desk at Tue, Dec 8, 2026 8:03 PM</p>")
+        self.assertEqual(ex.restamp_note("Stage: Draft, by A at 08-12-2026 09:00 AM"),
+                         "Stage: Draft, by A at Tue, Dec 8, 2026 9:00 AM")
+        self.assertEqual(ex.restamp_note("Stage: Draft, by A at 08-12-2026 00:15"),
+                         "Stage: Draft, by A at Tue, Dec 8, 2026 12:15 AM")
 
-    def test_12_hour_notes_and_other_text_are_left_alone(self):
-        for text in ("Stage: Draft, by A at 08-12-2026 09:00 AM", "Meeting at 20:03", ""):
-            self.assertEqual(ex.note_to_12_hour(text), text)
+    def test_new_style_notes_and_other_text_are_left_alone(self):
+        for text in ("Stage: Draft, by A at Tue, Dec 8, 2026 9:00 AM", "Meeting at 20:03", ""):
+            self.assertEqual(ex.restamp_note(text), text)
 
 
 class TestDemoLoginCanRunTheWholeFlow(unittest.TestCase):

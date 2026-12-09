@@ -285,11 +285,14 @@
         // Who and when under each step (review sheet F: User / Date / Time); the tooltip keeps the full text.
         var parts = [el("span", { "class": "fx-dot", text: stepDot(st, i) }), el("b", { text: st.label })];
         if (st.by) parts.push(el("small", { text: st.by }));
-        // "dd-mm-yyyy hh:mm AM" -> "dd-mm-yy" and "hh:mm AM" on their own lines, to fit a narrow step
-        if (st.at) {
-          var cut = st.at.indexOf(" ");
-          parts.push(el("small", { text: st.at.slice(0, cut).replace(/-(\d\d)(\d\d)$/, "-$2") }));
-          parts.push(el("small", { text: st.at.slice(cut + 1) }));
+        // "Thu, Nov 5, 2026 4:32 PM" -> "Nov 5, 2026" and "4:32 PM" on their own lines, to fit a
+        // narrow step (the tooltip keeps the weekday)
+        var at = /^(?:\w{3}, )?(.*\d{4}) (.+)$/.exec(st.at || "");
+        if (at) {
+          parts.push(el("small", { text: at[1] }));
+          parts.push(el("small", { text: at[2] }));
+        } else if (st.at) {
+          parts.push(el("small", { text: st.at }));
         }
         strip.appendChild(el("div", attrs, parts));
       });

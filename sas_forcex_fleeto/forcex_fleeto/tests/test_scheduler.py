@@ -64,7 +64,7 @@ class TestRoster(unittest.TestCase):
     def test_free_slots_for_roster_grid(self):
         existing = [booking("AMIT", (9, 0), (11, 0)), booking("AMIT", (11, 30), (13, 30))]
         free = sch.free_slots("AMIT", D, existing)
-        self.assertEqual([s.label for s in free], ["02:30 PM - 04:30 PM", "05:00 PM - 07:00 PM"])
+        self.assertEqual([s.label for s in free], ["2:30 PM - 4:30 PM", "5:00 PM - 7:00 PM"])
 
 
 if __name__ == "__main__":
@@ -128,7 +128,7 @@ class TestNotInPast(unittest.TestCase):
     NOW = dt.datetime(2026, 10, 3, 10, 15, 40)   # 10:15 on day D
 
     def test_earlier_today_is_refused(self):
-        with self.assertRaisesRegex(ValueError, "already passed"):
+        with self.assertRaisesRegex(ValueError, r"Sat, Oct 3, 2026 9:00 AM has already passed"):
             sch.check_not_in_past(booking("AMIT", (9, 0), (11, 0)), self.NOW)
 
     def test_yesterday_is_refused(self):

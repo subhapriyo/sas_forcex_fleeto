@@ -1,12 +1,13 @@
-"""Old stage notes in the ticket activity show "at 08-12-2026 20:03"; rewrite them as "08:03 PM" (9 Dec).
+"""Old stage notes in the ticket activity show "at 08-12-2026 20:03" (or "08:03 PM"); rewrite them in
+the current style, "Tue, Dec 8, 2026 8:03 PM" (client, 9 Dec), matching new notes and the stepper.
 
-New notes are written with the 12-hour clock already (services/expenses.stage_log_entry).
-Only the note text changes; plain set_value, no other rules run. Safe to run again.
+Only the note text changes; plain set_value, no other rules run. Safe to run again: patches.txt
+lists it twice (12-hour on 9 Dec afternoon, then the Helpdesk-like style that evening).
 """
 
 import frappe
 
-from sas_forcex_fleeto.forcex_fleeto.services.expenses import note_to_12_hour
+from sas_forcex_fleeto.forcex_fleeto.services.expenses import restamp_note
 
 
 def execute():
@@ -15,6 +16,6 @@ def execute():
             continue
         rows = frappe.get_all(dt, filters={"content": ["like", "%Stage: % at %"]}, fields=["name", "content"])
         for r in rows:
-            new = note_to_12_hour(r.content)
+            new = restamp_note(r.content)
             if new != r.content:
                 frappe.db.set_value(dt, r.name, "content", new, update_modified=False)

@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
+from . import when
+
 # ---------------------------------------------------------------- workflow, as data
 WORKFLOW_NAME = "FX Job Expense Approval"
 DRAFT = "Draft"
@@ -64,16 +66,19 @@ def stage_log_entry(old: str | None, new: str, who: str, at: datetime) -> dict:
     """One row of the ticket's stage log, and the sentence shown in Helpdesk's activity feed."""
     move = f"{old} → {new}" if old else new
     return {"from_stage": old, "to_stage": new, "changed_on": at,
-            "note": f"Stage: {move}, by {who} at {at:%d-%m-%Y %I:%M %p}"}
+            "note": f"Stage: {move}, by {who} at {when.stamp(at)}"}
 
 
-# A stage note written before 9-Dec-2026, with a 24-hour time and no AM/PM.
-_OLD_NOTE_TIME = re.compile(r"(Stage: [^<]*? at \d{2}-\d{2}-\d{4} )(\d{2}):(\d{2})(?! ?[AP]M)")
+# A stage note in an earlier style: "at 08-12-2026 20:03" (before 9 Dec) or "at 08-12-2026 08:03 PM".
+_OLD_NOTE_TIME = re.compile(r"(Stage: [^<]*? at )(\d{2})-(\d{2})-(\d{4}) (\d{1,2}):(\d{2})(?: ?([AP]M))?")
 
 
-def note_to_12_hour(text: str) -> str:
-    """Rewrite an old stage note's time to the 12-hour clock: "20:03" -> "08:03 PM"."""
-    def twelve(m):
-        hour = int(m.group(2))
-        return f"{m.group(1)}{(hour % 12) or 12:02d}:{m.group(3)} {'PM' if hour >= 12 else 'AM'}"
-    return _OLD_NOTE_TIME.sub(twelve, text or "")
+def restamp_note(text: str) -> str:
+    """Rewrite an old stage note's date and time in the current style: "Tue, Dec 8, 2026 8:03 PM"."""
+    def new_style(m):
+        hour = int(m.group(5))
+        if m.group(7):   # already 12-hour: back to 24-hour first
+            hour = hour % 12 + (12 if m.group(7) == "PM" else 0)
+        at = datetime(int(m.group(4)), int(m.group(3)), int(m.group(2)), hour, int(m.group(6)))
+        return m.group(1) + when.stamp(at)
+    return _OLD_NOTE_TIME.sub(new_style, text or "")

@@ -39,6 +39,7 @@ from sas_forcex_fleeto.forcex_fleeto.services import (
     stepper,
     ticket_flow,
     warranty_rules,
+    when,
 )
 from sas_forcex_fleeto.forcex_fleeto.services.constants import (
     ClaimFor,
@@ -591,21 +592,18 @@ def get_steps(ticket: str) -> list[dict]:
     visits = stepper.visits_from_bookings(
         frappe.get_all("FX Technician Booking", filters={"ticket": ticket}, pluck="status"))
     return [{"stage": st.stage, "label": st.label, "state": st.state, "by": st.by,
-             "at": st.at.strftime(STAMP) if st.at else ""}
+             "at": when.stamp(st.at)}
             for st in stepper.steps(doc.ticket_type, doc.fx_stage, moves, created=created, visits_on_record=visits)]
 
 
-STAMP = "%d-%m-%Y %I:%M %p"   # 12-hour clock, as in the stepper and stage notes (client, 9 Dec)
-
-
 def activity_times(emails: list[tuple], comments: list[tuple]) -> dict[str, str]:
-    """{activity item id: "dd-mm-yyyy hh:mm AM"}. Helpdesk gives each activity item the id
+    """{activity item id: "Thu, Nov 5, 2026 4:32 PM"}. Helpdesk gives each activity item the id
     "email:<Communication>" or "comment:<Comment>"; the page script matches on those."""
     out = {}
     for prefix, rows in (("email", emails), ("comment", comments)):
         for name, at in rows:
             if at:
-                out[f"{prefix}:{name}"] = at.strftime(STAMP)
+                out[f"{prefix}:{name}"] = when.stamp(at)
     return out
 
 
