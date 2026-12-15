@@ -187,11 +187,150 @@ STAGE_ACTION_LABELS = {
 }
 STAGE_ACTION_LABELS = {str(k): v for k, v in STAGE_ACTION_LABELS.items()}
 
+# Minimal, responsive "create one record and get back to the ticket" popup (client ask,
+# 15-Dec-2026: no trip to another page, just enough fields to create the record, the rest
+# editable later from the full form). Vanilla DOM - the Helpdesk portal is a standalone Vue
+# app with no frappe.ui.Dialog or similar available to a form script (checked in the browser:
+# window.frappe here only carries PulseClient).
+QUICK_CREATE_POPUP = """
+function fxFindFormField(fieldLabel) {
+  // The ticket form (New Ticket and the existing-ticket details panel alike) renders every
+  // field from a shared, metadata-driven template, so a field is only findable by its
+  // visible label text - there is no stable id or name attribute to hook onto.
+  const leaf = Array.from(document.querySelectorAll("body *"))
+    .find((el) => el.children.length === 0 && el.textContent.trim() === fieldLabel);
+  if (!leaf) return null;
+  let node = leaf;
+  for (let i = 0; i < 6 && node; i++) {
+    const field = node.parentElement && node.parentElement.querySelector("input, textarea");
+    if (field) return field;
+    node = node.parentElement;
+  }
+  return null;
+}
+function fxSetNativeValue(el, value) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+  setter.call(el, value);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function fillInForm(fieldLabel, value) {
+  // Client ask, 15-Dec-2026: after "+ New vehicle" saves, put the chassis straight into the
+  // Chassis No field - a plain textbox - instead of leaving the user to type it again.
+  const field = fxFindFormField(fieldLabel);
+  if (field) fxSetNativeValue(field, value);
+}
+function selectInForm(fieldLabel, value) {
+  // Client ask, 15-Dec-2026: after "+ Add Customer" saves, fetch the latest list and select
+  // the one just created in the Customer field, instead of leaving the user to find and pick
+  // it by hand. The field is a live-search combobox (fresh query on every keystroke), so
+  // typing the name both re-fetches the list and surfaces the new record in it.
+  const field = fxFindFormField(fieldLabel);
+  if (!field) return;
+  field.focus();
+  fxSetNativeValue(field, value);
+  const tryClick = (attemptsLeft) => {
+    const option = Array.from(document.querySelectorAll('[role="option"]'))
+      .find((o) => o.textContent.trim() === value);
+    if (option) { option.click(); return; }
+    if (attemptsLeft > 0) setTimeout(() => tryClick(attemptsLeft - 1), 150);
+  };
+  tryClick(10);
+}
+function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selectInFormField, fillInFormField, call, toast }) {
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;"
+    + "justify-content:center;padding:16px;background:rgba(15,23,42,.45);"
+    + "font-family:inherit;animation:fxFadeIn .12s ease-out;";
+  overlay.innerHTML = `
+    <style>
+      @keyframes fxFadeIn { from { opacity: 0 } to { opacity: 1 } }
+      @keyframes fxPopIn { from { opacity: 0; transform: translateY(6px) scale(.98) } to { opacity: 1; transform: none } }
+      .fx-qc-card { width: 100%; max-width: 360px; background: #fff; border-radius: 14px;
+        padding: 24px; box-shadow: 0 20px 48px rgba(15,23,42,.22); animation: fxPopIn .15s ease-out; }
+      .fx-qc-title { font-size: 15px; font-weight: 600; color: #0f172a; margin: 0 0 18px; }
+      .fx-qc-label { display: block; font-size: 12px; font-weight: 500; color: #64748b;
+        margin-bottom: 6px; }
+      .fx-qc-input { display: block; width: 100%; box-sizing: border-box; padding: 9px 12px;
+        font-size: 14px; border: 1px solid #d8dee8; border-radius: 8px; outline: none;
+        transition: border-color .12s, box-shadow .12s; }
+      .fx-qc-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+      .fx-qc-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+      .fx-qc-btn { padding: 8px 16px; font-size: 13px; font-weight: 500; border-radius: 8px;
+        border: 1px solid transparent; cursor: pointer; }
+      .fx-qc-btn-cancel { background: #fff; border-color: #d8dee8; color: #334155; }
+      .fx-qc-btn-cancel:hover { background: #f8fafc; }
+      .fx-qc-btn-save { background: #2563eb; color: #fff; }
+      .fx-qc-btn-save:hover { background: #1d4ed8; }
+      @media (max-width: 420px) { .fx-qc-card { max-width: 100%; padding: 20px; } }
+    </style>
+    <div class="fx-qc-card" role="dialog" aria-modal="true">
+      <p class="fx-qc-title">${title}</p>
+      <label class="fx-qc-label">${label}</label>
+      <input class="fx-qc-input" type="text" placeholder="${placeholder || ""}" />
+      <div class="fx-qc-row">
+        <button type="button" class="fx-qc-btn fx-qc-btn-cancel">Cancel</button>
+        <button type="button" class="fx-qc-btn fx-qc-btn-save">Save</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  const input = overlay.querySelector(".fx-qc-input");
+  const saveBtn = overlay.querySelector(".fx-qc-btn-save");
+  const close = () => overlay.remove();
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+  document.addEventListener("keydown", function onKey(e) {
+    if (e.key === "Escape") { close(); document.removeEventListener("keydown", onKey); }
+  });
+  const noun = title.replace(/^New |^Add /, "");
+  const already = (value) => noun + ' "' + value + '" already exists - pick it from the list above instead.';
+  const resetButton = () => { saveBtn.disabled = false; saveBtn.textContent = "Save"; };
+  const doInsert = (value) =>
+    call("frappe.client.insert", { doc: { doctype, [fieldname]: value } })
+      .then(() => {
+        toast.success(noun + " created");
+        close();
+        if (selectInFormField) selectInForm(selectInFormField, value);
+        if (fillInFormField) fillInForm(fillInFormField, value);
+      })
+      .catch((e) => {
+        const msg = (e && (e.messages && e.messages[0])) || (e && e.message) || "";
+        toast.error(/already exists/i.test(msg) ? already(value) : (msg || "Could not save"));
+        resetButton();
+      });
+  const save = () => {
+    const value = input.value.trim();
+    if (!value) { input.focus(); return; }
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Checking...";
+    // Client ask: check for a duplicate before saving, instead of a raw error if one exists.
+    call("frappe.client.get_list", { doctype, filters: { [fieldname]: value }, fields: ["name"], limit_page_length: 1 })
+      .then((existing) => {
+        if (existing && existing.length) { toast.error(already(value)); resetButton(); return; }
+        saveBtn.textContent = "Saving...";
+        return doInsert(value);
+      })
+      .catch(() => { saveBtn.textContent = "Saving..."; return doInsert(value); });
+  };
+  saveBtn.onclick = save;
+  overlay.querySelector(".fx-qc-btn-cancel").onclick = close;
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+  input.focus();
+}
+"""
+
 FORM_SCRIPT = """
+__QUICK_CREATE_POPUP__
 async function setupForm({ doc, call, toast }) {
-  // New Ticket page (no name yet): a way to register a vehicle that is not in the list.
-  const newVehicle = { label: "+ New vehicle", onClick: () => window.open("/desk/fx-vehicle-registry/new", "_blank") };
-  if (doc && !doc.name) return { actions: [newVehicle] };
+  // A way to register a vehicle or customer that is not in the list yet, without leaving
+  // the ticket screen - available on the New Ticket page and on an existing ticket alike.
+  const newVehicle = { label: "+ New vehicle", onClick: () => quickCreatePopup({
+    title: "New Vehicle", label: "Chassis No", placeholder: "e.g. MD9DEMXX260000001",
+    doctype: "FX Vehicle Registry", fieldname: "chassis_no", fillInFormField: "Chassis No",
+    call, toast }) };
+  const newCustomer = { label: "+ Add Customer", onClick: () => quickCreatePopup({
+    title: "Add Customer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
+    doctype: "Customer", fieldname: "customer_name", selectInFormField: "Customer",
+    call, toast }) };
+  if (doc && !doc.name) return { actions: [newVehicle, newCustomer] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
   const LABELS = __LABELS__;
   const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
@@ -206,12 +345,13 @@ async function setupForm({ doc, call, toast }) {
       ? run("receive_material", { ticket: doc.name }, "Material received")
       : run("set_stage", { ticket: doc.name, stage }, "Moved to " + stage),
   }));
+  actions.push(newVehicle, newCustomer);
   // Parts, evidence and linked documents open in a panel on this page (public/js/fleeto_helpdesk.js).
   actions.push({ label: "Parts & evidence", onClick: () => window.fxClaimPanel
     ? window.fxClaimPanel(doc.name) : toast.error("Reload the page to open Parts & evidence") });
   return { actions };
 }
-""".replace("__LABELS__", json.dumps(STAGE_ACTION_LABELS))
+""".replace("__LABELS__", json.dumps(STAGE_ACTION_LABELS)).replace("__QUICK_CREATE_POPUP__", QUICK_CREATE_POPUP.strip())
 
 
 

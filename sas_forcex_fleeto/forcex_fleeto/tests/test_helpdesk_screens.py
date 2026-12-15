@@ -65,19 +65,63 @@ class TestNewTicketTemplate(unittest.TestCase):
 
 
 class TestTicketButtons(unittest.TestCase):
-    """The Helpdesk form script: stage buttons, Edit parts & evidence, + New vehicle."""
+    """The Helpdesk form script: stage buttons, Edit parts & evidence, + New vehicle, + Add Customer."""
 
     def test_buttons_present(self):
         s = hd.FORM_SCRIPT
         self.assertIn('"Parts & evidence"', s)
         self.assertIn("fxClaimPanel", s)  # opens the panel inside Helpdesk
         self.assertIn('"+ New vehicle"', s)
-        self.assertIn("/desk/fx-vehicle-registry/new", s)
+        self.assertIn('"+ Add Customer"', s)
 
     def test_one_screen_no_trip_to_the_desk_ticket(self):
-        # review 3-Dec: agents work tickets only in Helpdesk
+        # client ask, 15-Dec-2026: creating a vehicle/customer must not leave the ticket screen -
+        # no more /desk/fx-vehicle-registry/new in a new tab, a popup creates it in place.
         self.assertNotIn("/desk/hd-ticket", hd.FORM_SCRIPT)
         self.assertNotIn("#fx_tab", hd.FORM_SCRIPT)
+        self.assertNotIn("/desk/fx-vehicle-registry/new", hd.FORM_SCRIPT)
+        self.assertNotIn("window.open", hd.FORM_SCRIPT)
+
+    def test_quick_create_popups_ask_for_one_field_only(self):
+        # client ask, 15-Dec-2026: "just enough to create the record, rest editable later" -
+        # FX Vehicle Registry's only required field is chassis_no, Customer's is customer_name
+        # (customer_type/gst_category already default server-side).
+        s = hd.FORM_SCRIPT
+        self.assertIn('doctype: "FX Vehicle Registry"', s)
+        self.assertIn('fieldname: "chassis_no"', s)
+        self.assertIn('doctype: "Customer"', s)
+        self.assertIn('fieldname: "customer_name"', s)
+        self.assertIn("frappe.client.insert", s)
+
+    def test_new_vehicle_and_add_customer_offered_on_new_and_existing_tickets(self):
+        # client ask, 15-Dec-2026: "+ New vehicle" also on the ticket detail page, not only New Ticket.
+        s = hd.FORM_SCRIPT
+        self.assertIn("if (doc && !doc.name) return { actions: [newVehicle, newCustomer] };", s)
+        self.assertIn("actions.push(newVehicle, newCustomer);", s)
+
+    def test_quick_create_checks_for_a_duplicate_before_saving(self):
+        # client ask, 15-Dec-2026: "also check duplicate entry" - look the value up first and
+        # say so plainly, rather than letting a raw DuplicateEntryError reach the toast.
+        s = hd.FORM_SCRIPT
+        self.assertIn("frappe.client.get_list", s)
+        self.assertIn("already exists", s)
+        self.assertIn("pick it from the list above instead", s)
+
+    def test_new_customer_is_picked_in_the_customer_field_after_saving(self):
+        # client ask, 15-Dec-2026: after "+ Add Customer" saves, the Customer field should be
+        # auto-fetched with the latest list and auto-selected to the one just created, on both
+        # New Ticket and an existing ticket - not left for the user to find and pick by hand.
+        s = hd.FORM_SCRIPT
+        self.assertIn('selectInFormField: "Customer"', s)
+        self.assertIn("selectInForm", s)
+
+    def test_new_vehicle_chassis_is_filled_into_the_chassis_field_after_saving(self):
+        # client ask, 15-Dec-2026: same for "+ New vehicle" - the Chassis No field (a plain
+        # textbox, not a dropdown) should be auto-filled with the chassis just registered, on
+        # both New Ticket and an existing ticket.
+        s = hd.FORM_SCRIPT
+        self.assertIn('fillInFormField: "Chassis No"', s)
+        self.assertIn("fillInForm", s)
 
     def test_every_manual_stage_has_a_plain_button_label(self):
         from sas_forcex_fleeto.forcex_fleeto.services import ticket_flow as tf
