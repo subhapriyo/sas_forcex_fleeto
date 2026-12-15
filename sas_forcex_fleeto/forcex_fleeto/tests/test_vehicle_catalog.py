@@ -60,6 +60,33 @@ class TestMergeBom(unittest.TestCase):
         out = vc.merge_bom(have, list(BOM))
         self.assertEqual(next(r for r in out if r["description"] == "Front Visor")["make"], "XYZ")
 
+    # ---- F1 (audit, 15-Dec-2026): a model change must not leave the old model's parts behind. ----
+
+    LITHIUM_BOM = (row(C.CHASSIS, "Chassis", warranty_months=36), row(C.LITHIUM_BATTERY, "Pack"),
+                  row(C.LITHIUM_CHARGER, "Charger"))  # no lead-acid line at all: a different chemistry's model
+
+    def test_model_change_drops_an_unserialised_part_the_new_bom_no_longer_has(self):
+        """Demo vehicle 8 switched lead-acid -> lithium kept the old battery unserialised; it
+        should quietly drop out now, since nobody can lose a part that was never on the vehicle."""
+        have = [row(C.LEAD_ACID_BATTERY, "Old pack"), row(C.LEAD_CHARGER, "Old charger")]  # no serial_no
+        out = vc.merge_bom(have, list(self.LITHIUM_BOM))
+        self.assertEqual({r["component_type"] for r in out}, {C.CHASSIS, C.LITHIUM_BATTERY, C.LITHIUM_CHARGER})
+
+    def test_model_change_refuses_to_silently_drop_a_fitted_part(self):
+        """A serialised row is a part Konnect actually fitted; dropping it silently could lose
+        warranty history, so the save is refused and a person has to decide instead."""
+        have = [row(C.LEAD_ACID_BATTERY, "Old pack", serial="BATT-0042")]
+        with self.assertRaises(ValueError):
+            vc.merge_bom(have, list(self.LITHIUM_BOM))
+
+    def test_a_part_type_still_in_the_bom_is_left_alone_even_if_unmatched(self):
+        """Only a type that has left the BOM entirely is stale; an extra row of a type the BOM
+        still lists (e.g. a second battery) is a vehicle-specific detail, not a leftover."""
+        have = [row(C.LEAD_ACID_BATTERY, "Battery1"), row(C.LEAD_ACID_BATTERY, "Battery2"),
+                row(C.LEAD_ACID_BATTERY, "Spare pack")]  # BOM only lists Battery1 and Battery2
+        out = vc.merge_bom(have, list(BOM))
+        self.assertIn("Spare pack", [r["description"] for r in out])
+
 
 class TestAadhaar(unittest.TestCase):
     """Only the last 4 digits are kept (decided 9-Dec-2026)."""

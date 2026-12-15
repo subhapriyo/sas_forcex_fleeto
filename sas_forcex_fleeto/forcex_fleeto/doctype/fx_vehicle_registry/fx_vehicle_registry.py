@@ -13,6 +13,10 @@ from sas_forcex_fleeto.forcex_fleeto.utils import business_rules
 
 PRODUCT_FIELDS = ("model", "volt", "ah", "colour", "battery_chemistry")
 
+# Columns a component row carries beyond what the BOM supplies - not touched by merge_bom's
+# matching/fill logic, so they ride through a model change on a row that survives it unchanged.
+EXTRA_COMPONENT_FIELDS = ("warranty_start", "warranty_end", "status", "replaced_by_serial", "source_column")
+
 
 class FXVehicleRegistry(Document):
     def validate(self):
@@ -20,7 +24,10 @@ class FXVehicleRegistry(Document):
             self.aadhaar_last4 = vehicle_catalog.aadhaar_last4(self.get("aadhaar_last4"))
         self._fill_from_product()
         self._fill_bill_to_party()
-        self._apply_model_bom()
+        # merge_bom can refuse the save (a fitted, serialised part that no longer fits the model) -
+        # audit F1, 15-Dec-2026 - so this needs the same clean-dialog wrapper as the Aadhaar check.
+        with business_rules("Vehicle Registry"):
+            self._apply_model_bom()
 
     def _fill_from_product(self):
         """The product decides model, volt, Ah, colour and chemistry; values already typed are kept."""
@@ -40,18 +47,21 @@ class FXVehicleRegistry(Document):
         self.bd_code = frappe.db.get_value("Customer", distributor, "fx_konnect_party_code") if distributor else None
 
     def _apply_model_bom(self):
-        """Every BOM line of the model appears once on the vehicle (Annex 1A), then warranty ends are worked out."""
+        """Every BOM line of the model appears once on the vehicle (Annex 1A), and a part whose
+        type has left the model entirely is dropped or blocks the save (audit F1, 15-Dec-2026),
+        then warranty ends are worked out for whatever components remain.
+
+        merge_bom's output REPLACES the component list rather than only topping it up, so a stale
+        row it chose to drop actually disappears from the vehicle instead of lingering untouched.
+        """
         if self.get("model"):
             bom = frappe.get_all("FX Model BOM Item", filters={"parent": self.model, "parenttype": "FX Vehicle Model"},
                                  fields=["component_type", *vehicle_catalog.BOM_FIELDS], order_by="idx asc")
-            have = [{k: c.get(k) for k in ("component_type", "serial_no", *vehicle_catalog.BOM_FIELDS)}
-                    for c in self.components]
+            have = [{k: c.get(k) for k in ("component_type", "serial_no", *vehicle_catalog.BOM_FIELDS,
+                                           *EXTRA_COMPONENT_FIELDS)} for c in self.components]
             merged = vehicle_catalog.merge_bom(have, bom)
-            for row, values in zip(self.components, merged, strict=False):
-                for k in vehicle_catalog.BOM_FIELDS:
-                    if values.get(k) and not row.get(k):
-                        row.set(k, values[k])
-            for values in merged[len(self.components):]:
+            self.set("components", [])
+            for values in merged:
                 self.append("components", values)
         for row in self.components:
             # Annex 1A: warranty starts on the invoice date; the end follows from the BOM's months.

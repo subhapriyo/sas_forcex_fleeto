@@ -45,12 +45,20 @@ BOM_FIELDS = ("description", "make", "qty", "warranty_months")
 
 
 def merge_bom(components: list[dict], bom: list[dict]) -> list[dict]:
-    """The vehicle's components with every BOM line present exactly once.
+    """The vehicle's components with every BOM line present exactly once, and no part left behind
+    by a model change (audit F1, 15-Dec-2026).
 
     A BOM line is matched to an existing row of the same component type: first one with the same
     description, else one with no description yet (a row Konnect created from a serial number).
     A matched row only gains the BOM values it is missing, so anything typed on the vehicle stays.
     Unmatched lines are added without a serial number, to be filled in later. Idempotent.
+
+    A row left over once every BOM line has a match is stale only if its component type is not in
+    the BOM at all (the vehicle's model changed to a different chemistry, say): drop it when it has
+    no serial number (Konnect never actually fitted it), or refuse the save when it does, so a
+    person decides rather than losing a fitted part's warranty history silently. A row whose type
+    the BOM still lists, just with fewer lines than the vehicle has rows of that type, is left as
+    is - it is a vehicle-specific extra, not a leftover.
     """
     out = [dict(c) for c in components]
     used: set[int] = set()
@@ -78,7 +86,18 @@ def merge_bom(components: list[dict], bom: list[dict]) -> list[dict]:
                 if not out[i].get(k) and line.get(k):
                     out[i][k] = line[k]
         used.add(i)
-    return out
+
+    bom_types = {line.get("component_type") for line in bom}
+    survivors = []
+    for i, r in enumerate(out):
+        if i in used or r.get("component_type") in bom_types:
+            survivors.append(r)
+        elif r.get("serial_no"):
+            raise ValueError(
+                f"{r.get('component_type') or 'This part'} {r['serial_no']} does not fit the vehicle's "
+                "current model. Remove it, or choose the model it belongs to, before saving.")
+        # else: unserialised and its type has left the BOM entirely - a stale row from the old model.
+    return survivors
 
 
 def aadhaar_last4(value: str | None) -> str:
