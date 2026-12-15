@@ -123,6 +123,29 @@ def grant_bulk_import():
                 update_permission_property(doctype, role, 0, ptype, 1, validate=False)
 
 
+# Audit finding, 15-Dec-2026: the Helpdesk quick-create popups ("+ Add Customer") call
+# frappe.client.insert straight from the browser, as the agent's own session - so the agent's
+# role needs create on the doctype being inserted. FX Coordinator and FX Technical Coordinator
+# (the day-to-day Helpdesk agents the popup was built for) had read only. FX Vehicle Registry's
+# own equivalent gap is fixed in its doctype JSON instead, since that DocType is FLEETO's own
+# and is hand-maintained there (see tools/doctype_specs.py's header note) - we never edit
+# Customer's JSON, so its grant goes through Custom DocPerm here, same as grant_bulk_import.
+QUICK_CREATE_RIGHTS = {"Customer": ("FX Coordinator", "FX Technical Coordinator")}
+
+
+def grant_quick_create_rights():
+    """Idempotent. Adds Custom DocPerm rows; Frappe copies the standard rules first,
+    so existing access on Customer (e.g. read, via whatever lets these roles use the
+    Helpdesk Customer field today) is kept - only create is added."""
+    from frappe.permissions import add_permission, update_permission_property
+
+    for doctype, roles in QUICK_CREATE_RIGHTS.items():
+        for role in roles:
+            if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}):
+                add_permission(doctype, role, 0)
+            update_permission_property(doctype, role, 0, "create", 1, validate=False)
+
+
 def after_install():
     """Runs after install and after every migrate: custom fields, Helpdesk setup, import rights, settings defaults."""
     ensure_customer_groups()  # before the custom fields whose dropdowns filter on them
@@ -136,6 +159,7 @@ def after_install():
 
     reorder_standard_views()  # Public Views: Customer after ID, like the default list
     grant_bulk_import()
+    grant_quick_create_rights()
 
     # Read-only field on a Single: defaults are not written for existing records
     from .tools.doctype_specs import SPECS

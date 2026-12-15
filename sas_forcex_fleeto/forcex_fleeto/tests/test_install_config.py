@@ -1,8 +1,12 @@
 """Configuration applied on every migrate (install.py), checked without a site."""
 
+import json
+import os
 import unittest
 
 from sas_forcex_fleeto.forcex_fleeto import install
+
+DOCTYPE_DIR = os.path.join(os.path.dirname(__file__), "..", "doctype")
 
 
 class TestInstallConfig(unittest.TestCase):
@@ -28,3 +32,23 @@ class TestInstallConfig(unittest.TestCase):
     def test_a_dealers_distributor_must_be_a_distributor(self):
         f = next(x for x in install.CUSTOM_FIELDS["Customer"] if x["fieldname"] == "fx_distributor")
         self.assertIn("Distributor", f["link_filters"])
+
+    def test_coordinators_can_create_a_customer_from_the_quick_create_popup(self):
+        # audit finding, 15-Dec-2026: the Helpdesk "+ Add Customer" popup calls
+        # frappe.client.insert straight from the browser, so the agent's own role needs
+        # create on Customer - FX Coordinator and FX Technical Coordinator didn't have it,
+        # so the button threw a PermissionError for the agents it was built for.
+        self.assertIn("Customer", install.QUICK_CREATE_RIGHTS)
+        self.assertEqual(set(install.QUICK_CREATE_RIGHTS["Customer"]),
+                         {"FX Coordinator", "FX Technical Coordinator"})
+
+    def test_coordinators_can_create_an_fx_vehicle_registry_from_the_quick_create_popup(self):
+        # Same audit finding, same date - but FX Vehicle Registry is hand-maintained in its own
+        # JSON (tools/doctype_specs.py's header forbids regenerating it), not through install.py's
+        # Custom DocPerm grant, so this checks the JSON file directly rather than QUICK_CREATE_RIGHTS.
+        path = os.path.join(DOCTYPE_DIR, "fx_vehicle_registry", "fx_vehicle_registry.json")
+        with open(path) as f:
+            perms = json.load(f)["permissions"]
+        for role in ("FX Coordinator", "FX Technical Coordinator"):
+            row = next(p for p in perms if p["role"] == role)
+            self.assertEqual(row.get("create"), 1, f"{role} cannot create FX Vehicle Registry")
