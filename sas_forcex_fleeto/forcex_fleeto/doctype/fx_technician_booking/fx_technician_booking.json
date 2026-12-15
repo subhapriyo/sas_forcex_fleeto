@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-09 13:30:00.000000",
+ "modified": "2026-12-15 10:00:00.000000",
  "owner": "Administrator",
  "title_field": "serial_no",
  "search_fields": "serial_no,ticket_no,technician",
@@ -41,13 +41,20 @@
    "idx": 3
   },
   {
+   "fieldname": "ticket_summary",
+   "fieldtype": "HTML",
+   "label": "Ticket Details",
+   "depends_on": "eval:doc.ticket",
+   "idx": 4
+  },
+  {
    "fieldname": "technician",
    "fieldtype": "Link",
    "label": "Technician",
    "options": "Employee",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 4
+   "idx": 5
   },
   {
    "fieldname": "technician_name",
@@ -57,7 +64,7 @@
    "read_only": 1,
    "in_standard_filter": 1,
    "in_list_view": 1,
-   "idx": 5
+   "idx": 6
   },
   {
    "fieldname": "booking_date",
@@ -65,21 +72,21 @@
    "label": "Booking Date",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 6
+   "idx": 7
   },
   {
    "fieldname": "from_time",
    "fieldtype": "Time",
    "label": "From Time",
    "reqd": 1,
-   "idx": 7
+   "idx": 8
   },
   {
    "fieldname": "to_time",
    "fieldtype": "Time",
    "label": "To Time",
    "reqd": 1,
-   "idx": 8
+   "idx": 9
   },
   {
    "fieldname": "status",
@@ -88,26 +95,26 @@
    "options": "Assigned\nIn Progress\nDone\nCancelled\nBlocked",
    "default": "Assigned",
    "in_list_view": 1,
-   "idx": 9
+   "idx": 10
   },
   {
    "fieldname": "col_1",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "vehicle_tag",
    "fieldtype": "Data",
    "label": "Dispatch Vehicle Tag",
-   "idx": 11
+   "idx": 12
   },
   {
    "fieldname": "notify",
    "fieldtype": "Check",
    "label": "Send WhatsApp/SMS to tech & dealer",
    "default": "1",
-   "idx": 12
+   "idx": 13
   }
  ],
  "permissions": [

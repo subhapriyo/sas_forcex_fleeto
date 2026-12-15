@@ -150,6 +150,50 @@ class TestBooking(IntegrationTestCase):
         b.save()  # must not raise, even though the ticket has moved on since this booking was made
 
 
+class TestBookingTicketSummary(IntegrationTestCase):
+    """#56 (audit follow-up): the Desk booking form shows read-only ticket details
+    once a ticket is picked, instead of letting the coordinator edit them there."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        if not site_company():
+            raise unittest.SkipTest("No Company on this site; create one (setup wizard) to run booking tests")
+
+    def test_summary_has_type_stage_subject_and_raised_by(self):
+        from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import booking_ticket_summary
+
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Summary test", "ticket_type": "Service",
+                            "raised_by": "summary.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        s = booking_ticket_summary(t.name)
+        self.assertEqual(s["ticket"], t.name)
+        self.assertEqual(s["type"], "Service")
+        self.assertEqual(s["stage"], "Draft")
+        self.assertEqual(s["subject"], "Summary test")
+        self.assertEqual(s["raised_by"], "summary.test@example.com")
+
+    def test_summary_resolves_chassis_from_a_registered_vehicle(self):
+        from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import booking_ticket_summary
+
+        chassis = frappe.db.get_value("FX Vehicle Registry", {}, "name")
+        if not chassis:
+            self.skipTest("No FX Vehicle Registry record on this site")
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Vehicle summary test", "ticket_type": "Service",
+                            "raised_by": "vehicle.summary@example.com", "description": "test",
+                            "fx_chassis_no": chassis}).insert(ignore_permissions=True)
+        s = booking_ticket_summary(t.name)
+        self.assertEqual(s["chassis"], chassis)
+
+    def test_summary_refuses_without_read_permission(self):
+        from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import booking_ticket_summary
+
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Private ticket", "ticket_type": "Service",
+                            "raised_by": "private.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        with self.set_user("Guest"):
+            with self.assertRaises(frappe.PermissionError):
+                booking_ticket_summary(t.name)
+
+
 class TestTechnicianBoard(IntegrationTestCase):
     """api/technician_board: the board reads bookings; book_slot keeps the conflict guard."""
 

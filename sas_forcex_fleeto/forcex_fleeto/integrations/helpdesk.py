@@ -397,6 +397,26 @@ def resolve_ticket_party(ticket: str) -> str | None:
         t.fx_claim_for, dealer=t.fx_dealer, distributor=t.fx_distributor, cnf=t.fx_cnf)
 
 
+@frappe.whitelist()
+def booking_ticket_summary(ticket: str) -> dict:
+    """#56 (audit follow-up, 15-Dec-2026): read-only ticket details for the Desk 'FX Technician
+    Booking' form, shown once a ticket is picked there. Reads live off the ticket (via
+    resolve_ticket_vehicle/resolve_ticket_party) rather than storing a copy on the booking, so it
+    can't go stale the way the fields F4 removed did."""
+    doc = frappe.get_doc("HD Ticket", ticket)
+    doc.check_permission("read")
+    party = resolve_ticket_party(ticket)
+    return {
+        "ticket": doc.name,
+        "type": doc.ticket_type,
+        "stage": doc.fx_stage,
+        "subject": doc.subject,
+        "raised_by": doc.raised_by,
+        "chassis": resolve_ticket_vehicle(ticket),
+        "customer": frappe.db.get_value("Customer", party, "customer_name") if party else None,
+    }
+
+
 def _expense_approved(doc, old) -> bool:
     """Only asked when leaving Job Expense: is this ticket's latest Job Expense approved?"""
     if old != Status.JOB_EXPENSE or not doc.name:
