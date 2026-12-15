@@ -112,7 +112,7 @@ class TestTicketButtons(unittest.TestCase):
         # auto-fetched with the latest list and auto-selected to the one just created, on both
         # New Ticket and an existing ticket - not left for the user to find and pick by hand.
         s = hd.FORM_SCRIPT
-        self.assertIn('selectInFormField: "Customer"', s)
+        self.assertIn('selectInFormField: { name: "customer", label: "Customer" }', s)
         self.assertIn("selectInForm", s)
 
     def test_new_vehicle_chassis_is_filled_into_the_chassis_field_after_saving(self):
@@ -120,8 +120,20 @@ class TestTicketButtons(unittest.TestCase):
         # textbox, not a dropdown) should be auto-filled with the chassis just registered, on
         # both New Ticket and an existing ticket.
         s = hd.FORM_SCRIPT
-        self.assertIn('fillInFormField: "Chassis No"', s)
+        self.assertIn('fillInFormField: { name: "fx_chassis_no", label: "Chassis No" }', s)
         self.assertIn("fillInForm", s)
+
+    def test_form_field_lookup_survives_a_required_fields_asterisk(self):
+        # bug found 15-Dec-2026, live-browser check: on New Ticket, a required field's "*"
+        # lands in the SAME text node as its label ("Chassis No *"), so matching the label by
+        # exact text missed it there and the auto-fill silently did nothing (it still worked on
+        # the existing-ticket sidebar panel, whose label carries no asterisk). Fixed by hooking
+        # the data-fieldname wrapper New Ticket's field grid carries, with a trailing-"*"-
+        # tolerant label match as the fallback for the sidebar panel, which has no
+        # data-fieldname but also no asterisk.
+        s = hd.FORM_SCRIPT
+        self.assertIn("data-fieldname", s)
+        self.assertIn('replace(/\\s*\\*$/, "")', s)
 
     def test_every_manual_stage_has_a_plain_button_label(self):
         from sas_forcex_fleeto.forcex_fleeto.services import ticket_flow as tf

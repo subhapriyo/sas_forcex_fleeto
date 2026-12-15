@@ -193,12 +193,19 @@ STAGE_ACTION_LABELS = {str(k): v for k, v in STAGE_ACTION_LABELS.items()}
 # app with no frappe.ui.Dialog or similar available to a form script (checked in the browser:
 # window.frappe here only carries PulseClient).
 QUICK_CREATE_POPUP = """
-function fxFindFormField(fieldLabel) {
-  // The ticket form (New Ticket and the existing-ticket details panel alike) renders every
-  // field from a shared, metadata-driven template, so a field is only findable by its
-  // visible label text - there is no stable id or name attribute to hook onto.
+function fxFindFormField({ name, label }) {
+  // New Ticket's field grid tags every row with data-fieldname - a stable hook, and the one we
+  // prefer. The existing-ticket sidebar panel does not carry that attribute, so there we fall
+  // back to the visible label text; that text is trimmed of a trailing "*" first, because a
+  // required field's asterisk is rendered into the SAME text node as the label itself ("Chassis
+  // No *"), not as a separate element - matching the bare label missed every required field on
+  // New Ticket (bug found 15-Dec-2026, live-browser check), even though the same lookup worked
+  // fine on the sidebar panel, whose label never carries one.
+  const byFieldname = document.querySelector(
+    `[data-fieldname="${name}"] input, [data-fieldname="${name}"] textarea`);
+  if (byFieldname) return byFieldname;
   const leaf = Array.from(document.querySelectorAll("body *"))
-    .find((el) => el.children.length === 0 && el.textContent.trim() === fieldLabel);
+    .find((el) => el.children.length === 0 && el.textContent.trim().replace(/\s*\*$/, "") === label);
   if (!leaf) return null;
   let node = leaf;
   for (let i = 0; i < 6 && node; i++) {
@@ -213,18 +220,18 @@ function fxSetNativeValue(el, value) {
   setter.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
-function fillInForm(fieldLabel, value) {
+function fillInForm(field_, value) {
   // Client ask, 15-Dec-2026: after "+ New vehicle" saves, put the chassis straight into the
   // Chassis No field - a plain textbox - instead of leaving the user to type it again.
-  const field = fxFindFormField(fieldLabel);
+  const field = fxFindFormField(field_);
   if (field) fxSetNativeValue(field, value);
 }
-function selectInForm(fieldLabel, value) {
+function selectInForm(field_, value) {
   // Client ask, 15-Dec-2026: after "+ Add Customer" saves, fetch the latest list and select
   // the one just created in the Customer field, instead of leaving the user to find and pick
   // it by hand. The field is a live-search combobox (fresh query on every keystroke), so
   // typing the name both re-fetches the list and surfaces the new record in it.
-  const field = fxFindFormField(fieldLabel);
+  const field = fxFindFormField(field_);
   if (!field) return;
   field.focus();
   fxSetNativeValue(field, value);
@@ -324,12 +331,12 @@ async function setupForm({ doc, call, toast }) {
   // the ticket screen - available on the New Ticket page and on an existing ticket alike.
   const newVehicle = { label: "+ New vehicle", onClick: () => quickCreatePopup({
     title: "New Vehicle", label: "Chassis No", placeholder: "e.g. MD9DEMXX260000001",
-    doctype: "FX Vehicle Registry", fieldname: "chassis_no", fillInFormField: "Chassis No",
-    call, toast }) };
+    doctype: "FX Vehicle Registry", fieldname: "chassis_no",
+    fillInFormField: { name: "fx_chassis_no", label: "Chassis No" }, call, toast }) };
   const newCustomer = { label: "+ Add Customer", onClick: () => quickCreatePopup({
     title: "Add Customer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
-    doctype: "Customer", fieldname: "customer_name", selectInFormField: "Customer",
-    call, toast }) };
+    doctype: "Customer", fieldname: "customer_name",
+    selectInFormField: { name: "customer", label: "Customer" }, call, toast }) };
   if (doc && !doc.name) return { actions: [newVehicle, newCustomer] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
   const LABELS = __LABELS__;
