@@ -114,8 +114,15 @@ def helpdesk_status(stage: str) -> str:
 
 
 def next_statuses(ticket_type: str, current: str) -> list[str]:
-    """Statuses reachable from `current` — used to render action buttons."""
-    return sorted(TRANSITIONS.get(ticket_type, {}).get(current, set()))
+    """Statuses reachable from `current`, in flow order — used to render action buttons.
+
+    A stage that ends the ticket (Closed, Rejected) sorts last rather than wherever its name
+    happens to fall alphabetically — plain alphabetical order put "Claim Rejected" ahead of
+    "Replied" as the first, most prominent button on a fresh ticket (audit F2, 15-Dec-2026).
+    Everything else keeps alphabetical order, same as before.
+    """
+    statuses = TRANSITIONS.get(ticket_type, {}).get(current, set())
+    return sorted(statuses, key=lambda s: (s in TERMINAL, s))
 
 
 def manual_next_statuses(ticket_type: str, current: str) -> list[str]:

@@ -47,6 +47,18 @@ class TestServiceTrack(unittest.TestCase):
         for name in ("INVOICE_VERIFIED", "TELE_TRIAGE", "TECH_ASSIGNED", "VISIT_DONE_UNRESOLVED"):
             self.assertFalse(hasattr(S, name), name)
 
+    # ---- F2 (audit, 15-Dec-2026): reject reads last among the buttons, not first. ----
+
+    def test_the_first_move_offered_from_open_is_replied_not_rejected(self):
+        """Alphabetical order put 'Claim Rejected' before 'Replied' on a fresh service ticket -
+        the reject button was the agent's first, most prominent choice. Replied comes first now."""
+        self.assertEqual(tf.next_statuses(T.SERVICE, S.OPEN), [S.REPLIED, S.REJECTED])
+
+    def test_closed_reads_after_reopening_the_ticket_not_before(self):
+        """Feedback Pending offers Closed and a reopen (back to the Tech Co); Closed ends the
+        ticket, so it belongs last even though 'Assigned to Tech Coordinator' sorts after it."""
+        self.assertEqual(tf.next_statuses(T.SERVICE, S.FEEDBACK_PENDING), [S.ASSIGNED_TECH_CO, S.CLOSED])
+
 
 class TestExpenseGate(unittest.TestCase):
     """Annex 2: the ticket leaves Job Expense only after the Service Head and CRM approve."""
