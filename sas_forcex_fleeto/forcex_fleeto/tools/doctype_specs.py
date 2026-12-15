@@ -70,17 +70,26 @@ HEADS = ["FX Warranty Service Head", "FX Operations Head"]
 
 def perms(full=(), write=(), read=(), submittable=False, importers=()):
     """importers: roles (already in full/write) that may also bulk-upload via Data Import.
-    The DocType needs allow_import=1 as well."""
+    The DocType needs allow_import=1 as well.
+
+    full/write/read are meant to be disjoint, but a role set like SVC_DESK can legitimately
+    overlap with a specific write=[...] list (bug found 15-Dec-2026, code audit: FX Material
+    Receipt's spec put "FX Coordinator" in both, and got two rows for it - one per list, with
+    no row winning over the other). The strongest tier a role appears in wins; read-only is
+    only emitted for a role that appears in read and in neither full nor write."""
     rows = [{"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1,
              "submit": int(submittable), "cancel": int(submittable), "report": 1, "export": 1,
              "import": 1}]
+    stronger = set(full) | set(write)
     for r in full:
         rows.append({"role": r, "read": 1, "write": 1, "create": 1, "report": 1,
                      "submit": int(submittable), "cancel": int(submittable)})
     for r in write:
-        rows.append({"role": r, "read": 1, "write": 1, "create": 1, "report": 1})
+        if r not in full:
+            rows.append({"role": r, "read": 1, "write": 1, "create": 1, "report": 1})
     for r in read:
-        rows.append({"role": r, "read": 1, "report": 1})
+        if r not in stronger:
+            rows.append({"role": r, "read": 1, "report": 1})
     for row in rows:
         if row["role"] in importers:
             row["import"] = 1

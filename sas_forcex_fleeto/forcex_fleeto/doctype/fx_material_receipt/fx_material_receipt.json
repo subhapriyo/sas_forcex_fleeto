@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-15 13:00:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -100,11 +100,6 @@
   },
   {
    "role": "FX CRM",
-   "read": 1,
-   "report": 1
-  },
-  {
-   "role": "FX Coordinator",
    "read": 1,
    "report": 1
   },

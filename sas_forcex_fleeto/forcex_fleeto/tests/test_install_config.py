@@ -52,3 +52,24 @@ class TestInstallConfig(unittest.TestCase):
         for role in ("FX Coordinator", "FX Technical Coordinator"):
             row = next(p for p in perms if p["role"] == role)
             self.assertEqual(row.get("create"), 1, f"{role} cannot create FX Vehicle Registry")
+
+    def test_perms_does_not_emit_two_rows_for_the_same_role(self):
+        # code audit, 15-Dec-2026: FX Material Receipt's spec passes "FX Coordinator" in both
+        # write=[...] and read=SVC_DESK (SVC_DESK already includes it) - perms() emitted one row
+        # per list with no de-duplication, so FX Coordinator got a write row AND a separate,
+        # strictly-weaker read-only row on the same doctype (harmless - Frappe unions them - but
+        # dead, confusing JSON a future permission read could be misled by).
+        from sas_forcex_fleeto.forcex_fleeto.tools.doctype_specs import perms
+
+        rows = perms(write=["FX Coordinator"], read=["FX CRM", "FX Coordinator", "FX Technical Coordinator"])
+        roles = [r["role"] for r in rows]
+        self.assertEqual(len(roles), len(set(roles)), f"duplicate role rows: {roles}")
+        fxc = next(r for r in rows if r["role"] == "FX Coordinator")
+        self.assertEqual(fxc.get("write"), 1)  # the stronger grant must be the one that survives
+
+    def test_fx_material_receipt_json_has_no_duplicate_role_rows(self):
+        path = os.path.join(DOCTYPE_DIR, "fx_material_receipt", "fx_material_receipt.json")
+        with open(path) as f:
+            perms = json.load(f)["permissions"]
+        roles = [p["role"] for p in perms]
+        self.assertEqual(len(roles), len(set(roles)), f"duplicate role rows: {roles}")
