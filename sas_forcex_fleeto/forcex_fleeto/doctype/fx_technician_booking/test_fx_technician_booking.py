@@ -86,6 +86,69 @@ class TestBooking(IntegrationTestCase):
         b.insert()
         self.assertEqual(b.ticket_no, ticket)
 
+    # ---- P1 (audit, 15-Dec-2026): a booking may only be made against a service ticket
+    # waiting for a visit; a warranty claim or a ticket not yet ready must be refused. ----
+
+    def test_warranty_ticket_cannot_be_booked(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Warranty claim", "ticket_type": "Warranty",
+                            "raised_by": "warranty.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        with self.assertRaises(frappe.ValidationError):
+            book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+
+    def test_service_ticket_not_yet_tech_co_replied_cannot_be_booked(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Fresh ticket", "ticket_type": "Service",
+                            "raised_by": "fresh.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.assertEqual(t.fx_stage, "Draft")  # still at the start of the flow
+        with self.assertRaises(frappe.ValidationError):
+            book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+
+    def to_tech_co_replied(self, t):
+        """Walk a fresh Service ticket through the real stages to Tech Co Replied — the same
+        sequence a Care Desk agent and a Tech Coordinator would click through."""
+        from sas_forcex_fleeto.forcex_fleeto.integrations import helpdesk
+        for s in ("Open", "Replied", "Assigned to Tech Coordinator", "Tech Co Replied"):
+            helpdesk.set_stage(t, s)
+
+    def test_booking_on_ready_service_ticket_is_accepted(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Ready ticket", "ticket_type": "Service",
+                            "raised_by": "ready.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+
+    def test_rebooking_after_cancel_is_accepted_even_though_the_ticket_stayed_at_visit_scheduled(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Rebook ticket", "ticket_type": "Service",
+                            "raised_by": "rebook.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        tech = technician()
+        first = book(tech, "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "fx_stage"), "Visit Scheduled")
+        first.status = "Cancelled"
+        first.save()
+        self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "fx_stage"), "Visit Scheduled")  # unchanged by the cancel
+        book(tech, "11:00:00", "12:00:00", status="Assigned").update({"ticket": t.name}).insert()
+
+    def test_closing_an_old_booking_is_not_blocked_by_the_tickets_later_stage(self):
+        """Marking a past booking Done (time untouched) must work even if the ticket has since
+        moved past Visit Scheduled — the guard only looks at NEW commitments, not old ones."""
+        from frappe.utils import add_to_date, now_datetime
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Moved-on ticket", "ticket_type": "Service",
+                            "raised_by": "movedon.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        tech = technician()
+        b = book(tech, "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        # The job card's submit is what really moves a ticket to Visited (see test_service_flow.py).
+        PNG = "data:image/png;base64,iVBORw0KGgo="
+        arrive = now_datetime()
+        frappe.get_doc({"doctype": "FX Job Card", "booking": b.name, "ticket": t.name, "technician": tech,
+                        "arrival_time": arrive, "departure_time": add_to_date(arrive, minutes=30),
+                        "arrival_lat": 22.57, "arrival_lng": 88.36, "odometer_km": 100,
+                        "odometer_photo": "/files/odo.png", "vehicle_status": "READY",
+                        "customer_signature": PNG, "technician_signature": PNG}).insert().submit()
+        self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "fx_stage"), "Visited")
+        b.reload()
+        b.status = "Done"
+        b.save()  # must not raise, even though the ticket has moved on since this booking was made
+
 
 class TestTechnicianBoard(IntegrationTestCase):
     """api/technician_board: the board reads bookings; book_slot keeps the conflict guard."""
@@ -123,3 +186,11 @@ class TestTechnicianBoard(IntegrationTestCase):
     def test_job_booking_needs_a_ticket(self):
         with self.assertRaises(frappe.ValidationError):
             self.tb.book_slot(self.tech, day(), "14:30:00", "16:30:00", status="Assigned")
+
+    def test_book_slot_refuses_a_warranty_ticket(self):
+        """P1 (audit, 15-Dec-2026): book_slot is the API behind the board, called with any ticket
+        name; it must be held to the same rule as the Desk form, not just the picker dropdown."""
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Warranty via board", "ticket_type": "Warranty",
+                            "raised_by": "board.warranty@example.com", "description": "test"}).insert(ignore_permissions=True)
+        with self.assertRaises(frappe.ValidationError):
+            self.tb.book_slot(self.tech, day(), "14:30:00", "16:30:00", ticket=t.name, notify=0)

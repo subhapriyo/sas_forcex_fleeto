@@ -76,6 +76,13 @@ SERVICE_DOCUMENT_MOVES = {S.VISIT_SCHEDULED, S.VISITED, S.JOB_EXPENSE}
 # A service ticket can be booked from here: after the Tech Co's reply, or for a second visit.
 BOOKABLE_STAGES = (S.TECH_CO_REPLIED, S.JOB_EXPENSE)
 
+# Stages a booking may be made against (audit P1, 15-Dec-2026): BOOKABLE_STAGES, plus Visit
+# Scheduled itself, so cancelling a booking and making a new one for the same ticket still works
+# (cancelling does not move the ticket back off Visit Scheduled). Warranty claims and every other
+# service stage are refused: the WhatsApp visit alert must never go out for a visit the ticket
+# doesn't show.
+ASSIGNABLE_STAGES = (*BOOKABLE_STAGES, S.VISIT_SCHEDULED)
+
 # Stages removed by the 3-Dec-2026 review, and where tickets still sitting on them go (patch).
 MIGRATE_OLD_STAGES = {"Invoice Verified": S.REPLIED, "Tele-Calling Triage": S.TECH_CO_REPLIED,
                       "Technician Assigned": S.VISIT_SCHEDULED, "Visit Done - Unresolved": S.VISITED}

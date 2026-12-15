@@ -16,8 +16,8 @@ from frappe.model.naming import getseries
 from frappe.utils import getdate, now_datetime
 
 from sas_forcex_fleeto.forcex_fleeto.services import scheduler, when
-from sas_forcex_fleeto.forcex_fleeto.services.constants import Status
-from sas_forcex_fleeto.forcex_fleeto.services.ticket_flow import BOOKABLE_STAGES
+from sas_forcex_fleeto.forcex_fleeto.services.constants import Status, TicketType
+from sas_forcex_fleeto.forcex_fleeto.services.ticket_flow import ASSIGNABLE_STAGES, BOOKABLE_STAGES
 from sas_forcex_fleeto.forcex_fleeto.utils import as_time, business_rules, move_ticket
 
 # Counter row in the standard Series table, shared with the back-fill patch.
@@ -38,6 +38,8 @@ class FXTechnicianBooking(Document):
             scheduler.validate_booking(self._as_booking())
             if self._time_is_being_chosen():
                 scheduler.check_not_in_past(self._as_booking(), now_datetime())
+            if self._is_new_commitment():
+                self._assert_ticket_ready_for_visit()
         if self.status in scheduler.BUSY_STATUSES:
             self._prevent_double_booking()
 
@@ -63,6 +65,32 @@ class FXTechnicianBooking(Document):
         if self.flags.fx_allow_past_booking:
             return False
         return self.is_new() or self.has_value_changed("booking_date") or self.has_value_changed("from_time")
+
+    def _is_new_commitment(self) -> bool:
+        """True only when this save puts a fresh job on the calendar: a new booking, one whose
+        ticket just changed, or one just becoming Assigned (audit P1, 15-Dec-2026).
+
+        Re-saving the time of an already-Assigned booking, or closing an old one (Done,
+        Cancelled), is left alone — the ticket may have moved past Visit Scheduled since, and
+        that is fine; only a NEW commitment needs the ticket to still be ready for a visit.
+        """
+        if self.status != "Assigned" or not self.ticket:
+            return False
+        before = self.get_doc_before_save()
+        return self.is_new() or (before and before.status != "Assigned") or self.has_value_changed("ticket")
+
+    def _assert_ticket_ready_for_visit(self):
+        """Only a Service ticket waiting for a visit (or already Visit Scheduled, so a cancelled
+        booking can be replaced) may be booked. Checked here, not just left to the picker dropdown
+        (fx_technician_board.js bookable_tickets), so a booking made from the Desk form or the API
+        is held to the same rule — otherwise a warranty claim or a closed ticket can get a
+        technician slot and a WhatsApp visit alert for a visit the ticket itself doesn't show.
+        """
+        t = frappe.db.get_value("HD Ticket", self.ticket, ["ticket_type", "fx_stage"], as_dict=True)
+        if not t:
+            frappe.throw(_("Ticket {0} does not exist").format(self.ticket))
+        if t.ticket_type != TicketType.SERVICE or t.fx_stage not in ASSIGNABLE_STAGES:
+            frappe.throw(_("{0} is not ready for a technician visit (stage: {1}).").format(self.ticket, t.fx_stage))
 
     def _as_booking(self) -> scheduler.Booking:
         return scheduler.Booking(
