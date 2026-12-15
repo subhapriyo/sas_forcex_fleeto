@@ -1,0 +1,15 @@
+{
+  "name": "sas_forcex_fleeto-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playwright E2E suite for FLEETO: Helpdesk ticket lifecycle, parts & evidence, booking & technician flow.",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "dotenv": "^18.0.10"
+  }
+}
