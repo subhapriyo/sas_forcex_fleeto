@@ -135,6 +135,21 @@ class TestTicketButtons(unittest.TestCase):
         self.assertIn("data-fieldname", s)
         self.assertIn('replace(/\\s*\\*$/, "")', s)
 
+    def test_quick_create_popup_removes_its_escape_listener_on_every_close_path(self):
+        # bug found 15-Dec-2026, code audit: only the Escape path itself removed the document-
+        # level keydown listener: Save, Cancel and a backdrop click all left it attached, so a
+        # busy shift opening many popups built up one stray listener per popup not dismissed
+        # with Escape. close() must remove it, so every close path is covered by the one place.
+        s = hd.FORM_SCRIPT
+        self.assertIn("const close = () => { document.removeEventListener", s)
+
+    def test_quick_create_save_ignores_a_second_call_while_one_is_in_flight(self):
+        # bug found 15-Dec-2026, code audit: save() is also reachable straight from the input's
+        # Enter keydown, bypassing the Save button's disabled state - two fast Enter presses
+        # before the first request returned could insert the record twice.
+        s = hd.FORM_SCRIPT
+        self.assertIn("if (saveBtn.disabled) return;", s)
+
     def test_every_manual_stage_has_a_plain_button_label(self):
         from sas_forcex_fleeto.forcex_fleeto.services import ticket_flow as tf
         offered = {s for lane in tf.TRANSITIONS for cur in tf.TRANSITIONS[lane]

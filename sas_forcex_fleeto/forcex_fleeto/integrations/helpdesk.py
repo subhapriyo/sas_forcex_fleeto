@@ -282,11 +282,14 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selec
   document.body.appendChild(overlay);
   const input = overlay.querySelector(".fx-qc-input");
   const saveBtn = overlay.querySelector(".fx-qc-btn-save");
-  const close = () => overlay.remove();
+  // close() is reached from four places (Escape, backdrop click, Cancel, a successful Save) -
+  // the keydown listener must come off on every one of them, not just Escape, or Helpdesk (a
+  // single-page app) builds up one stray "Escape" listener on document per popup a shift opens
+  // and doesn't dismiss with the Escape key itself (bug found 15-Dec-2026, code audit).
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  const close = () => { document.removeEventListener("keydown", onKey); overlay.remove(); };
   overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
-  document.addEventListener("keydown", function onKey(e) {
-    if (e.key === "Escape") { close(); document.removeEventListener("keydown", onKey); }
-  });
   const noun = title.replace(/^New |^Add /, "");
   const already = (value) => noun + ' "' + value + '" already exists - pick it from the list above instead.';
   const resetButton = () => { saveBtn.disabled = false; saveBtn.textContent = "Save"; };
@@ -304,6 +307,10 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selec
         resetButton();
       });
   const save = () => {
+    // Enter fires save() straight from the input's own keydown listener, bypassing the button's
+    // disabled state - two fast Enter presses before the first request returns could otherwise
+    // insert the record twice (bug found 15-Dec-2026, code audit).
+    if (saveBtn.disabled) return;
     const value = input.value.trim();
     if (!value) { input.focus(); return; }
     saveBtn.disabled = true;
