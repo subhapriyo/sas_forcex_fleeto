@@ -280,6 +280,13 @@ def _supplier():
     return "HD Test Supplier"
 
 
+def _dealer_customer():
+    if not frappe.db.exists("Customer", "HD Test Dealer"):
+        frappe.get_doc({"doctype": "Customer", "customer_name": "HD Test Dealer",
+                        "customer_group": "Dealer"}).insert()
+    return "HD Test Dealer"
+
+
 class TestReplacementKeepsEndDate(IntegrationTestCase):
     """A replaced part's new serial keeps the old end date: total warranty minus the time used."""
 
@@ -364,3 +371,43 @@ class TestStatusCategoryResync(IntegrationTestCase):
         status_doc = frappe.get_doc("HD Ticket Status", self.STATUS)
         status_doc.save(ignore_permissions=True)  # no category change: the hook should no-op
         self.assertEqual(frappe.db.get_value("HD Ticket", self.ticket.name, "status_category"), "Open")
+
+
+class TestHiddenFieldResolvers(IntegrationTestCase):
+    """F4 (audit, 15-Dec-2026): fx_vehicle and fx_business_partner are only kept in step with
+    the visible fields by a normal save (_link_vehicle, _fill_credit_party in validate()). A
+    ticket written straight to the database, or brought in by an import, can leave them blank
+    while Chassis No / Dealer / Distributor / C&F are filled - resolve_ticket_vehicle and
+    resolve_ticket_party are the one place credit notes, WhatsApp, inspection and the registry
+    should read these from, so they still see the right vehicle and party in that case."""
+
+    def test_vehicle_resolver_uses_fx_vehicle_when_it_is_set(self):
+        t = ticket()
+        self.assertEqual(helpdesk.resolve_ticket_vehicle(t.name), CHASSIS)
+
+    def test_vehicle_resolver_falls_back_to_chassis_no_when_fx_vehicle_is_blank(self):
+        t = ticket()
+        frappe.db.set_value("HD Ticket", t.name, "fx_vehicle", None, update_modified=False)
+        self.assertEqual(helpdesk.resolve_ticket_vehicle(t.name), CHASSIS)
+
+    def test_vehicle_resolver_ignores_a_chassis_no_that_is_not_a_real_vehicle(self):
+        t = ticket()
+        frappe.db.set_value("HD Ticket", t.name, {"fx_vehicle": None, "fx_chassis_no": "NOSUCHVEHICLEXX"},
+                            update_modified=False)
+        self.assertIsNone(helpdesk.resolve_ticket_vehicle(t.name))
+
+    def test_party_resolver_uses_fx_business_partner_when_it_is_set(self):
+        dealer = _dealer_customer()
+        t = ticket(fx_claim_for="Instore - Dealer", fx_dealer=dealer)
+        self.assertEqual(helpdesk.resolve_ticket_party(t.name), dealer)
+
+    def test_party_resolver_falls_back_to_the_dealer_field_when_fx_business_partner_is_blank(self):
+        dealer = _dealer_customer()
+        t = ticket(fx_claim_for="Instore - Dealer", fx_dealer=dealer)
+        frappe.db.set_value("HD Ticket", t.name, "fx_business_partner", None, update_modified=False)
+        self.assertEqual(helpdesk.resolve_ticket_party(t.name), dealer)
+
+    def test_party_resolver_returns_none_when_nothing_is_filled(self):
+        t = ticket()  # Customer Claim, no dealer/distributor/cnf
+        frappe.db.set_value("HD Ticket", t.name, "fx_business_partner", None, update_modified=False)
+        self.assertIsNone(helpdesk.resolve_ticket_party(t.name))

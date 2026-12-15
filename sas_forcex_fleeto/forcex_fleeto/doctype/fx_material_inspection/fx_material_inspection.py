@@ -19,7 +19,11 @@ from frappe.model.document import Document
 from frappe.utils import getdate, nowdate
 
 from sas_forcex_fleeto.forcex_fleeto.accounting import make_dealer_credit_note
-from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import part_on_ticket, update_part
+from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import (
+    part_on_ticket,
+    resolve_ticket_vehicle,
+    update_part,
+)
 from sas_forcex_fleeto.forcex_fleeto.registry import register_replacement
 from sas_forcex_fleeto.forcex_fleeto.services import claim_parts, settlement, warranty_rules
 from sas_forcex_fleeto.forcex_fleeto.services.constants import (
@@ -42,7 +46,8 @@ class FXMaterialInspection(Document):
         self._check_part()
         # Konnect invoice of the vehicle on the ticket (HD Ticket -> FX Vehicle Registry)
         if not self.original_invoice and self.ticket:
-            vehicle = frappe.db.get_value("HD Ticket", self.ticket, "fx_vehicle")
+            # Through the resolver, not fx_vehicle directly (audit F4, 15-Dec-2026).
+            vehicle = resolve_ticket_vehicle(self.ticket)
             self.original_invoice = frappe.db.get_value("FX Vehicle Registry", vehicle, "konnect_invoice_no") if vehicle else None
         with business_rules("Settlement not allowed"):
             if not self.settlement_action:  # pre-fill from the lane's default for this finding

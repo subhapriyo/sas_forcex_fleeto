@@ -11,6 +11,7 @@ Both documents are created as DRAFT for Accounts to review and submit.
 import frappe
 from frappe import _
 
+from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import resolve_ticket_party, resolve_ticket_vehicle
 from sas_forcex_fleeto.forcex_fleeto.utils import settings
 
 
@@ -23,19 +24,23 @@ def make_dealer_credit_note(ticket: str, amount: float, remarks: str = "") -> st
     ERPNext v16 accepts a credit note without return_against — verify on your
     site with a test company before go-live.)
     """
-    t = frappe.db.get_value("HD Ticket", ticket, ["fx_business_partner", "fx_vehicle"], as_dict=True)
+    # Read through the resolver, not the hidden fields directly: they only follow a normal save
+    # (validate), so a ticket written straight to the database could otherwise reach here with
+    # Dealer/Distributor set but fx_business_partner still blank (audit F4, 15-Dec-2026).
+    party = resolve_ticket_party(ticket)
+    vehicle = resolve_ticket_vehicle(ticket)
     item = settings().credit_note_item
-    if not (t and t.fx_business_partner and item):
+    if not (party and item):
         frappe.throw(_("Set Dealer / Distributor on the ticket and Credit Note Item in FX Service Settings"))
-    t.invoice_no = frappe.db.get_value("FX Vehicle Registry", t.fx_vehicle, "konnect_invoice_no") if t.fx_vehicle else ""
+    invoice_no = frappe.db.get_value("FX Vehicle Registry", vehicle, "konnect_invoice_no") if vehicle else ""
     _check_gst_ready(item)
 
     si = frappe.new_doc("Sales Invoice")
-    si.customer = t.fx_business_partner
+    si.customer = party
     si.is_return = 1
     si.update_stock = 0
     si.fx_service_ticket = ticket
-    si.remarks = f"Warranty credit for {ticket} / Konnect invoice {t.invoice_no}. {remarks}".strip()
+    si.remarks = f"Warranty credit for {ticket} / Konnect invoice {invoice_no}. {remarks}".strip()
     si.append("items", {"item_code": item, "qty": -1, "rate": amount})
     # set_missing_values pulls party details; with India Compliance installed this
     # also sets place of supply and the matching GST tax template.
@@ -55,7 +60,7 @@ def _check_gst_ready(item: str) -> None:
 
 def make_foc_challan(ticket: str, item_code: str, serial_no: str | None = None) -> str:
     """Zero-value Delivery Note used as the warranty / FOC challan."""
-    customer = frappe.db.get_value("HD Ticket", ticket, "fx_business_partner")
+    customer = resolve_ticket_party(ticket)
     dn = frappe.new_doc("Delivery Note")
     dn.customer = customer
     dn.fx_service_ticket = ticket

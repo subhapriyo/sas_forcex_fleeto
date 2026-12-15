@@ -367,6 +367,36 @@ def _fill_credit_party(doc):
         doc.fx_business_partner = party
 
 
+def resolve_ticket_vehicle(ticket: str) -> str | None:
+    """The ticket's vehicle, for callers outside validate() - credit notes and FOC challans
+    (accounting.py), the WhatsApp booking alert, material inspection and the registry.
+
+    fx_vehicle if a normal save already filled it (_link_vehicle does that); otherwise worked
+    out the same way, from the typed Chassis No. A ticket written straight to the database, or
+    brought in by an import, with only Chassis No set would otherwise read as vehicle-less to
+    every one of those callers (audit F4, 15-Dec-2026)."""
+    t = frappe.db.get_value("HD Ticket", ticket, ["fx_vehicle", "fx_chassis_no"], as_dict=True)
+    if not t:
+        return None
+    if t.fx_vehicle:
+        return t.fx_vehicle
+    chassis = normalise_chassis(t.fx_chassis_no)
+    return chassis if chassis and frappe.db.exists("FX Vehicle Registry", chassis) else None
+
+
+def resolve_ticket_party(ticket: str) -> str | None:
+    """The ticket's Dealer / Distributor / C&F party, for the same outside callers:
+    fx_business_partner if a normal save already filled it (_fill_credit_party does that),
+    otherwise worked out the same way, from Claim For and the Distributor / Dealer / C&F
+    fields (audit F4, 15-Dec-2026)."""
+    t = frappe.db.get_value("HD Ticket", ticket, ["fx_business_partner", "fx_claim_for", "fx_dealer",
+                                                  "fx_distributor", "fx_cnf"], as_dict=True)
+    if not t:
+        return None
+    return t.fx_business_partner or warranty_rules.credit_party(
+        t.fx_claim_for, dealer=t.fx_dealer, distributor=t.fx_distributor, cnf=t.fx_cnf)
+
+
 def _expense_approved(doc, old) -> bool:
     """Only asked when leaving Job Expense: is this ticket's latest Job Expense approved?"""
     if old != Status.JOB_EXPENSE or not doc.name:

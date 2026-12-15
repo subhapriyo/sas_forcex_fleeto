@@ -96,8 +96,14 @@ def bookable_tickets(txt: str = "") -> list[dict]:
     """Service tickets waiting for a technician, for the booking dialog."""
     filters = {"ticket_type": TicketType.SERVICE, "fx_stage": ["in", BOOKABLE_STAGES]}
     or_filters = {"name": ["like", f"%{txt}%"], "subject": ["like", f"%{txt}%"]} if txt else None
-    return frappe.get_list("HD Ticket", filters=filters, or_filters=or_filters,
-                           fields=["name", "subject", "fx_stage", "fx_vehicle"], order_by="creation asc", limit=50)
+    rows = frappe.get_list("HD Ticket", filters=filters, or_filters=or_filters,
+                           fields=["name", "subject", "fx_stage", "fx_vehicle", "fx_chassis_no"],
+                           order_by="creation asc", limit=50)
+    # fx_vehicle only follows a normal ticket save; fall back to the typed Chassis No so a
+    # ticket written straight to the database still shows a vehicle here (audit F4, 15-Dec-2026).
+    for r in rows:
+        r.fx_vehicle = r.pop("fx_vehicle") or r.fx_chassis_no
+    return rows
 
 
 @frappe.whitelist()

@@ -18,6 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
+from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import resolve_ticket_vehicle
 from sas_forcex_fleeto.forcex_fleeto.services import whatsapp_rules as rules
 from sas_forcex_fleeto.forcex_fleeto.utils import settings
 
@@ -140,8 +141,11 @@ def send_test(mobile: str) -> dict:
 def send_booking_alert(booking: str):
     """Screen 3 dispatch alert to the technician."""
     b = frappe.get_doc("FX Technician Booking", booking)
-    t = frappe.db.get_value("HD Ticket", b.ticket, ["subject", "fx_vehicle"], as_dict=True) or frappe._dict()
-    v = frappe.db.get_value("FX Vehicle Registry", t.get("fx_vehicle"), ["customer_name", "mobile"], as_dict=True) or {}
+    t = frappe.db.get_value("HD Ticket", b.ticket, "subject", as_dict=True) or frappe._dict()
+    # Through the resolver, not fx_vehicle directly: that field only follows a normal ticket save
+    # (audit F4, 15-Dec-2026).
+    vehicle = resolve_ticket_vehicle(b.ticket)
+    v = frappe.db.get_value("FX Vehicle Registry", vehicle, ["customer_name", "mobile"], as_dict=True) or {}
     t.update(v)
     tech_mobile = frappe.db.get_value("Employee", b.technician, "cell_number")
     slot = f"{b.from_time}-{b.to_time}"

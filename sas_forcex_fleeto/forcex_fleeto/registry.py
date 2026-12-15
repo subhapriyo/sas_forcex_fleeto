@@ -15,6 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
+from sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk import resolve_ticket_vehicle
 from sas_forcex_fleeto.forcex_fleeto.services import warranty_rules
 from sas_forcex_fleeto.forcex_fleeto.utils import business_rules
 
@@ -22,7 +23,8 @@ from sas_forcex_fleeto.forcex_fleeto.utils import business_rules
 def register_replacement(ticket: str, old_serial: str, new_serial: str, source: str):
     """Mark `old_serial` Replaced on the ticket's vehicle and add `new_serial` with the same
     warranty end date. Returns that end date."""
-    vehicle = frappe.db.get_value("HD Ticket", ticket, "fx_vehicle")
+    # Through the resolver, not fx_vehicle directly (audit F4, 15-Dec-2026).
+    vehicle = resolve_ticket_vehicle(ticket)
     if not vehicle:
         frappe.throw(_("Set the vehicle on ticket {0} first").format(ticket))
     reg = frappe.get_doc("FX Vehicle Registry", vehicle)
