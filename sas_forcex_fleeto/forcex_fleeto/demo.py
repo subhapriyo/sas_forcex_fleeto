@@ -15,14 +15,20 @@ Safety
         employees  "Demo Tech ..."
         supplier   "Demo Cell Energy Ltd"
         dealers    created only if missing; real Konnect dealers are reused and never deleted
+                   (they are moved into the Dealer group and given a DEMO distributor)
+        parties    "DEMO Distributor ..." and "DEMO C&F ..." (party codes DS-DEMO-.. / CF-DEMO-..)
+        model      "DEMO Model 60V" with a bill of materials, and its product
 
 What you get (dates are relative to today, so warranty / queue states stay valid)
+    2 distributors and 1 C&F (DEMO), each dealer linked to a distributor, so the ticket's
+      Distributor / Dealer / C&F dropdowns (filtered by customer group) have entries
+    1 vehicle model with a bill of materials; demo vehicle 4 uses it (BOM rows, warranty end)
     8 vehicles (6 lead-acid, 2 lithium; one sold 14 months ago -> battery expired)
     3 technicians, 3 calendar entries (assigned, done, transit block), 1 draft job card
     9 tickets across both lanes:
         service : Open -> Replied -> Tech Co Replied (bookable) -> Resolved -> Feedback Pending -> Closed
-        warranty: Draft (evidence missing) · Open with part override · Under Inspection + draft MIR
-                  · Under Inspection + draft Supplier RMA (lithium) · Goodwill Approval Pending
+        warranty: Draft (evidence missing) Â· Open with part override Â· Under Inspection + draft MIR
+                  Â· Under Inspection + draft Supplier RMA (lithium) Â· Goodwill Approval Pending
     1 questionnaire (5 questions, as SOW Screen 9) unless an active one already exists
     7 feedback calls: completed promoter, completed detractor, not-reachable retry,
       call-back-later hold, 3 queued
@@ -48,6 +54,21 @@ QUESTIONNAIRE = "FB-Q-DEMO-01"
 # Real Konnect dealer codes (from the 31-Oct export). Reused if they already exist.
 DEALERS = [("DL-00363", "Showroom-Damodar Green Wheel"), ("DL-00381", "Suhana Motors"), ("DL-00377", "ANF Services")]
 
+# Clearly marked demo parties (9 Dec): the ticket's dropdowns list only customers of these groups.
+DISTRIBUTORS = [("DS-DEMO-01", "DEMO Distributor Kolkata"), ("DS-DEMO-02", "DEMO Distributor Siliguri")]
+CNFS = [("CF-DEMO-01", "DEMO C&F Eastern Region")]
+DEMO_PARTY_CODE = "%-DEMO-%"
+# Demo dealer -> demo distributor (Beneficiary Distributor on the vehicle, Distributor on the ticket)
+DEALER_DISTRIBUTOR = {"DL-00363": "DS-DEMO-01", "DL-00381": "DS-DEMO-01", "DL-00377": "DS-DEMO-02"}
+
+DEMO_MODEL = "DEMO Model 60V"
+DEMO_PRODUCT = "DEMO Model 60V LI 60V 30Ah-MBK"
+# (component type, description, make, qty, warranty months): placeholders until the client's BOM arrives
+DEMO_BOM = [("Motor", "Hub motor 250 W", "DEMO Motors", 1, 24), ("Controller", "60 V controller", "DEMO Electronics", 1, 24),
+            ("Lithium-Ion Battery", "60 V 30 Ah pack", "DEMO Cells", 1, 36), ("Lithium Charger", "60 V 5 A charger", "DEMO Power", 1, 12),
+            ("Chassis", "Frame", "DEMO Frames", 1, 36), ("Other", "Mirror set", "DEMO Accessories", 2, 6)]
+DEMO_MODEL_VEHICLE = 4   # Dolon Sen (lithium, like the demo BOM): switched to the demo model to show the BOM
+
 # ASSUMPTION (decision D7): placeholder warranty months until FLEETO confirms.
 POLICIES = [("Lead-Acid Battery", 12), ("Lithium-Ion Battery", 36), ("Lithium Charger", 12), ("Lead Charger", 12),
             ("Motor", 24), ("Controller", 24), ("Chassis", 36), ("IOT Device", 12), ("Other", 12)]
@@ -62,12 +83,15 @@ def seed() -> dict:
     out = {}
     out["settings"] = _settings()
     out["dealers"] = _dealers()
+    out["parties"] = _parties()
     out["vehicles"] = _vehicles()
+    out["demo_model"] = _demo_model()
     files = _evidence_files()
     techs = _technicians()
     out["technicians"] = len(techs)
     tickets = _tickets(files)
     _helpdesk_parties(tickets)
+    out["ticket_parties"] = _ticket_parties(tickets)
     out["tickets"] = {k: frappe.db.get_value("HD Ticket", v, "fx_stage") for k, v in tickets.items()}
     out["calendar"] = _calendar(techs, tickets)
     out["inspection"] = _inspection(tickets)
@@ -105,6 +129,12 @@ def clear() -> dict:
     drop("FX Vehicle Registry", vehicles)
     drop("Employee", techs)
     drop("Supplier", frappe.get_all("Supplier", filters={"name": SUPPLIER}, pluck="name"))
+    demo_parties = frappe.get_all("Customer", filters={"fx_konnect_party_code": ["like", DEMO_PARTY_CODE]}, pluck="name")
+    for dealer in frappe.get_all("Customer", filters={"fx_distributor": ["in", demo_parties or [""]]}, pluck="name"):
+        frappe.db.set_value("Customer", dealer, "fx_distributor", None)   # real dealers stay, without the demo link
+    drop("Customer", demo_parties)
+    drop("FX Vehicle Product", frappe.get_all("FX Vehicle Product", filters={"model": DEMO_MODEL}, pluck="name"))
+    drop("FX Vehicle Model", frappe.get_all("FX Vehicle Model", filters={"name": DEMO_MODEL}, pluck="name"))
     if not frappe.db.count("FX Feedback Call", {"questionnaire": QUESTIONNAIRE}):
         drop("FX Feedback Questionnaire", frappe.get_all("FX Feedback Questionnaire", filters={"name": QUESTIONNAIRE}, pluck="name"))
     drop("File", frappe.get_all("File", filters={"file_name": ["like", "fx_demo_%"]}, pluck="name"))
@@ -159,6 +189,80 @@ def _dealers() -> list[str]:
             frappe.db.set_value("Customer", existing, "customer_group", "Dealer")
         names.append(existing)
     return names
+
+
+def _customer(code: str, name: str, group: str) -> str:
+    """A demo party in its customer group; reused if the code exists (idempotent)."""
+    existing = frappe.db.get_value("Customer", {"fx_konnect_party_code": code})
+    if existing:
+        frappe.db.set_value("Customer", existing, "customer_group", group)
+        return existing
+    c = frappe.get_doc({"doctype": "Customer", "customer_name": name, "customer_type": "Company",
+                        "customer_group": group, "territory": _leaf("Territory", "India"), "fx_konnect_party_code": code})
+    if frappe.get_meta("Customer").has_field("gst_category"):
+        c.gst_category = "Unregistered"
+    return c.insert().name
+
+
+def _parties() -> dict:
+    """DEMO distributors and C&F in their groups; each demo dealer linked to a distributor."""
+    if not frappe.db.exists("Customer Group", "Distributor"):
+        return {"skipped": "customer groups missing: run bench migrate first"}
+    dist = {code: _customer(code, name, "Distributor") for code, name in DISTRIBUTORS}
+    cnf = [_customer(code, name, "C&F") for code, name in CNFS]
+    linked = 0
+    for dealer_code, dist_code in DEALER_DISTRIBUTOR.items():
+        dealer = frappe.db.get_value("Customer", {"fx_konnect_party_code": dealer_code})
+        if dealer and not frappe.db.get_value("Customer", dealer, "fx_distributor"):
+            frappe.db.set_value("Customer", dealer, "fx_distributor", dist[dist_code])
+            linked += 1
+    return {"distributors": list(dist.values()), "cnf": cnf, "dealers_linked": linked}
+
+
+def _demo_model() -> dict:
+    """A model with a bill of materials, and demo vehicle 4 switched to it (shows the BOM on a vehicle)."""
+    from sas_forcex_fleeto.forcex_fleeto.vehicle_masters import ensure_model, ensure_product
+
+    model = frappe.get_doc("FX Vehicle Model", ensure_model(DEMO_MODEL))
+    if not model.get("bom"):
+        for comp, desc, make, qty, months in DEMO_BOM:
+            model.append("bom", {"component_type": comp, "description": desc, "make": make, "qty": qty,
+                                 "warranty_months": months})
+        model.save(ignore_permissions=True)
+    product = ensure_product(DEMO_PRODUCT, model.name)
+    vehicle = chassis(DEMO_MODEL_VEHICLE)
+    if frappe.db.exists("FX Vehicle Registry", vehicle) and \
+            frappe.db.get_value("FX Vehicle Registry", vehicle, "model") != model.name:
+        v = frappe.get_doc("FX Vehicle Registry", vehicle)
+        v.model, v.product_name = model.name, product
+        v.save(ignore_permissions=True)
+    return {"model": model.name, "bom_rows": len(model.bom), "product": product, "vehicle": vehicle}
+
+
+def _ticket_parties(tickets: dict) -> int:
+    """Fill the ticket's current fields (Dealer, Distributor, C&F, Chassis No) from the older demo
+    fields (business partner, vehicle) that the 9-Dec clean-up hid. Display fields only, so set
+    directly; only empty ones are filled."""
+    cnf = frappe.db.get_value("Customer", {"fx_konnect_party_code": CNFS[0][0]})
+    filled = 0
+    for name in tickets.values():
+        t = frappe.db.get_value("HD Ticket", name, ["ticket_type", "fx_business_partner", "fx_vehicle", "fx_dealer",
+                                                    "fx_distributor", "fx_cnf", "fx_chassis_no"], as_dict=True)
+        values = {}
+        if t.fx_business_partner and not t.fx_dealer:
+            values["fx_dealer"] = t.fx_business_partner
+        dealer = values.get("fx_dealer") or t.fx_dealer
+        dist = frappe.db.get_value("Customer", dealer, "fx_distributor") if dealer else None
+        if dist and not t.fx_distributor:
+            values["fx_distributor"] = dist
+        if cnf and t.ticket_type == "Warranty" and not t.fx_cnf:
+            values["fx_cnf"] = cnf
+        if t.fx_vehicle and not t.fx_chassis_no:
+            values["fx_chassis_no"] = t.fx_vehicle
+        if values:
+            frappe.db.set_value("HD Ticket", name, values, update_modified=False)
+            filled += 1
+    return filled
 
 
 def _d(days_ago: int) -> str:
