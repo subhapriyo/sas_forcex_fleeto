@@ -319,6 +319,8 @@ scheduler_events = {
 doc_events = {
 	"HD Ticket": {"validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.validate_hd_ticket",
 	              "on_update": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.after_save_hd_ticket"},
+	# audit F3, 15-Dec-2026: editing a status's category must not leave its tickets behind.
+	"HD Ticket Status": {"on_update": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.resync_status_category"},
 }
 doctype_js = {"HD Ticket": "public/js/hd_ticket_fx.js"}
 doctype_list_js = {"HD Ticket": "public/js/hd_ticket_list_fx.js"}

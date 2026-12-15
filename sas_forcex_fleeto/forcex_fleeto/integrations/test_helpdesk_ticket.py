@@ -331,3 +331,36 @@ class TestReplacementKeepsEndDate(IntegrationTestCase):
         self.assertEqual(frappe.db.get_value("HD Ticket", t.name, "fx_stage"), Status.RECEIVED_FROM_SUPPLIER)
         self.assertEqual(_component(chassis, f"LI-SUPP-{tag}").warranty_end, end)
         self.assertEqual(_component(chassis, pack).status, "Replaced")
+
+
+class TestStatusCategoryResync(IntegrationTestCase):
+    """F3 (audit, 15-Dec-2026): editing a status's category on HD Ticket Status must not leave
+    the tickets already sitting in it behind - patches/sync_status_categories.py only fixed the
+    drift once; a hook (integrations/helpdesk.resync_status_category) has to catch it from here."""
+
+    STATUS = "FX Test Resync Status"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        if not frappe.db.exists("HD Ticket Status", cls.STATUS):
+            frappe.get_doc({"doctype": "HD Ticket Status", "label_agent": cls.STATUS,
+                            "category": "Open"}).insert(ignore_permissions=True)
+
+    def setUp(self):
+        # Every test starts the status back at Open, and a ticket parked on it at the same category.
+        frappe.db.set_value("HD Ticket Status", self.STATUS, "category", "Open")
+        self.ticket = ticket()
+        frappe.db.set_value("HD Ticket", self.ticket.name, {"status": self.STATUS, "status_category": "Open"},
+                            update_modified=False)
+
+    def test_changing_the_category_resyncs_tickets_already_in_that_status(self):
+        status_doc = frappe.get_doc("HD Ticket Status", self.STATUS)
+        status_doc.category = "Paused"
+        status_doc.save(ignore_permissions=True)
+        self.assertEqual(frappe.db.get_value("HD Ticket", self.ticket.name, "status_category"), "Paused")
+
+    def test_saving_the_status_without_changing_the_category_touches_nothing(self):
+        status_doc = frappe.get_doc("HD Ticket Status", self.STATUS)
+        status_doc.save(ignore_permissions=True)  # no category change: the hook should no-op
+        self.assertEqual(frappe.db.get_value("HD Ticket", self.ticket.name, "status_category"), "Open")

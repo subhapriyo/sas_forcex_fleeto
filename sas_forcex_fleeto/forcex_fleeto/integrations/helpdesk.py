@@ -21,6 +21,7 @@ Design (decided by the Helpdesk trial, 05-Nov-2026, helpdesk v1.30.2):
 Wiring (hooks.py):
     doc_events["HD Ticket"]["validate"] -> validate_hd_ticket
     doc_events["HD Ticket"]["on_update"] -> after_save_hd_ticket (stage note in the activity feed)
+    doc_events["HD Ticket Status"]["on_update"] -> resync_status_category (audit F3, 15-Dec-2026)
     after_migrate                        -> setup  (fields, types, template, form script)
     doctype_js["HD Ticket"]              -> public/js/hd_ticket_fx.js
 """
@@ -293,6 +294,22 @@ def _mirror_stage_in_status(doc):
     if doc.status != status:
         doc.status = status
         doc.status_category = frappe.get_cached_value("HD Ticket Status", status, "category") or doc.status_category
+
+
+def resync_status_category(doc, method=None):
+    """A ticket's status_category is only ever set when ITS status changes (_mirror_stage_in_status
+    above, and Helpdesk's own before_validate); editing the category on HD Ticket Status leaves
+    every ticket already sitting in that status with the old one until it next moves (audit F3,
+    15-Dec-2026 - patches/sync_status_categories.py fixed this once, but only once).
+
+    Hooked on HD Ticket Status's on_update: when the category actually changed, every ticket
+    whose status is this one is updated in a single bulk UPDATE (cheap, and nothing else about
+    the ticket - its stage, its modified date - changes).
+    """
+    before = doc.get_doc_before_save()
+    if not before or before.category == doc.category:
+        return
+    frappe.db.set_value("HD Ticket", {"status": doc.name}, "status_category", doc.category, update_modified=False)
 
 
 def _keep_system_part_fields(doc, before):
