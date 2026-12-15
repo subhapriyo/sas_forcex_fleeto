@@ -231,6 +231,9 @@ function selectInForm(field_, value) {
   // the one just created in the Customer field, instead of leaving the user to find and pick
   // it by hand. The field is a live-search combobox (fresh query on every keystroke), so
   // typing the name both re-fetches the list and surfaces the new record in it.
+  // Widened 10 x 150ms (1.5s) to 20 x 200ms (4s) - audit found 16-Dec-2026 that the
+  // combobox's own list refresh does not always land inside the old, shorter window, so the
+  // name was typed into the field but never got highlighted/selected in the dropdown.
   const field = fxFindFormField(field_);
   if (!field) return;
   field.focus();
@@ -239,9 +242,9 @@ function selectInForm(field_, value) {
     const option = Array.from(document.querySelectorAll('[role="option"]'))
       .find((o) => o.textContent.trim() === value);
     if (option) { option.click(); return; }
-    if (attemptsLeft > 0) setTimeout(() => tryClick(attemptsLeft - 1), 150);
+    if (attemptsLeft > 0) setTimeout(() => tryClick(attemptsLeft - 1), 200);
   };
-  tryClick(10);
+  tryClick(20);
 }
 function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selectInFormField, fillInFormField, call, toast }) {
   const overlay = document.createElement("div");
@@ -342,7 +345,11 @@ async function setupForm({ doc, call, toast }) {
     fillInFormField: { name: "fx_chassis_no", label: "Chassis No" }, call, toast }) };
   const newCustomer = { label: "+ Add Customer", onClick: () => quickCreatePopup({
     title: "Add Customer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
-    doctype: "Customer", fieldname: "customer_name",
+    // HD Ticket.customer links to HD Customer (Helpdesk's own customer/org doctype), not to
+    // plain ERPNext Customer - inserting into Customer left new entries invisible to the
+    // Customers list and to this very field's dropdown (bug found 16-Dec-2026, live-browser +
+    // doctype audit). HD Customer.after_insert() still auto-creates the linked ERPNext Customer.
+    doctype: "HD Customer", fieldname: "customer_name",
     selectInFormField: { name: "customer", label: "Customer" }, call, toast }) };
   if (doc && !doc.name) return { actions: [newVehicle, newCustomer] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };

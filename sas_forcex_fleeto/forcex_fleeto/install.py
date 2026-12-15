@@ -130,7 +130,19 @@ def grant_bulk_import():
 # own equivalent gap is fixed in its doctype JSON instead, since that DocType is FLEETO's own
 # and is hand-maintained there (see tools/doctype_specs.py's header note) - we never edit
 # Customer's JSON, so its grant goes through Custom DocPerm here, same as grant_bulk_import.
-QUICK_CREATE_RIGHTS = {"Customer": ("FX Coordinator", "FX Technical Coordinator")}
+# Audit finding, 16-Dec-2026: the "+ Add Customer" popup actually inserts into HD Customer, not
+# Customer (see integrations/helpdesk.py's newCustomer) - HD Customer's own base permissions
+# grant create only to Administrator/System Manager/Agent Manager, so FX Coordinator and FX
+# Technical Coordinator need the same Custom DocPerm grant here that Customer already has.
+# Customer's own grant is kept: HD Customer.after_insert() auto-creates a linked Customer under
+# the same session, via frappe.get_doc(...).insert(ignore_permissions=True) - that insert
+# doesn't need the agent's own Customer create right, but leaving the existing grant in place
+# is harmless and avoids reopening this audit finding if anything else still inserts a plain
+# Customer directly.
+QUICK_CREATE_RIGHTS = {
+    "Customer": ("FX Coordinator", "FX Technical Coordinator"),
+    "HD Customer": ("FX Coordinator", "FX Technical Coordinator"),
+}
 
 
 def grant_quick_create_rights():

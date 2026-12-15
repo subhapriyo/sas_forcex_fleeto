@@ -42,6 +42,15 @@ class TestInstallConfig(unittest.TestCase):
         self.assertEqual(set(install.QUICK_CREATE_RIGHTS["Customer"]),
                          {"FX Coordinator", "FX Technical Coordinator"})
 
+    def test_coordinators_can_create_an_hd_customer_from_the_quick_create_popup(self):
+        # audit finding, 16-Dec-2026: the "+ Add Customer" popup inserts into HD Customer, not
+        # Customer (HD Ticket.customer links to HD Customer) - HD Customer's base permissions
+        # grant create only to Administrator/System Manager/Agent Manager, so the same two
+        # Coordinator roles need the same Custom DocPerm grant here that Customer already has.
+        self.assertIn("HD Customer", install.QUICK_CREATE_RIGHTS)
+        self.assertEqual(set(install.QUICK_CREATE_RIGHTS["HD Customer"]),
+                         {"FX Coordinator", "FX Technical Coordinator"})
+
     def test_coordinators_can_create_an_fx_vehicle_registry_from_the_quick_create_popup(self):
         # Same audit finding, same date - but FX Vehicle Registry is hand-maintained in its own
         # JSON (tools/doctype_specs.py's header forbids regenerating it), not through install.py's

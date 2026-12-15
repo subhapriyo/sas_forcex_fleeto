@@ -89,9 +89,21 @@ class TestTicketButtons(unittest.TestCase):
         s = hd.FORM_SCRIPT
         self.assertIn('doctype: "FX Vehicle Registry"', s)
         self.assertIn('fieldname: "chassis_no"', s)
-        self.assertIn('doctype: "Customer"', s)
+        self.assertIn('doctype: "HD Customer"', s)
         self.assertIn('fieldname: "customer_name"', s)
         self.assertIn("frappe.client.insert", s)
+
+    def test_add_customer_creates_an_hd_customer_not_a_plain_customer(self):
+        # audit finding, 16-Dec-2026: HD Ticket.customer links to HD Customer (Helpdesk's own
+        # customer/org doctype, confirmed via hd_ticket.json's "customer" field options), not to
+        # plain ERPNext Customer. HD Customer.after_insert() auto-creates a linked ERPNext
+        # Customer one-way, but there is no reverse sync - so a quick-create that inserted into
+        # "Customer" directly was invisible to the Customers list and to the ticket's own
+        # Customer field dropdown, however long selectInForm's retry window ran. Insert into the
+        # doctype the ticket field actually links to.
+        s = hd.FORM_SCRIPT
+        self.assertNotIn('doctype: "Customer", fieldname: "customer_name"', s)
+        self.assertIn('doctype: "HD Customer", fieldname: "customer_name"', s)
 
     def test_new_vehicle_and_add_customer_offered_on_new_and_existing_tickets(self):
         # client ask, 15-Dec-2026: "+ New vehicle" also on the ticket detail page, not only New Ticket.
@@ -113,6 +125,15 @@ class TestTicketButtons(unittest.TestCase):
         # New Ticket and an existing ticket - not left for the user to find and pick by hand.
         s = hd.FORM_SCRIPT
         self.assertIn('selectInFormField: { name: "customer", label: "Customer" }', s)
+
+    def test_select_in_form_keeps_trying_past_the_old_1_5s_window(self):
+        # audit finding, 16-Dec-2026: the live-search combobox does not always refresh in
+        # time for the old 10 attempts x 150ms (1.5s) window, so the just-created customer
+        # was typed into the field but never got highlighted/selected in the dropdown. Give
+        # it more time before giving up silently.
+        s = hd.FORM_SCRIPT
+        self.assertIn("tryClick(20)", s)
+        self.assertIn("tryClick(attemptsLeft - 1), 200)", s)
         self.assertIn("selectInForm", s)
 
     def test_new_vehicle_chassis_is_filled_into_the_chassis_field_after_saving(self):
