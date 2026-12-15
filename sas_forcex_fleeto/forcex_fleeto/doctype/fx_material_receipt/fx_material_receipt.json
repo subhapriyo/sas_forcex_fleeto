@@ -36,7 +36,7 @@
    "fieldname": "component_type",
    "fieldtype": "Select",
    "label": "Component Type",
-   "options": "Lead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nOther",
+   "options": "Lead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nColour Part\nBlack Part\nMechanical Part\nElectrical Part\nAccessories\nOther",
    "reqd": 1,
    "idx": 4
   },

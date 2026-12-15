@@ -1,6 +1,5 @@
 """Guard-rail tests: catch "added a value in one place but not the other"."""
 
-import glob
 import json
 import os
 import unittest
@@ -29,11 +28,18 @@ class TestConstantsSync(unittest.TestCase):
     def test_every_track_is_defined(self):
         self.assertEqual(set(ticket_flow.TRANSITIONS), set(TicketType.values()))
 
+    # Every DocType whose component_type Select mirrors the enum (Annex 1A, 15-Dec-2026:
+    # was only fx_material_inspection - the five Annex 1A part types going into the enum
+    # without going into the other five doctypes would have passed unnoticed).
+    COMPONENT_TYPE_DOCTYPES = ("fx_claimed_part", "fx_material_inspection", "fx_material_receipt",
+                              "fx_model_bom_item", "fx_vehicle_component", "fx_warranty_policy")
+
     def test_doctype_select_options_match_constants(self):
         """If a DocType JSON exists (after `bench export`), its Select options
         for status / component_type must equal the Python enums."""
         enums = {"component_type": set(ComponentType.values())}
-        for path in glob.glob(os.path.join(DOCTYPE_DIR, "fx_material_inspection", "fx_material_inspection.json")):
+        paths = [os.path.join(DOCTYPE_DIR, d, f"{d}.json") for d in self.COMPONENT_TYPE_DOCTYPES]
+        for path in [p for p in paths if os.path.exists(p)]:
             with open(path) as f:
                 fields = {d["fieldname"]: d for d in json.load(f)["fields"]}
             for name, expected in enums.items():

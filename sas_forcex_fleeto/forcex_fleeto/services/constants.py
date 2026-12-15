@@ -60,6 +60,13 @@ class ComponentType(StrEnum):
     CONTROLLER = "Controller"
     CHASSIS = "Chassis"
     IOT = "IOT Device"
+    # Cosmetic/body and mechanical parts (Annex 1A, 15-Dec-2026) - no bench check or supplier
+    # lane of their own, so they route through the factory workbench like Other.
+    COLOUR_PART = "Colour Part"
+    BLACK_PART = "Black Part"
+    MECHANICAL_PART = "Mechanical Part"
+    ELECTRICAL_PART = "Electrical Part"
+    ACCESSORIES = "Accessories"
     OTHER = "Other"
 
 
@@ -82,6 +89,11 @@ COMPONENT_ROUTE: dict[str, WarrantyRoute] = {
     ComponentType.CONTROLLER: WarrantyRoute.FACTORY,
     ComponentType.CHASSIS: WarrantyRoute.FACTORY,
     ComponentType.IOT: WarrantyRoute.FACTORY,
+    ComponentType.COLOUR_PART: WarrantyRoute.FACTORY,
+    ComponentType.BLACK_PART: WarrantyRoute.FACTORY,
+    ComponentType.MECHANICAL_PART: WarrantyRoute.FACTORY,
+    ComponentType.ELECTRICAL_PART: WarrantyRoute.FACTORY,
+    ComponentType.ACCESSORIES: WarrantyRoute.FACTORY,
     ComponentType.OTHER: WarrantyRoute.FACTORY,
 }
 

@@ -20,7 +20,7 @@
    "fieldname": "component_type",
    "fieldtype": "Select",
    "label": "Component Type",
-   "options": "\nLead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nOther",
+   "options": "\nLead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nColour Part\nBlack Part\nMechanical Part\nElectrical Part\nAccessories\nOther",
    "in_list_view": 1,
    "columns": 2,
    "description": "Filled from Konnect when the serial is on the vehicle",
