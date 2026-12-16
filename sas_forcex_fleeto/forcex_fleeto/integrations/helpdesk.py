@@ -367,6 +367,45 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, extra
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
   input.focus();
 }
+function fxShowInvoiceHierarchy(rows) {
+  // client ask, 16-Dec-2026: read-only popup for "View Invoice Hierarchy" - same overlay/
+  // Escape/backdrop-close pattern as quickCreatePopup above, but no input or Save (nothing
+  // here is editable - it is a read-only view of FX Vehicle Registry's invoice chain).
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;"
+    + "justify-content:center;padding:16px;background:rgba(15,23,42,.45);"
+    + "font-family:inherit;animation:fxFadeIn .12s ease-out;";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const rowsHtml = (rows && rows.length)
+    ? rows.map((r) => '<tr><td style="padding:8px 10px;color:#334155;">' + esc(r.label) + "</td>"
+        + '<td style="padding:8px 10px;color:#0f172a;font-weight:500;">' + esc(r.invoice_no) + "</td>"
+        + '<td style="padding:8px 10px;color:#64748b;white-space:nowrap;">' + esc(r.invoice_date || "") + "</td></tr>").join("")
+    : '<tr><td colspan="3" style="padding:10px;color:#64748b;">No invoices recorded for this vehicle yet.</td></tr>';
+  overlay.innerHTML = `
+    <style>
+      .fx-ih-card { width: 100%; max-width: 440px; background: #fff; border-radius: 14px;
+        padding: 24px; box-shadow: 0 20px 48px rgba(15,23,42,.22); animation: fxPopIn .15s ease-out; }
+      .fx-ih-title { font-size: 15px; font-weight: 600; color: #0f172a; margin: 0 0 14px; }
+      .fx-ih-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .fx-ih-table tr + tr { border-top: 1px solid #eef1f6; }
+      .fx-ih-row { display: flex; justify-content: flex-end; margin-top: 18px; }
+      .fx-ih-btn { padding: 8px 16px; font-size: 13px; font-weight: 500; border-radius: 8px;
+        border: 1px solid #d8dee8; background: #fff; color: #334155; cursor: pointer; }
+      .fx-ih-btn:hover { background: #f8fafc; }
+      @media (max-width: 420px) { .fx-ih-card { max-width: 100%; padding: 20px; } }
+    </style>
+    <div class="fx-ih-card" role="dialog" aria-modal="true">
+      <p class="fx-ih-title">Invoice Hierarchy</p>
+      <table class="fx-ih-table">${rowsHtml}</table>
+      <div class="fx-ih-row"><button type="button" class="fx-ih-btn">Close</button></div>
+    </div>`;
+  document.body.appendChild(overlay);
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  const close = () => { document.removeEventListener("keydown", onKey); overlay.remove(); };
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+  overlay.querySelector(".fx-ih-btn").onclick = close;
+}
 """
 
 FORM_SCRIPT = """
@@ -437,6 +476,30 @@ async function setupForm({ doc, call, toast }) {
     refresh();
   };
   showVehicleSummary();
+  // client ask, 16-Dec-2026: "View Invoice Hierarchy" beside Chassis No - same polling/
+  // idempotency pattern as the Model/Colour line above, and available on New Ticket and an
+  // existing ticket alike (not gated by ticket_type, matching showVehicleSummary's placement).
+  const showInvoiceHierarchyLink = () => {
+    const field = fxFindFormField({ name: "fx_chassis_no", label: "Chassis No" });
+    if (!field) { setTimeout(showInvoiceHierarchyLink, 200); return; }
+    if (field.dataset.fxInvoiceHierarchy) return;
+    field.dataset.fxInvoiceHierarchy = "1";
+    const link = document.createElement("button");
+    link.type = "button";
+    link.textContent = "View Invoice Hierarchy";
+    link.style.cssText = "font-size:12px;color:#2563eb;background:none;border:none;padding:0;"
+      + "margin-top:2px;cursor:pointer;text-decoration:underline;display:block;";
+    const wrap = field.closest("[data-fieldname]") || field.parentElement;
+    (wrap.parentElement || wrap).appendChild(link);
+    link.onclick = () => {
+      const chassis = (field.value || "").trim();
+      if (!chassis) return;
+      call(api + "invoice_hierarchy", { chassis_no: chassis })
+        .then((rows) => fxShowInvoiceHierarchy(rows || []))
+        .catch(() => toast.error("Could not load invoice hierarchy"));
+    };
+  };
+  showInvoiceHierarchyLink();
   if (doc && !doc.name) return { actions: [] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
   const LABELS = __LABELS__;
@@ -452,8 +515,14 @@ async function setupForm({ doc, call, toast }) {
       : run("set_stage", { ticket: doc.name, stage }, "Moved to " + stage),
   }));
   // Parts, evidence and linked documents open in a panel on this page (public/js/fleeto_helpdesk.js).
-  actions.push({ label: "Parts & evidence", onClick: () => window.fxClaimPanel
-    ? window.fxClaimPanel(doc.name) : toast.error("Reload the page to open Parts & evidence") });
+  // Warranty-only (client flagged, 16-Dec-2026): the FRD's process-flow diagram puts the whole
+  // parts/material-inspection/supplier-return chain on the Warranty lane only - the Service lane
+  // never touches it, and the claim panel itself only ever draws parts for a Warranty claim. A
+  // Service ticket showing this button anyway opened an empty, confusing panel.
+  if (doc.ticket_type === "Warranty") {
+    actions.push({ label: "Parts & evidence", onClick: () => window.fxClaimPanel
+      ? window.fxClaimPanel(doc.name) : toast.error("Reload the page to open Parts & evidence") });
+  }
   return { actions };
 }
 """.replace("__LABELS__", json.dumps(STAGE_ACTION_LABELS)).replace("__QUICK_CREATE_POPUP__", QUICK_CREATE_POPUP.strip())
@@ -661,6 +730,48 @@ def vehicle_summary(chassis_no: str) -> dict:
     if not chassis:
         return {}
     return frappe.db.get_value("FX Vehicle Registry", chassis, ["model", "colour"], as_dict=True) or {}
+
+
+@frappe.whitelist()
+def invoice_hierarchy(chassis_no: str) -> list[dict]:
+    """Konnect -> Primary invoice chain for the "View Invoice Hierarchy" button on the
+    Helpdesk sidebar (client ask, 16-Dec-2026 - FRD's Warranty Ticket screen). Read-only,
+    ordered from the sale record (Konnect) up through the supply chain to the Primary invoice;
+    a level with no invoice number recorded is left out rather than shown as a blank row -
+    client confirmed "all 5, skip blanks", 16-Dec-2026."""
+    chassis = normalise_chassis(chassis_no)
+    if not chassis:
+        return []
+    v = frappe.db.get_value(
+        "FX Vehicle Registry",
+        chassis,
+        [
+            "konnect_invoice_no", "konnect_invoice_date",
+            "showroom_invoice_no", "invoice_date",
+            "dist_invoice_no", "dist_invoice_date",
+            "cnf_invoice_no", "cnf_invoice_date",
+            "primary_invoice_no", "primary_invoice_date",
+        ],
+        as_dict=True,
+    )
+    if not v:
+        return []
+    levels = [
+        ("Konnect Invoice", v.konnect_invoice_no, v.konnect_invoice_date),
+        ("Customer Invoice", v.showroom_invoice_no, v.invoice_date),
+        ("Distributor Invoice", v.dist_invoice_no, v.dist_invoice_date),
+        ("C&F Invoice", v.cnf_invoice_no, v.cnf_invoice_date),
+        ("Primary Invoice", v.primary_invoice_no, v.primary_invoice_date),
+    ]
+    return [
+        {
+            "label": label,
+            "invoice_no": no,
+            "invoice_date": frappe.utils.formatdate(date) if date else None,
+        }
+        for label, no, date in levels
+        if no
+    ]
 
 
 @frappe.whitelist()

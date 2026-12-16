@@ -72,6 +72,19 @@ class TestTicketButtons(unittest.TestCase):
         self.assertIn('"Parts & evidence"', s)
         self.assertIn("fxClaimPanel", s)  # opens the panel inside Helpdesk
 
+    def test_parts_and_evidence_button_is_warranty_only(self):
+        # client flagged, 16-Dec-2026: the button showed on Service tickets too, where the claim
+        # panel never draws parts (Warranty-only per the FRD process-flow diagram - the parts/
+        # material-inspection/supplier-return chain lives only on the Warranty lane there), so a
+        # Service-ticket user saw a button that opened an empty, confusing panel.
+        s = hd.FORM_SCRIPT
+        push_at = s.index('label: "Parts & evidence"')
+        gate_at = s.rindex('doc.ticket_type === "Warranty"', 0, push_at)
+        if_at = s.rindex("if (", 0, push_at)
+        self.assertGreater(gate_at, -1)
+        self.assertLess(if_at, push_at)
+        self.assertLess(gate_at, push_at)
+
     def test_header_quick_create_buttons_are_gone(self):
         # client ask, 16-Dec-2026: replace the two header buttons with an inline "+" beside
         # each field they used to duplicate (Customer, and now also Distributor/Dealer/C&F/
@@ -257,6 +270,29 @@ class TestVehicleSummaryDisplay(unittest.TestCase):
     def test_refreshes_when_the_field_loses_focus(self):
         s = hd.FORM_SCRIPT
         self.assertIn('addEventListener("blur"', s)
+
+
+class TestInvoiceHierarchyDisplay(unittest.TestCase):
+    """client ask, 16-Dec-2026: "View Invoice Hierarchy" beside Chassis No, showing the
+    Konnect -> Primary invoice chain for that vehicle (FRD's Warranty Ticket screen).
+    All 5 levels, skipping any with no invoice number - client confirmed, 16-Dec-2026."""
+
+    def test_form_script_has_the_link_and_calls_invoice_hierarchy(self):
+        s = hd.FORM_SCRIPT
+        self.assertIn("View Invoice Hierarchy", s)
+        self.assertIn('call(api + "invoice_hierarchy"', s)
+        self.assertIn("fxShowInvoiceHierarchy", s)
+
+    def test_only_added_once_per_page(self):
+        s = hd.FORM_SCRIPT
+        self.assertIn("dataset.fxInvoiceHierarchy", s)
+
+    def test_modal_closes_on_escape_and_backdrop_like_the_other_popups(self):
+        s = hd.FORM_SCRIPT
+        block = s[s.index("function fxShowInvoiceHierarchy"):]
+        self.assertIn('e.key === "Escape"', block)
+        self.assertIn("e.target === overlay", block)
+        self.assertIn("removeEventListener", block)
 
 
 class TestClaimPanelRules(unittest.TestCase):
