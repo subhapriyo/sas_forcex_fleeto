@@ -241,6 +241,24 @@ class TestInlineQuickCreateButtons(unittest.TestCase):
         self.assertIn("dataset.fxQuickCreate", s)
 
 
+class TestVehicleSummaryDisplay(unittest.TestCase):
+    """client ask, 16-Dec-2026: Model/Colour shown next to Chassis No once it resolves to a
+    known vehicle (FRD's auto-populated Model/Color on the Warranty Ticket screen)."""
+
+    def test_form_script_calls_vehicle_summary(self):
+        s = hd.FORM_SCRIPT
+        self.assertIn('call(api + "vehicle_summary"', s)
+
+    def test_only_added_once_per_page(self):
+        s = hd.FORM_SCRIPT
+        self.assertIn("showVehicleSummary", s)
+        self.assertIn("dataset.fxVehicleSummary", s)
+
+    def test_refreshes_when_the_field_loses_focus(self):
+        s = hd.FORM_SCRIPT
+        self.assertIn('addEventListener("blur"', s)
+
+
 class TestClaimPanelRules(unittest.TestCase):
     """Parts and evidence edited from Helpdesk: only safe fields, only new parts removed."""
 

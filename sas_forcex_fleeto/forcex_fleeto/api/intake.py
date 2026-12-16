@@ -5,7 +5,7 @@ import frappe
 from sas_forcex_fleeto.forcex_fleeto.services.konnect_parser import normalize_mobile
 
 MAX_HITS = 10
-FIELDS = ["name", "customer_name", "mobile", "model", "konnect_invoice_no", "invoice_date", "dealer"]
+FIELDS = ["name", "customer_name", "mobile", "model", "colour", "konnect_invoice_no", "invoice_date", "dealer"]
 
 
 @frappe.whitelist()

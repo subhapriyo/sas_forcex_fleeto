@@ -413,6 +413,30 @@ async function setupForm({ doc, call, toast }) {
         fillInFormField: { name: "fx_chassis_no", label: "Chassis No" }, call, toast }) });
   };
   addInlineQuickCreateButtons();
+  // client ask, 16-Dec-2026: Model/Colour shown next to Chassis No once it resolves to a
+  // known vehicle in Konnect - auto-populated, never typed. Same polling pattern as the "+"
+  // buttons above (New Ticket\'s field grid can still be mounting when this first runs), and
+  // the same idempotency guard, so a stage-change reload does not stack a second line.
+  const showVehicleSummary = () => {
+    const field = fxFindFormField({ name: "fx_chassis_no", label: "Chassis No" });
+    if (!field) { setTimeout(showVehicleSummary, 200); return; }
+    if (field.dataset.fxVehicleSummary) return;
+    field.dataset.fxVehicleSummary = "1";
+    const info = document.createElement("div");
+    info.style.cssText = "font-size:12px;color:#6b7280;margin-top:2px;";
+    const wrap = field.closest("[data-fieldname]") || field.parentElement;
+    (wrap.parentElement || wrap).appendChild(info);
+    const refresh = () => {
+      const chassis = (field.value || "").trim();
+      if (!chassis) { info.textContent = ""; return; }
+      call(api + "vehicle_summary", { chassis_no: chassis }).then((v) => {
+        info.textContent = v && v.model ? "Model: " + v.model + (v.colour ? " \u00b7 Colour: " + v.colour : "") : "";
+      }).catch(() => { info.textContent = ""; });
+    };
+    field.addEventListener("blur", refresh);
+    refresh();
+  };
+  showVehicleSummary();
   if (doc && !doc.name) return { actions: [] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
   const LABELS = __LABELS__;
@@ -626,6 +650,17 @@ def can_quick_create() -> bool:
     if frappe.session.user == "Administrator":
         return True
     return bool(set(frappe.get_roles()) & (QUICK_CREATE_ROLES | {"System Manager"}))
+
+
+@frappe.whitelist()
+def vehicle_summary(chassis_no: str) -> dict:
+    """Model and Colour for the Chassis No field on the Helpdesk sidebar (client ask,
+    16-Dec-2026 - FRD's auto-populated Model/Color on the Warranty Ticket screen). Read-only
+    lookup against FX Vehicle Registry, already populated by the Konnect sync - no new data."""
+    chassis = normalise_chassis(chassis_no)
+    if not chassis:
+        return {}
+    return frappe.db.get_value("FX Vehicle Registry", chassis, ["model", "colour"], as_dict=True) or {}
 
 
 @frappe.whitelist()
