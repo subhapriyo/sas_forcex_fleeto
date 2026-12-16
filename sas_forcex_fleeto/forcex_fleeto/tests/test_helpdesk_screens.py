@@ -71,8 +71,16 @@ class TestTicketButtons(unittest.TestCase):
         s = hd.FORM_SCRIPT
         self.assertIn('"Parts & evidence"', s)
         self.assertIn("fxClaimPanel", s)  # opens the panel inside Helpdesk
-        self.assertIn('"+ New vehicle"', s)
-        self.assertIn('"+ Add Customer"', s)
+
+    def test_header_quick_create_buttons_are_gone(self):
+        # client ask, 16-Dec-2026: replace the two header buttons with an inline "+" beside
+        # each field they used to duplicate (Customer, and now also Distributor/Dealer/C&F/
+        # Chassis No).
+        s = hd.FORM_SCRIPT
+        self.assertNotIn('"+ New vehicle"', s)
+        self.assertNotIn('"+ Add Customer"', s)
+        self.assertNotIn("actions.push(newVehicle, newCustomer)", s)
+        self.assertNotIn("return { actions: [newVehicle, newCustomer] }", s)
 
     def test_one_screen_no_trip_to_the_desk_ticket(self):
         # client ask, 15-Dec-2026: creating a vehicle/customer must not leave the ticket screen -
@@ -101,15 +109,22 @@ class TestTicketButtons(unittest.TestCase):
         # "Customer" directly was invisible to the Customers list and to the ticket's own
         # Customer field dropdown, however long selectInForm's retry window ran. Insert into the
         # doctype the ticket field actually links to.
+        # 16-Dec-2026: Distributor/Dealer/C&F now legitimately share doctype "Customer" (each
+        # with its own customer_group extraFields), so the check is scoped to the Customer
+        # field's own quick-create block, not to FORM_SCRIPT as a whole.
         s = hd.FORM_SCRIPT
-        self.assertNotIn('doctype: "Customer", fieldname: "customer_name"', s)
-        self.assertIn('doctype: "HD Customer", fieldname: "customer_name"', s)
+        block = s[s.index('title: "Add Customer"'):s.index('title: "Add Distributor"')]
+        self.assertNotIn('doctype: "Customer", fieldname: "customer_name"', block)
+        self.assertIn('doctype: "HD Customer", fieldname: "customer_name"', block)
 
-    def test_new_vehicle_and_add_customer_offered_on_new_and_existing_tickets(self):
-        # client ask, 15-Dec-2026: "+ New vehicle" also on the ticket detail page, not only New Ticket.
+    def test_inline_buttons_are_added_on_new_and_existing_tickets_alike(self):
+        # client ask, 15-Dec-2026 (carried into the 16-Dec inline-button rework): available on
+        # the ticket detail page too, not only New Ticket - the fields they sit beside are not
+        # gated by ticket_type, so the buttons must be added before that early-return.
         s = hd.FORM_SCRIPT
-        self.assertIn("if (doc && !doc.name) return { actions: [newVehicle, newCustomer] };", s)
-        self.assertIn("actions.push(newVehicle, newCustomer);", s)
+        add_at = s.index("addInlineQuickCreateButtons()")
+        gate_at = s.index('["Service", "Warranty"].includes(doc.ticket_type)')
+        self.assertLess(add_at, gate_at)
 
     def test_quick_create_checks_for_a_duplicate_before_saving(self):
         # client ask, 15-Dec-2026: "also check duplicate entry" - look the value up first and
@@ -179,6 +194,51 @@ class TestTicketButtons(unittest.TestCase):
         self.assertEqual(hd.STAGE_ACTION_LABELS["Replied"], "Mark as Replied")
         self.assertEqual(hd.STAGE_ACTION_LABELS["Closed"], "Close Ticket")
         self.assertIn(hd.json.dumps(hd.STAGE_ACTION_LABELS), hd.FORM_SCRIPT)
+
+
+class TestInlineQuickCreateButtons(unittest.TestCase):
+    """16-Dec-2026 scope: a "+" beside Customer/Distributor/Dealer/C&F/Chassis No instead of
+    the two header buttons, hidden entirely (not shown-then-failing) for the wrong role."""
+
+    def test_can_quick_create_is_checked_once_before_any_button_is_added(self):
+        s = hd.FORM_SCRIPT
+        self.assertIn('call(api + "can_quick_create")', s)
+        checked_at = s.index('call(api + "can_quick_create")')
+        added_at = s.index("addInlineQuickCreateButtons()")
+        self.assertLess(checked_at, added_at)
+
+    def test_a_disallowed_role_gets_no_button_at_all(self):
+        # client ask, 15-Dec-2026 (role-gating UX, 16-Dec): hidden, not rendered-then-refused.
+        s = hd.FORM_SCRIPT
+        self.assertIn("if (!mayQuickCreate) return;", s)
+
+    def test_five_fields_each_get_an_inline_button(self):
+        s = hd.FORM_SCRIPT
+        for fieldname in ("customer", "fx_distributor", "fx_dealer", "fx_cnf", "fx_chassis_no"):
+            self.assertIn(f'name: "{fieldname}"', s)
+
+    def test_distributor_dealer_cnf_stamp_their_own_customer_group(self):
+        # these three share Customer as their doctype, so the party group has to be stamped on
+        # the way in - otherwise none of the three would show up filtered by their own dropdown.
+        s = hd.FORM_SCRIPT
+        self.assertIn('extraFields: { customer_group: "Distributor" }', s)
+        self.assertIn('extraFields: { customer_group: "Dealer" }', s)
+        self.assertIn('extraFields: { customer_group: "C&F" }', s)
+
+    def test_extra_fields_are_merged_into_the_duplicate_check_and_the_insert(self):
+        # a customer_group-stamped duplicate check that ignored extraFields could find a
+        # same-named Dealer and silently block a legitimately distinct Distributor.
+        s = hd.FORM_SCRIPT
+        self.assertIn("...extraFields", s)
+        self.assertIn('filters: { [fieldname]: value, ...extraFields }', s)
+        self.assertIn('doc: { doctype, [fieldname]: value, ...extraFields }', s)
+
+    def test_inline_button_is_only_added_once(self):
+        # setupForm can run again on the same page (e.g. after a stage change reload) - a
+        # second pass must not stack a second "+" beside an already-handled field.
+        s = hd.FORM_SCRIPT
+        self.assertIn("fxAddQuickCreateButton", s)
+        self.assertIn("dataset.fxQuickCreate", s)
 
 
 class TestClaimPanelRules(unittest.TestCase):

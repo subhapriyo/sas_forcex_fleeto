@@ -59,6 +59,12 @@ PART_DOCTYPE = "FX Claimed Part"
 # ASSUMPTION (decision D3): the MD's goodwill approval is recorded by the Operations Head.
 GOODWILL_APPROVER_ROLE = "FX Operations Head"
 
+# Client answer, 16-Dec-2026: "all six FX roles" = the six roles from the FRD deck (slide 4)
+# that existed before the 13-Nov Business Partner tiers (FX C&F, FX Distributor, ...) were
+# added. These six may see the inline "+" quick-create buttons on HD Ticket.
+QUICK_CREATE_ROLES = {"FX CRM", "FX Coordinator", "FX Technical Coordinator",
+                      "FX Warranty Service Head", "FX Operations Head", "FX Business Partner"}
+
 # HD Ticket attach field -> evidence key understood by services/warranty_rules
 EVIDENCE = {"fx_customer_invoice": "customer_invoice", "fx_distributor_invoice": "distributor_invoice",
             "fx_tally_invoice": "tally_invoice", "fx_component_photo": "component_photo",
@@ -221,15 +227,15 @@ function fxSetNativeValue(el, value) {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 function fillInForm(field_, value) {
-  // Client ask, 15-Dec-2026: after "+ New vehicle" saves, put the chassis straight into the
-  // Chassis No field - a plain textbox - instead of leaving the user to type it again.
+  // Client ask, 15-Dec-2026: after a vehicle quick-create saves, put the chassis straight
+  // into the Chassis No field - a plain textbox - instead of leaving the user to type it again.
   const field = fxFindFormField(field_);
   if (field) fxSetNativeValue(field, value);
 }
 function selectInForm(field_, value) {
-  // Client ask, 15-Dec-2026: after "+ Add Customer" saves, fetch the latest list and select
-  // the one just created in the Customer field, instead of leaving the user to find and pick
-  // it by hand. The field is a live-search combobox (fresh query on every keystroke), so
+  // Client ask, 15-Dec-2026: after a quick-create saves, fetch the latest list and select
+  // the one just created in its own field, instead of leaving the user to find and pick it
+  // by hand. The field is a live-search combobox (fresh query on every keystroke), so
   // typing the name both re-fetches the list and surfaces the new record in it.
   // Widened 10 x 150ms (1.5s) to 20 x 200ms (4s) - audit found 16-Dec-2026 that the
   // combobox's own list refresh does not always land inside the old, shorter window, so the
@@ -246,7 +252,36 @@ function selectInForm(field_, value) {
   };
   tryClick(20);
 }
-function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selectInFormField, fillInFormField, call, toast }) {
+function fxAddQuickCreateButton({ name, label, title, onClick }, attemptsLeft) {
+  // client ask, 16-Dec-2026: a "+" beside the field itself instead of two header buttons.
+  // New Ticket's field grid can still be mounting when setupForm first runs, so this retries
+  // on the same schedule selectInForm already uses, rather than giving up after one miss.
+  if (attemptsLeft === undefined) attemptsLeft = 20;
+  const field = fxFindFormField({ name, label });
+  if (!field) {
+    if (attemptsLeft > 0) setTimeout(() => fxAddQuickCreateButton({ name, label, title, onClick }, attemptsLeft - 1), 200);
+    return;
+  }
+  const wrap = field.closest("[data-fieldname]") || field.parentElement;
+  // Idempotent: setupForm can run again on the same page (e.g. a stage-change reload), and
+  // must not stack a second "+" beside a field it already handled.
+  if (!wrap || wrap.dataset.fxQuickCreate) return;
+  wrap.dataset.fxQuickCreate = "1";
+  wrap.style.display = "flex";
+  wrap.style.alignItems = "center";
+  wrap.style.gap = "6px";
+  field.style.flex = "1";
+  field.style.minWidth = "0";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.title = title;
+  btn.textContent = "+";
+  btn.style.cssText = "flex:none;width:26px;height:26px;border-radius:999px;border:1px solid #2563eb;"
+    + "background:#fff;color:#2563eb;font-size:16px;line-height:1;cursor:pointer;";
+  btn.onclick = onClick;
+  wrap.appendChild(btn);
+}
+function quickCreatePopup({ title, label, placeholder, doctype, fieldname, extraFields, selectInFormField, fillInFormField, call, toast }) {
   const overlay = document.createElement("div");
   overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;"
     + "justify-content:center;padding:16px;background:rgba(15,23,42,.45);"
@@ -297,7 +332,7 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selec
   const already = (value) => noun + ' "' + value + '" already exists - pick it from the list above instead.';
   const resetButton = () => { saveBtn.disabled = false; saveBtn.textContent = "Save"; };
   const doInsert = (value) =>
-    call("frappe.client.insert", { doc: { doctype, [fieldname]: value } })
+    call("frappe.client.insert", { doc: { doctype, [fieldname]: value, ...extraFields } })
       .then(() => {
         toast.success(noun + " created");
         close();
@@ -319,7 +354,7 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selec
     saveBtn.disabled = true;
     saveBtn.textContent = "Checking...";
     // Client ask: check for a duplicate before saving, instead of a raw error if one exists.
-    call("frappe.client.get_list", { doctype, filters: { [fieldname]: value }, fields: ["name"], limit_page_length: 1 })
+    call("frappe.client.get_list", { doctype, filters: { [fieldname]: value, ...extraFields }, fields: ["name"], limit_page_length: 1 })
       .then((existing) => {
         if (existing && existing.length) { toast.error(already(value)); resetButton(); return; }
         saveBtn.textContent = "Saving...";
@@ -337,24 +372,50 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, selec
 FORM_SCRIPT = """
 __QUICK_CREATE_POPUP__
 async function setupForm({ doc, call, toast }) {
-  // A way to register a vehicle or customer that is not in the list yet, without leaving
-  // the ticket screen - available on the New Ticket page and on an existing ticket alike.
-  const newVehicle = { label: "+ New vehicle", onClick: () => quickCreatePopup({
-    title: "New Vehicle", label: "Chassis No", placeholder: "e.g. MD9DEMXX260000001",
-    doctype: "FX Vehicle Registry", fieldname: "chassis_no",
-    fillInFormField: { name: "fx_chassis_no", label: "Chassis No" }, call, toast }) };
-  const newCustomer = { label: "+ Add Customer", onClick: () => quickCreatePopup({
-    title: "Add Customer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
-    // HD Ticket.customer links to HD Customer (Helpdesk's own customer/org doctype), not to
-    // plain ERPNext Customer - inserting into Customer left new entries invisible to the
-    // Customers list and to this very field's dropdown (bug found 16-Dec-2026, live-browser +
-    // doctype audit). HD Customer.after_insert() still auto-creates the linked ERPNext Customer.
-    doctype: "HD Customer", fieldname: "customer_name",
-    selectInFormField: { name: "customer", label: "Customer" }, call, toast }) };
-  if (doc && !doc.name) return { actions: [newVehicle, newCustomer] };
+  const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
+  // client ask, 16-Dec-2026: a "+" beside each field itself (Customer, Distributor, Dealer,
+  // C&F, Chassis No) instead of the two header buttons - available on New Ticket and on an
+  // existing ticket alike, since none of these five fields is gated by ticket_type the way
+  // the stage-action buttons below are. Checked once, before any button is added, so a role
+  // without create rights sees no button at all rather than one that throws on click.
+  const mayQuickCreate = await call(api + "can_quick_create");
+  const addInlineQuickCreateButtons = () => {
+    if (!mayQuickCreate) return;
+    fxAddQuickCreateButton({ name: "customer", label: "Customer", title: "Add Customer",
+      onClick: () => quickCreatePopup({
+        title: "Add Customer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
+        // HD Ticket.customer links to HD Customer (Helpdesk's own customer/org doctype), not
+        // to plain ERPNext Customer - inserting into Customer left new entries invisible to
+        // the Customers list and to this very field's dropdown (bug found 16-Dec-2026,
+        // live-browser + doctype audit). HD Customer.after_insert() still auto-creates the
+        // linked ERPNext Customer.
+        doctype: "HD Customer", fieldname: "customer_name",
+        selectInFormField: { name: "customer", label: "Customer" }, call, toast }) });
+    fxAddQuickCreateButton({ name: "fx_distributor", label: "Distributor", title: "Add Distributor",
+      onClick: () => quickCreatePopup({
+        title: "Add Distributor", label: "Customer Name", placeholder: "e.g. Suhana Motors",
+        doctype: "Customer", fieldname: "customer_name", extraFields: { customer_group: "Distributor" },
+        selectInFormField: { name: "fx_distributor", label: "Distributor" }, call, toast }) });
+    fxAddQuickCreateButton({ name: "fx_dealer", label: "Dealer", title: "Add Dealer",
+      onClick: () => quickCreatePopup({
+        title: "Add Dealer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
+        doctype: "Customer", fieldname: "customer_name", extraFields: { customer_group: "Dealer" },
+        selectInFormField: { name: "fx_dealer", label: "Dealer" }, call, toast }) });
+    fxAddQuickCreateButton({ name: "fx_cnf", label: "C&F", title: "Add C&F",
+      onClick: () => quickCreatePopup({
+        title: "Add C&F", label: "Customer Name", placeholder: "e.g. Suhana Motors",
+        doctype: "Customer", fieldname: "customer_name", extraFields: { customer_group: "C&F" },
+        selectInFormField: { name: "fx_cnf", label: "C&F" }, call, toast }) });
+    fxAddQuickCreateButton({ name: "fx_chassis_no", label: "Chassis No", title: "Add Vehicle",
+      onClick: () => quickCreatePopup({
+        title: "New Vehicle", label: "Chassis No", placeholder: "e.g. MD9DEMXX260000001",
+        doctype: "FX Vehicle Registry", fieldname: "chassis_no",
+        fillInFormField: { name: "fx_chassis_no", label: "Chassis No" }, call, toast }) });
+  };
+  addInlineQuickCreateButtons();
+  if (doc && !doc.name) return { actions: [] };
   if (!doc || !["Service", "Warranty"].includes(doc.ticket_type)) return { actions: [] };
   const LABELS = __LABELS__;
-  const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
   const next = await call(api + "next_stages", { ticket: doc.name });
   const run = (method, args, ok) =>
     call(api + method, args)
@@ -366,7 +427,6 @@ async function setupForm({ doc, call, toast }) {
       ? run("receive_material", { ticket: doc.name }, "Material received")
       : run("set_stage", { ticket: doc.name, stage }, "Moved to " + stage),
   }));
-  actions.push(newVehicle, newCustomer);
   // Parts, evidence and linked documents open in a panel on this page (public/js/fleeto_helpdesk.js).
   actions.push({ label: "Parts & evidence", onClick: () => window.fxClaimPanel
     ? window.fxClaimPanel(doc.name) : toast.error("Reload the page to open Parts & evidence") });
@@ -556,6 +616,16 @@ def resolve_ticket_party(ticket: str) -> str | None:
         return None
     return t.fx_business_partner or warranty_rules.credit_party(
         t.fx_claim_for, dealer=t.fx_dealer, distributor=t.fx_distributor, cnf=t.fx_cnf)
+
+
+@frappe.whitelist()
+def can_quick_create() -> bool:
+    """May this user see the inline "+" quick-create buttons on HD Ticket (16-Dec-2026 scope)?
+    Checked once by setupForm before any button is rendered - a hidden button that would just
+    throw PermissionError on click is worse than no button at all."""
+    if frappe.session.user == "Administrator":
+        return True
+    return bool(set(frappe.get_roles()) & (QUICK_CREATE_ROLES | {"System Manager"}))
 
 
 @frappe.whitelist()
