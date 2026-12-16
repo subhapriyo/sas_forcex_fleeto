@@ -106,9 +106,15 @@
     var serial = el("input", { "class": "fx-in", placeholder: "Serial number of the faulty part" });
     var issue = el("input", { "class": "fx-in", placeholder: "What is wrong with it?" });
     var gw = el("input", { type: "checkbox", title: "Ask for goodwill if out of warranty" });
+    // Bug found live, 16-Dec-2026: add_part() throws "Serial ... is not on this vehicle in
+    // Konnect. Enter a Part Override Reason on that part." whenever the serial isn't a Konnect
+    // match, but there was no field here to collect one - the panel had no way past that error.
+    var override = el("input", { "class": "fx-in",
+      placeholder: "Override reason (only if this serial isn't on the vehicle in Konnect)" });
     var add = el("button", { "class": "fx-b fx-p", text: "Add part", onclick: function () {
       if (!serial.value.trim()) { serial.focus(); return; }
-      act("add_part", { serial_no: serial.value.trim(), issue: issue.value, goodwill_requested: gw.checked ? 1 : 0 });
+      act("add_part", { serial_no: serial.value.trim(), issue: issue.value, goodwill_requested: gw.checked ? 1 : 0,
+        override_reason: override.value.trim() });
     } });
     // The vehicle's own parts from Konnect (by chassis no): click one to fill the serial, then describe the issue.
     var picks = (claim.vehicle_parts || []).map(function (v) {
@@ -122,6 +128,7 @@
     if (fromVehicle) kids.push(fromVehicle);
     kids.push(el("div", { "class": "fx-row", style: "margin-top:10px" },
       [serial, issue, el("label", { style: "white-space:nowrap;font-size:12px" }, [gw, document.createTextNode(" Goodwill")]), add]));
+    kids.push(el("div", { style: "margin-top:6px" }, [override]));
     return section("Claimed parts", kids);
   }
 
