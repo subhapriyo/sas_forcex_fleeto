@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.model.naming import getseries
-from frappe.utils import getdate, now_datetime
+from frappe.utils import cint, getdate, now_datetime
 
 from sas_forcex_fleeto.forcex_fleeto.services import scheduler, when
 from sas_forcex_fleeto.forcex_fleeto.services.constants import Status, TicketType
@@ -123,3 +123,36 @@ class FXTechnicianBooking(Document):
                     who, when.clock(c.start), when.clock(c.end), c.ticket or c.status),
                 title=_("Calendar conflict"),
             )
+
+@frappe.whitelist()
+def ticket_query(doctype: str, txt: str, searchfield: str, start, page_len, filters=None) -> list:
+    """Ticket picker for the `ticket` Link field on this form (client ask, 17-Dec-2026).
+
+    By default hides Closed tickets and tickets that already have a (non-cancelled) booking
+    against them. The Desk form's two checkboxes, `show_closed_tickets` and
+    `show_already_booked_tickets`, each reveal their own hidden group independently.
+    `booking_name` (the booking being edited, blank for a new one) is excluded from the
+    "already booked" check, so a booking's own ticket is never hidden by itself.
+    """
+    filters = filters or {}
+    conditions = ["(name like %(txt)s or subject like %(txt)s)"]
+    values = {"txt": f"%{txt}%", "start": cint(start), "page_len": cint(page_len),
+              "booking_name": filters.get("booking_name") or ""}
+
+    if not cint(filters.get("show_closed_tickets")):
+        conditions.append("status != 'Closed'")
+
+    if not cint(filters.get("show_already_booked_tickets")):
+        conditions.append("""name not in (
+            select ticket from `tabFX Technician Booking`
+            where ticket is not null and ticket != '' and status != 'Cancelled'
+            and name != %(booking_name)s
+        )""")
+
+    return frappe.db.sql(
+        f"""select name, subject from `tabHD Ticket`
+            where {' and '.join(conditions)}
+            order by modified desc
+            limit %(page_len)s offset %(start)s""",
+        values,
+    )

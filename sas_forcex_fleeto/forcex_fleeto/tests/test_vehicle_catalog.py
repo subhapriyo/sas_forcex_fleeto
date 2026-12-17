@@ -60,6 +60,10 @@ class TestMergeBom(unittest.TestCase):
         out = vc.merge_bom(have, list(BOM))
         self.assertEqual(next(r for r in out if r["description"] == "Front Visor")["make"], "XYZ")
 
+    def test_model_without_bom_keeps_fitted_parts(self):
+        have = [row(C.LITHIUM_BATTERY, serial="12345678")]
+        self.assertEqual(vc.merge_bom(have, []), have)
+
     # ---- F1 (audit, 15-Dec-2026): a model change must not leave the old model's parts behind. ----
 
     LITHIUM_BOM = (row(C.CHASSIS, "Chassis", warranty_months=36), row(C.LITHIUM_BATTERY, "Pack"),

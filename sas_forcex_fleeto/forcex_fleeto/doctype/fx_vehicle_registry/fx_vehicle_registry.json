@@ -93,76 +93,84 @@
    "idx": 11
   },
   {
+   "fieldname": "same_as_mobile",
+   "fieldtype": "Check",
+   "label": "Same as Mobile",
+   "description": "Tick to keep Whatsapp the same as Mobile.",
+   "default": "0",
+   "idx": 12
+  },
+  {
    "fieldname": "aadhaar_last4",
    "fieldtype": "Data",
    "label": "Aadhaar No (last 4 digits)",
    "length": 4,
    "description": "Only the last 4 digits are kept.",
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "email",
    "fieldtype": "Data",
    "label": "Email",
    "options": "Email",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "sec_invoice",
    "fieldtype": "Section Break",
-   "label": "Invoice",
-   "idx": 14
+   "label": "Showroom Invoice Details",
+   "idx": 15
   },
   {
    "fieldname": "konnect_invoice_no",
    "fieldtype": "Data",
    "label": "Konnect Invoice No",
    "search_index": 1,
-   "idx": 15
+   "idx": 16
   },
   {
    "fieldname": "konnect_invoice_date",
    "fieldtype": "Date",
    "label": "Konnect Invoice Date",
-   "idx": 16
+   "idx": 17
   },
   {
    "fieldname": "invoice_date",
    "fieldtype": "Date",
    "label": "Customer Invoice Date",
-   "idx": 17
+   "idx": 18
   },
   {
    "fieldname": "showroom_invoice_no",
    "fieldtype": "Data",
    "label": "Customer Invoice No",
-   "idx": 18
+   "idx": 19
   },
   {
    "fieldname": "col_2",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 19
+   "idx": 20
   },
   {
    "fieldname": "dealer",
    "fieldtype": "Link",
    "label": "Distributor / Dealer Name",
    "options": "Customer",
-   "idx": 20
+   "idx": 21
   },
   {
    "fieldname": "dealer_code",
    "fieldtype": "Data",
    "label": "BP Code",
    "search_index": 1,
-   "idx": 21
+   "idx": 22
   },
   {
    "fieldname": "grand_total",
    "fieldtype": "Currency",
    "label": "Grand Total",
-   "idx": 22
+   "idx": 23
   },
   {
    "fieldname": "sync_key",
@@ -171,32 +179,32 @@
    "unique": 1,
    "read_only": 1,
    "hidden": 1,
-   "idx": 23
+   "idx": 24
   },
   {
    "fieldname": "sec_secondary_dealer",
    "fieldtype": "Section Break",
    "label": "Distributor to Dealer Invoice (Secondary)",
    "collapsible": 1,
-   "idx": 24
+   "idx": 25
   },
   {
    "fieldname": "dist_invoice_no",
    "fieldtype": "Data",
    "label": "Distributor Invoice No",
-   "idx": 25
+   "idx": 26
   },
   {
    "fieldname": "dist_invoice_date",
    "fieldtype": "Date",
    "label": "Distributor Invoice Date",
-   "idx": 26
+   "idx": 27
   },
   {
    "fieldname": "col_dist",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 27
+   "idx": 28
   },
   {
    "fieldname": "invoice_distributor",
@@ -204,7 +212,7 @@
    "label": "Distributor Name",
    "options": "Customer",
    "link_filters": "[[\"Customer\", \"customer_group\", \"=\", \"Distributor\"]]",
-   "idx": 28
+   "idx": 29
   },
   {
    "fieldname": "invoice_distributor_code",
@@ -212,32 +220,32 @@
    "label": "BP Code",
    "read_only": 1,
    "fetch_from": "invoice_distributor.fx_konnect_party_code",
-   "idx": 29
+   "idx": 30
   },
   {
    "fieldname": "sec_secondary_cnf",
    "fieldtype": "Section Break",
    "label": "C&F to Distributor Invoice (Secondary)",
    "collapsible": 1,
-   "idx": 30
+   "idx": 31
   },
   {
    "fieldname": "cnf_invoice_no",
    "fieldtype": "Data",
    "label": "C&F Invoice No",
-   "idx": 31
+   "idx": 32
   },
   {
    "fieldname": "cnf_invoice_date",
    "fieldtype": "Date",
    "label": "C&F Invoice Date",
-   "idx": 32
+   "idx": 33
   },
   {
    "fieldname": "col_cnf",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 33
+   "idx": 34
   },
   {
    "fieldname": "invoice_cnf",
@@ -245,7 +253,7 @@
    "label": "C&F Name",
    "options": "Customer",
    "link_filters": "[[\"Customer\", \"customer_group\", \"=\", \"C&F\"]]",
-   "idx": 34
+   "idx": 35
   },
   {
    "fieldname": "invoice_cnf_code",
@@ -253,46 +261,46 @@
    "label": "BP Code",
    "read_only": 1,
    "fetch_from": "invoice_cnf.fx_konnect_party_code",
-   "idx": 35
+   "idx": 36
   },
   {
    "fieldname": "sec_primary",
    "fieldtype": "Section Break",
    "label": "FLEETO to BP Invoice (Primary)",
    "collapsible": 1,
-   "idx": 36
+   "idx": 37
   },
   {
    "fieldname": "primary_invoice_no",
    "fieldtype": "Data",
    "label": "Primary Invoice No",
-   "idx": 37
+   "idx": 38
   },
   {
    "fieldname": "primary_invoice_date",
    "fieldtype": "Date",
    "label": "Primary Invoice Date",
-   "idx": 38
+   "idx": 39
   },
   {
    "fieldname": "btp",
    "fieldtype": "Link",
    "label": "Bill To Party (BTP) Name",
    "options": "Customer",
-   "idx": 39
+   "idx": 40
   },
   {
    "fieldname": "col_primary",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 40
+   "idx": 41
   },
   {
    "fieldname": "btp_code",
    "fieldtype": "Data",
    "label": "BTP Code",
    "read_only": 1,
-   "idx": 41
+   "idx": 42
   },
   {
    "fieldname": "bd",
@@ -301,34 +309,34 @@
    "options": "Customer",
    "read_only": 1,
    "description": "The Bill To Party's distributor (Customer > Distributor).",
-   "idx": 42
+   "idx": 43
   },
   {
    "fieldname": "bd_code",
    "fieldtype": "Data",
    "label": "BD Code",
    "read_only": 1,
-   "idx": 43
+   "idx": 44
   },
   {
    "fieldname": "sec_components",
    "fieldtype": "Section Break",
    "label": "Components",
-   "idx": 44
+   "idx": 45
   },
   {
    "fieldname": "components",
    "fieldtype": "Table",
    "label": "Components",
    "options": "FX Vehicle Component",
-   "idx": 45
+   "idx": 46
   },
   {
    "fieldname": "import_warnings",
    "fieldtype": "Small Text",
    "label": "Import Warnings",
    "read_only": 1,
-   "idx": 46
+   "idx": 47
   }
  ],
  "permissions": [
@@ -366,31 +374,95 @@
    "role": "FX CRM",
    "read": 1,
    "report": 1,
-   "export": 1
+   "export": 1,
+   "create": 1,
+   "write": 1
   },
   {
    "role": "FX Coordinator",
    "read": 1,
    "create": 1,
    "report": 1,
-   "export": 1
+   "export": 1,
+   "write": 1
   },
   {
    "role": "FX Technical Coordinator",
    "read": 1,
    "create": 1,
    "report": 1,
-   "export": 1
+   "export": 1,
+   "write": 1
   },
   {
    "role": "FX Business Partner",
    "read": 1,
    "report": 1,
-   "export": 1
+   "export": 1,
+   "create": 1,
+   "write": 1
   },
   {
    "role": "FX Spare Store",
    "read": 1,
+   "report": 1,
+   "export": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FX ASM",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX C&F",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Dealer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Distributor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX RSM",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Sales Head",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "FX Sales Team",
+   "read": 1,
+   "write": 1,
+   "create": 1,
    "report": 1,
    "export": 1
   }

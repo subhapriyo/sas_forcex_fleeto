@@ -41,11 +41,27 @@
    "idx": 3
   },
   {
+   "fieldname": "show_closed_tickets",
+   "fieldtype": "Check",
+   "label": "Show Closed Tickets",
+   "description": "Tick to also see Closed tickets in the Ticket list below.",
+   "default": "0",
+   "idx": 4
+  },
+  {
+   "fieldname": "show_already_booked_tickets",
+   "fieldtype": "Check",
+   "label": "Show Already Booked Tickets",
+   "description": "Tick to also see tickets that already have a booking in the Ticket list below.",
+   "default": "0",
+   "idx": 5
+  },
+  {
    "fieldname": "ticket_summary",
    "fieldtype": "HTML",
    "label": "Ticket Details",
    "depends_on": "eval:doc.ticket",
-   "idx": 4
+   "idx": 6
   },
   {
    "fieldname": "technician",
@@ -54,7 +70,7 @@
    "options": "Employee",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 5
+   "idx": 7
   },
   {
    "fieldname": "technician_name",
@@ -64,7 +80,7 @@
    "read_only": 1,
    "in_standard_filter": 1,
    "in_list_view": 1,
-   "idx": 6
+   "idx": 8
   },
   {
    "fieldname": "booking_date",
@@ -72,21 +88,21 @@
    "label": "Booking Date",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 7
+   "idx": 9
   },
   {
    "fieldname": "from_time",
    "fieldtype": "Time",
    "label": "From Time",
    "reqd": 1,
-   "idx": 8
+   "idx": 10
   },
   {
    "fieldname": "to_time",
    "fieldtype": "Time",
    "label": "To Time",
    "reqd": 1,
-   "idx": 9
+   "idx": 11
   },
   {
    "fieldname": "status",
@@ -95,26 +111,26 @@
    "options": "Assigned\nIn Progress\nDone\nCancelled\nBlocked",
    "default": "Assigned",
    "in_list_view": 1,
-   "idx": 10
+   "idx": 12
   },
   {
    "fieldname": "col_1",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 11
+   "idx": 13
   },
   {
    "fieldname": "vehicle_tag",
    "fieldtype": "Data",
    "label": "Dispatch Vehicle Tag",
-   "idx": 12
+   "idx": 14
   },
   {
    "fieldname": "notify",
    "fieldtype": "Check",
    "label": "Send WhatsApp/SMS to tech & dealer",
    "default": "1",
-   "idx": 13
+   "idx": 15
   }
  ],
  "permissions": [

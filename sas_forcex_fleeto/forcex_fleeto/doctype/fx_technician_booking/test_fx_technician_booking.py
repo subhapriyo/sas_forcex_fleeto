@@ -238,3 +238,77 @@ class TestTechnicianBoard(IntegrationTestCase):
                             "raised_by": "board.warranty@example.com", "description": "test"}).insert(ignore_permissions=True)
         with self.assertRaises(frappe.ValidationError):
             self.tb.book_slot(self.tech, day(), "14:30:00", "16:30:00", ticket=t.name, notify=0)
+
+
+class TestTicketQuery(IntegrationTestCase):
+    """New ask (17-Dec-2026): the ticket picker on the booking form hides Closed tickets and
+    tickets that already have a booking by default, with one checkbox per category to reveal it."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        if not site_company():
+            raise unittest.SkipTest("No Company on this site; create one (setup wizard) to run booking tests")
+
+    def setUp(self):
+        frappe.db.delete("FX Technician Booking", {"technician": technician(), "booking_date": day()})
+
+    def to_tech_co_replied(self, t):
+        from sas_forcex_fleeto.forcex_fleeto.integrations import helpdesk
+        for s in ("Open", "Replied", "Assigned to Tech Coordinator", "Tech Co Replied"):
+            helpdesk.set_stage(t, s)
+
+    def query(self, **filters):
+        from sas_forcex_fleeto.forcex_fleeto.doctype.fx_technician_booking.fx_technician_booking import ticket_query
+        base = {"show_closed_tickets": 0, "show_already_booked_tickets": 0, "booking_name": ""}
+        base.update(filters)
+        return [row[0] for row in ticket_query("HD Ticket", "query test", "name", 0, 100, base)]
+
+    def test_closed_ticket_hidden_by_default(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Closed query test", "ticket_type": "Service",
+                            "raised_by": "closed.query@example.com", "description": "test"}).insert(ignore_permissions=True)
+        frappe.db.set_value("HD Ticket", t.name, "status", "Closed")
+        self.assertNotIn(t.name, self.query())
+
+    def test_closed_ticket_shown_when_checkbox_ticked(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Closed query test", "ticket_type": "Service",
+                            "raised_by": "closed.query@example.com", "description": "test"}).insert(ignore_permissions=True)
+        frappe.db.set_value("HD Ticket", t.name, "status", "Closed")
+        self.assertIn(t.name, self.query(show_closed_tickets=1))
+
+    def test_open_ticket_always_shown(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Open query test", "ticket_type": "Service",
+                            "raised_by": "open.query@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.assertIn(t.name, self.query())
+
+    def test_already_booked_ticket_hidden_by_default(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Booked query test", "ticket_type": "Service",
+                            "raised_by": "booked.query@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        self.assertNotIn(t.name, self.query())
+
+    def test_already_booked_ticket_shown_when_checkbox_ticked(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Booked query test", "ticket_type": "Service",
+                            "raised_by": "booked.query@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        self.assertIn(t.name, self.query(show_already_booked_tickets=1))
+
+    def test_cancelled_booking_does_not_count_as_already_booked(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Cancelled booked query test", "ticket_type": "Service",
+                            "raised_by": "cancelled.query@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        b = book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        b.status = "Cancelled"
+        b.save()
+        self.assertIn(t.name, self.query())
+
+    def test_current_booking_does_not_hide_its_own_ticket(self):
+        """Editing an existing Assigned booking must still see its own ticket in the picker,
+        even though that ticket now has a (non-cancelled) booking against it: itself."""
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Self query test", "ticket_type": "Service",
+                            "raised_by": "self.query@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        b = book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        self.assertIn(t.name, self.query(booking_name=b.name))

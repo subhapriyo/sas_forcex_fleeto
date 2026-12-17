@@ -306,6 +306,26 @@
     }).catch(function () { strip.remove(); });
   }
 
+  // ---- Customer List: repoint the sidebar's own "Customers" item at the real Customer master
+  // (client, 17-Dec-2026). Helpdesk's native "Customers" nav item opens the lightweight HD
+  // Customer list; Distributor/Dealer/C&F are all the real Customer doctype
+  // (integrations/helpdesk.py:PARTY_GROUPS). One item, not two - we hide the native one and put
+  // our own link with the same label in its place, so there is still exactly one "Customers" row.
+  function addCustomerListLink() {
+    if (document.getElementById("fx-customer-list")) return;
+    var items = document.querySelectorAll('[data-slot="sidebar-item"]');
+    var customers = Array.prototype.find.call(items, function (it) {
+      return /customers/i.test(it.textContent || "") && !it.id;
+    });
+    if (!customers || !customers.parentNode) return;
+    var link = el("a", { id: "fx-customer-list", href: "/desk/forcex-fleeto/customer", target: "_blank",
+      "data-slot": "sidebar-item", "class": customers.className,
+      style: "text-decoration:none;display:block" });
+    link.appendChild(customers.cloneNode(true).firstElementChild || customers.cloneNode(true));
+    customers.style.display = "none";
+    customers.parentNode.insertBefore(link, customers.nextSibling);
+  }
+
   // ---- Status colours: the client's shades (9 Dec) on Helpdesk's status dots ----
   // Helpdesk colours a status dot (a 16px svg with one circle) with a palette class from the status's
   // colour (install.HELPDESK_STATUSES gives each status its own palette colour). We only recolour
@@ -363,8 +383,9 @@
     addStatusShades();
   }
 
-  new MutationObserver(function () { addExportButton(); addStepper(); addActivityTimes(); })
+  new MutationObserver(function () { addExportButton(); addStepper(); addActivityTimes(); addCustomerListLink(); })
     .observe(document.documentElement, { childList: true, subtree: true });
   addPageStyles();
   addExportButton();
+  addCustomerListLink();
 })();

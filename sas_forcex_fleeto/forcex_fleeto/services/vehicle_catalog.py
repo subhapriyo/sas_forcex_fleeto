@@ -61,6 +61,8 @@ def merge_bom(components: list[dict], bom: list[dict]) -> list[dict]:
     is - it is a vehicle-specific extra, not a leftover.
     """
     out = [dict(c) for c in components]
+    if not bom:
+        return out  # model's BOM not set up yet, so no part can be judged stale
     used: set[int] = set()
 
     def find(line, same_description: bool):
