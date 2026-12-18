@@ -823,6 +823,23 @@ def after_save_hd_ticket(doc, method=None):
     if note:
         doc.add_comment("Comment", text=f"<p>{escape_html(note)}</p>")
 
+    if doc.has_value_changed("subject"):
+        _resync_booking_titles_for_ticket(doc.name, doc.subject)
+
+
+def _resync_booking_titles_for_ticket(ticket_name: str, subject: str) -> None:
+    """Found during audit (18-Dec-2026): booking_title and ticket_subject on FX Technician
+    Booking are only set when the booking itself is saved, so an existing booking went stale
+    whenever an agent edited the ticket's subject afterwards. Keep them in step instead.
+    """
+    new_title = f"{ticket_name}, {subject}" if subject else ticket_name
+    for name in frappe.get_all("FX Technician Booking", filters={"ticket": ticket_name}, pluck="name"):
+        frappe.db.set_value(
+            "FX Technician Booking", name,
+            {"ticket_subject": subject or "", "booking_title": new_title},
+            update_modified=False,
+        )
+
 
 def _in_warranty(doc) -> bool:
     """At least one part may go to inspection (in warranty, or goodwill approved)."""

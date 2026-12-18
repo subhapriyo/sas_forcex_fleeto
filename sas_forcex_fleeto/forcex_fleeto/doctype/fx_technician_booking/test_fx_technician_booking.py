@@ -349,6 +349,27 @@ class TestBookingTitle(IntegrationTestCase):
         b = book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
         self.assertEqual(b.booking_title, f"{t.name}, Battery not charging fully")
 
+    def test_editing_the_tickets_subject_resyncs_existing_bookings(self):
+        """Found during audit (18-Dec-2026): booking_title and ticket_subject are only set when
+        the booking itself is saved. If an agent edits the ticket's subject afterwards, an
+        existing booking's copies went stale with no visible indication. HD Ticket's on_update
+        hook now resyncs any booking still linked to it."""
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Original subject", "ticket_type": "Service",
+                            "raised_by": "resync.test@example.com", "description": "test"}).insert(
+            ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        b = book(technician(), "13:00:00", "14:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        self.assertEqual(b.ticket_subject, "Original subject")
+        self.assertEqual(b.booking_title, f"{t.name}, Original subject")
+
+        t.reload()  # to_tech_co_replied() saved it several times after this test's own fetch
+        t.subject = "Updated subject after agent edit"
+        t.save()
+
+        b.reload()
+        self.assertEqual(b.ticket_subject, "Updated subject after agent edit")
+        self.assertEqual(b.booking_title, f"{t.name}, Updated subject after agent edit")
+
     def test_booking_title_falls_back_to_serial_no_with_no_ticket(self):
         b = book(technician(), "14:00:00", "15:00:00", status="Blocked").insert()
         self.assertEqual(b.booking_title, b.serial_no)
