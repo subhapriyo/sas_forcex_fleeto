@@ -74,8 +74,11 @@ class TestBooking(IntegrationTestCase):
         self.assertRegex(first.serial_no, r"^\d{4,}$")
         self.assertEqual(int(second.serial_no), int(first.serial_no) + 1)
 
-    def test_serial_no_is_the_list_title(self):
-        self.assertEqual(frappe.get_meta("FX Technician Booking").title_field, "serial_no")
+    def test_booking_title_is_the_list_title(self):
+        """Superseded by the Booking dropdown redesign (client ask, 18-Dec-2026): the list's own
+        title is now the same Ticket No + Ticket Name line shown in Link-field dropdowns, not the
+        bare running number -- Booking No stays visible as its own column alongside it."""
+        self.assertEqual(frappe.get_meta("FX Technician Booking").title_field, "booking_title")
 
     def test_ticket_no_follows_the_ticket(self):
         ticket = frappe.db.get_value("HD Ticket", {}, "name")
@@ -276,6 +279,22 @@ class TestTicketQuery(IntegrationTestCase):
         frappe.db.set_value("HD Ticket", t.name, "status", "Closed")
         self.assertIn(t.name, self.query(show_closed_tickets=1))
 
+    def test_ticket_status_is_shown_alongside_the_ticket_number(self):
+        """Client ask, 18-Dec-2026: the grey line under the ticket's subject should show the
+        ticket number and its status, not just the number."""
+        from sas_forcex_fleeto.forcex_fleeto.doctype.fx_technician_booking.fx_technician_booking import ticket_query
+
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Status display test", "ticket_type": "Service",
+                            "raised_by": "status.display.test@example.com", "description": "test"}).insert(
+            ignore_permissions=True)
+        rows = ticket_query("HD Ticket", t.name, "name", 0, 20,
+                             {"show_closed_tickets": 0, "show_already_booked_tickets": 0, "booking_name": ""})
+        matching = [r for r in rows if r[0] == t.name]
+        self.assertEqual(len(matching), 1)
+        row = matching[0]
+        self.assertEqual(row[1], "Status display test")  # subject (bold line)
+        self.assertEqual(row[2], frappe.db.get_value("HD Ticket", t.name, "status"))
+
     def test_open_ticket_always_shown(self):
         t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Open query test", "ticket_type": "Service",
                             "raised_by": "open.query@example.com", "description": "test"}).insert(ignore_permissions=True)
@@ -312,3 +331,106 @@ class TestTicketQuery(IntegrationTestCase):
         self.to_tech_co_replied(t.name)
         b = book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
         self.assertIn(t.name, self.query(booking_name=b.name))
+
+
+class TestBookingTitle(IntegrationTestCase):
+    """Bold line shown for a Booking in a Link-field dropdown (e.g. FX Job Card's Booking field,
+    client ask 18-Dec-2026): the ticket's number and subject, not this booking's own hash ID."""
+
+    def to_tech_co_replied(self, t):
+        from sas_forcex_fleeto.forcex_fleeto.integrations import helpdesk
+        for s in ("Open", "Replied", "Assigned to Tech Coordinator", "Tech Co Replied"):
+            helpdesk.set_stage(t, s)
+
+    def test_booking_title_is_ticket_no_comma_ticket_subject(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Battery not charging fully", "ticket_type": "Service",
+                            "raised_by": "title.test@example.com", "description": "test"}).insert(ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        b = book(technician(), "09:00:00", "10:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        self.assertEqual(b.booking_title, f"{t.name}, Battery not charging fully")
+
+    def test_booking_title_falls_back_to_serial_no_with_no_ticket(self):
+        b = book(technician(), "14:00:00", "15:00:00", status="Blocked").insert()
+        self.assertEqual(b.booking_title, b.serial_no)
+
+
+
+class TestBookingListColumns(IntegrationTestCase):
+    """Booking list columns (client ask, 18-Dec-2026): Booking No, Ticket No, Ticket Subject,
+    Technician ID, Technician Name -- all searchable and filterable, in that order."""
+
+    def to_tech_co_replied(self, t):
+        from sas_forcex_fleeto.forcex_fleeto.integrations import helpdesk
+        for s in ("Open", "Replied", "Assigned to Tech Coordinator", "Tech Co Replied"):
+            helpdesk.set_stage(t, s)
+
+    def test_ticket_subject_is_fetched_from_the_tickets_subject(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "AC not cooling", "ticket_type": "Service",
+                            "raised_by": "subject.fetch.test@example.com", "description": "test"}).insert(
+            ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        b = book(technician(), "08:00:00", "09:00:00", status="Assigned").update({"ticket": t.name}).insert()
+        self.assertEqual(b.ticket_subject, "AC not cooling")
+
+    def test_ticket_subject_is_cleared_when_ticket_is_removed(self):
+        t = frappe.get_doc({"doctype": "HD Ticket", "subject": "Clear subject test", "ticket_type": "Service",
+                            "raised_by": "subject.clear.test@example.com", "description": "test"}).insert(
+            ignore_permissions=True)
+        self.to_tech_co_replied(t.name)
+        b = book(technician(), "10:00:00", "11:00:00", status="Blocked").update({"ticket": t.name}).insert()
+        self.assertEqual(b.ticket_subject, "Clear subject test")
+        b.ticket = None
+        b.save()
+        self.assertIsNone(b.ticket_subject)
+
+    def test_listing_columns_are_searchable_and_filterable(self):
+        meta = frappe.get_meta("FX Technician Booking")
+        for fieldname in ("serial_no", "ticket_no", "ticket_subject", "technician", "technician_name"):
+            f = meta.get_field(fieldname)
+            self.assertTrue(f.in_list_view, f"{fieldname} should show in the list view")
+            self.assertTrue(f.in_standard_filter, f"{fieldname} should be filterable")
+            self.assertTrue(f.search_index, f"{fieldname} should be searchable (indexed)")
+
+    def test_technician_field_label_is_technician_id(self):
+        meta = frappe.get_meta("FX Technician Booking")
+        self.assertEqual(meta.get_field("technician").label, "Technician ID")
+
+    def test_raw_ticket_link_no_longer_shown_in_the_list(self):
+        meta = frappe.get_meta("FX Technician Booking")
+        self.assertFalse(meta.get_field("ticket").in_list_view)
+
+
+class TestBookingQuery(IntegrationTestCase):
+    """booking_query() -- the Booking picker on FX Job Card's `booking` Link field
+    (client ask, 18-Dec-2026). Bold line = booking_title (asserted elsewhere via title_field);
+    this covers the grey `description` column this function itself controls."""
+
+    def setUp(self):
+        frappe.db.delete("FX Technician Booking", {"technician": technician(), "booking_date": day()})
+
+    def test_returns_the_booking_and_its_description_columns(self):
+        from sas_forcex_fleeto.forcex_fleeto.doctype.fx_technician_booking.fx_technician_booking import booking_query
+
+        tech = technician()
+        b = book(tech, "08:00:00", "09:00:00", status="Assigned").insert()
+
+        rows = booking_query("FX Technician Booking", b.name, "name", 0, 20)
+        matching = [r for r in rows if r[0] == b.name]
+        self.assertEqual(len(matching), 1)
+        row = matching[0]
+        self.assertEqual(row[1], b.booking_title)  # bold-line column (framework overrides the
+        # grey line's first segment with this value's underlying name, not its text -- covered
+        # by the known build_for_autosuggest() limitation, not by this function)
+        description = row[2]
+        self.assertIn(b.serial_no, description)
+        self.assertIn(tech, description)
+
+    def test_search_text_matches_on_serial_no_technician_or_booking_title(self):
+        from sas_forcex_fleeto.forcex_fleeto.doctype.fx_technician_booking.fx_technician_booking import booking_query
+
+        tech = technician()
+        b = book(tech, "09:00:00", "10:00:00", status="Assigned").insert()
+
+        rows = booking_query("FX Technician Booking", tech, "name", 0, 20)
+        self.assertIn(b.name, [r[0] for r in rows])
+

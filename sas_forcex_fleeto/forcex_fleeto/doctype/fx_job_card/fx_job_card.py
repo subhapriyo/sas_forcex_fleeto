@@ -9,14 +9,22 @@ either resolves the ticket (READY) or books another visit (FAIL).
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.model.naming import getseries
 from frappe.utils import get_datetime
 
 from sas_forcex_fleeto.forcex_fleeto.services.constants import Status
 from sas_forcex_fleeto.forcex_fleeto.utils import move_ticket
 
+SERIAL_KEY = "FX-JC-SNO-"
+
 
 class FXJobCard(Document):
     """Technician's visit record. Submitting it closes the booking and moves the ticket on."""
+
+    def before_insert(self):
+        # Running number shown as the listing-page title column (Job Card No), same pattern as
+        # FX Technician Booking's serial_no.
+        self.job_card_no = getseries(SERIAL_KEY, 4)
 
     def validate(self):
         if self.arrival_time and self.departure_time and get_datetime(self.departure_time) <= get_datetime(self.arrival_time):

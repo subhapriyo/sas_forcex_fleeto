@@ -3,6 +3,7 @@
 
 frappe.ui.form.on("FX Job Card", {
 	refresh(frm) {
+		fx_set_booking_query(frm);
 		if (frm.doc.docstatus === 0 && !frm.doc.arrival_time) {
 			frm.add_custom_button(__("Mark Arrival (GPS)"), () => mark_arrival(frm)).addClass("btn-primary");
 		}
@@ -11,6 +12,17 @@ frappe.ui.form.on("FX Job Card", {
 		}
 	},
 });
+
+// Booking picker (client ask, 18-Dec-2026): bold line is "Ticket No, Ticket Name" (via the
+// Booking doctype's own title_field), grey line below is "Booking No, Technician ID,
+// Technician Name" -- preceded by the raw record ID, which Frappe core always adds whenever
+// show_title_field_in_link is on (see booking_query()'s docstring); accepted as-is per the
+// client's decision (18-Dec-2026).
+function fx_set_booking_query(frm) {
+	frm.set_query("booking", () => ({
+		query: "sas_forcex_fleeto.forcex_fleeto.doctype.fx_technician_booking.fx_technician_booking.booking_query",
+	}));
+}
 
 function mark_arrival(frm) {
 	if (!navigator.geolocation) {

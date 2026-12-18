@@ -8,12 +8,46 @@
  "owner": "Administrator",
  "fields": [
   {
+   "fieldname": "job_card_no",
+   "fieldtype": "Data",
+   "label": "Job Card No (#)",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Running number, given when the job card is saved",
+   "idx": 1
+  },
+  {
+   "fieldname": "booking_no",
+   "fieldtype": "Data",
+   "label": "Booking No",
+   "fetch_from": "booking.serial_no",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "ticket_no",
+   "fieldtype": "Data",
+   "label": "Ticket No",
+   "fetch_from": "ticket.name",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "idx": 3
+  },
+  {
    "fieldname": "booking",
    "fieldtype": "Link",
    "label": "Booking",
    "options": "FX Technician Booking",
    "reqd": 1,
-   "idx": 1
+   "idx": 4
   },
   {
    "fieldname": "ticket",
@@ -23,7 +57,7 @@
    "fetch_from": "booking.ticket",
    "read_only": 1,
    "in_list_view": 1,
-   "idx": 2
+   "idx": 5
   },
   {
    "fieldname": "technician",
@@ -32,7 +66,7 @@
    "options": "Employee",
    "fetch_from": "booking.technician",
    "read_only": 1,
-   "idx": 3
+   "idx": 6
   },
   {
    "fieldname": "technician_name",
@@ -42,51 +76,51 @@
    "read_only": 1,
    "in_standard_filter": 1,
    "in_list_view": 1,
-   "idx": 4
+   "idx": 7
   },
   {
    "fieldname": "arrival_time",
    "fieldtype": "Datetime",
    "label": "Arrival Time",
-   "idx": 5
+   "idx": 8
   },
   {
    "fieldname": "arrival_lat",
    "fieldtype": "Float",
    "label": "Arrival Lat",
    "precision": "6",
-   "idx": 6
+   "idx": 9
   },
   {
    "fieldname": "arrival_lng",
    "fieldtype": "Float",
    "label": "Arrival Lng",
    "precision": "6",
-   "idx": 7
+   "idx": 10
   },
   {
    "fieldname": "departure_time",
    "fieldtype": "Datetime",
    "label": "Departure Time",
-   "idx": 8
+   "idx": 11
   },
   {
    "fieldname": "col_1",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 9
+   "idx": 12
   },
   {
    "fieldname": "odometer_km",
    "fieldtype": "Int",
    "label": "Odometer Km",
-   "idx": 10
+   "idx": 13
   },
   {
    "fieldname": "odometer_photo",
    "fieldtype": "Attach Image",
    "label": "Odometer Photo",
-   "idx": 11
+   "idx": 14
   },
   {
    "fieldname": "vehicle_status",
@@ -95,50 +129,50 @@
    "options": "READY\nFAIL",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 12
+   "idx": 15
   },
   {
    "fieldname": "sec_work",
    "fieldtype": "Section Break",
    "label": "Work",
-   "idx": 13
+   "idx": 16
   },
   {
    "fieldname": "root_cause",
    "fieldtype": "Small Text",
    "label": "Root Cause",
-   "idx": 14
+   "idx": 17
   },
   {
    "fieldname": "work_done",
    "fieldtype": "Small Text",
    "label": "Work Done",
-   "idx": 15
+   "idx": 18
   },
   {
    "fieldname": "parts",
    "fieldtype": "Table",
    "label": "Parts",
    "options": "FX Job Card Part",
-   "idx": 16
+   "idx": 19
   },
   {
    "fieldname": "sec_signatures",
    "fieldtype": "Section Break",
    "label": "Signatures",
-   "idx": 17
+   "idx": 20
   },
   {
    "fieldname": "customer_signature",
    "fieldtype": "Signature",
    "label": "Dealer / Customer Signature",
-   "idx": 18
+   "idx": 21
   },
   {
    "fieldname": "technician_signature",
    "fieldtype": "Signature",
    "label": "Technician Signature",
-   "idx": 19
+   "idx": 22
   }
  ],
  "permissions": [
@@ -192,5 +226,6 @@
   }
  ],
  "autoname": "hash",
- "is_submittable": 1
+ "is_submittable": 1,
+ "title_field": "job_card_no"
 }

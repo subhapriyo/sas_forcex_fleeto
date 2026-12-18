@@ -1,9 +1,9 @@
 """
-FX Technician Booking — Screen 3 (Centralised Field Resource Calendar).
+FX Technician Booking ? Screen 3 (Centralised Field Resource Calendar).
 
 Double-booking protection, two layers:
-  1. scheduler.find_conflicts()  — the rule ("what counts as busy").
-  2. Row lock on the Employee    — the guarantee. Two coordinators clicking
+  1. scheduler.find_conflicts()  ? the rule ("what counts as busy").
+  2. Row lock on the Employee    ? the guarantee. Two coordinators clicking
      "Confirm" on the same slot at the same second are serialised: the
      second request waits, then sees the first booking and fails cleanly.
      (A plain SELECT check alone has a race window.)
@@ -34,6 +34,8 @@ class FXTechnicianBooking(Document):
     def validate(self):
         if not self.ticket:
             self.ticket_no = None  # fetch_from fills it from the ticket, but does not clear it
+            self.ticket_subject = None
+        self._set_booking_title()
         with business_rules("Booking not possible"):
             scheduler.validate_booking(self._as_booking())
             if self._time_is_being_chosen():
@@ -57,6 +59,16 @@ class FXTechnicianBooking(Document):
                                booking=self.name, enqueue_after_commit=True)
 
     # ----------------------------------------------------------------------
+    def _set_booking_title(self):
+        """Bold line shown when this booking appears in a Link-field dropdown (e.g. FX Job Card's
+        Booking field, client ask 18-Dec-2026): the ticket's number and subject, so the person
+        picks by what the job is rather than this booking's own hash ID."""
+        if self.ticket:
+            subject = frappe.db.get_value("HD Ticket", self.ticket, "subject") or ""
+            self.booking_title = f"{self.ticket}, {subject}" if subject else self.ticket
+        else:
+            self.booking_title = self.serial_no or self.name or ""
+
     def _time_is_being_chosen(self) -> bool:
         """True for a new booking or a moved one; closing an old visit (Done, Cancelled) is left alone.
 
@@ -71,7 +83,7 @@ class FXTechnicianBooking(Document):
         ticket just changed, or one just becoming Assigned (audit P1, 15-Dec-2026).
 
         Re-saving the time of an already-Assigned booking, or closing an old one (Done,
-        Cancelled), is left alone — the ticket may have moved past Visit Scheduled since, and
+        Cancelled), is left alone ? the ticket may have moved past Visit Scheduled since, and
         that is fine; only a NEW commitment needs the ticket to still be ready for a visit.
         """
         if self.status != "Assigned" or not self.ticket:
@@ -83,7 +95,7 @@ class FXTechnicianBooking(Document):
         """Only a Service ticket waiting for a visit (or already Visit Scheduled, so a cancelled
         booking can be replaced) may be booked. Checked here, not just left to the picker dropdown
         (fx_technician_board.js bookable_tickets), so a booking made from the Desk form or the API
-        is held to the same rule — otherwise a warranty claim or a closed ticket can get a
+        is held to the same rule ? otherwise a warranty claim or a closed ticket can get a
         technician slot and a WhatsApp visit alert for a visit the ticket itself doesn't show.
         """
         t = frappe.db.get_value("HD Ticket", self.ticket, ["ticket_type", "fx_stage"], as_dict=True)
@@ -119,10 +131,42 @@ class FXTechnicianBooking(Document):
             c = clashes[0]
             who = frappe.db.get_value("Employee", self.technician, "employee_name") or self.technician
             frappe.throw(
-                _("{0} is already booked {1}–{2} ({3}).").format(  # noqa: RUF001 - en dash: a time range, shown to users
+                _("{0} is already booked {1}?{2} ({3}).").format(  # noqa: RUF001 - en dash: a time range, shown to users
                     who, when.clock(c.start), when.clock(c.end), c.ticket or c.status),
                 title=_("Calendar conflict"),
             )
+
+@frappe.whitelist()
+def booking_query(doctype: str, txt: str, searchfield: str, start, page_len, filters=None) -> list:
+    """Booking picker for the `booking` Link field on FX Job Card (client ask, 18-Dec-2026).
+
+    The bold line (Ticket No, Ticket Name) comes from this doctype's title_field
+    (`booking_title`) + show_title_field_in_link, same as everywhere else a Booking is picked.
+    This query controls the grey line beneath it -- Booking No, Technician ID, Technician Name.
+
+    Frappe's own build_for_autosuggest() (frappe/desk/search.py) unconditionally prepends the
+    raw record name to that grey line whenever show_title_field_in_link is on for this doctype,
+    regardless of what a custom query returns -- a framework-wide limitation, not something this
+    query can suppress. Accepted as-is per the client's decision (18-Dec-2026): bold line is
+    clean; grey line shows the raw ID first, then Booking No, Technician ID, Technician Name.
+    """
+    # A custom Link query does not apply the doctype's title_field / show_title_field_in_link
+    # itself -- so the bold line (booking_title) is selected here explicitly, as its own column,
+    # alongside the description.
+    return frappe.db.sql(
+        """select tb.name, tb.booking_title,
+                  concat_ws(', ', tb.serial_no, tb.technician, tb.technician_name) as description
+           from `tabFX Technician Booking` tb
+           where tb.name like %(txt)s
+              or tb.serial_no like %(txt)s
+              or tb.technician like %(txt)s
+              or tb.technician_name like %(txt)s
+              or tb.booking_title like %(txt)s
+           order by tb.modified desc
+           limit %(page_len)s offset %(start)s""",
+        {"txt": f"%{txt}%", "start": cint(start), "page_len": cint(page_len)},
+    )
+
 
 @frappe.whitelist()
 def ticket_query(doctype: str, txt: str, searchfield: str, start, page_len, filters=None) -> list:
@@ -133,6 +177,11 @@ def ticket_query(doctype: str, txt: str, searchfield: str, start, page_len, filt
     `show_already_booked_tickets`, each reveal their own hidden group independently.
     `booking_name` (the booking being edited, blank for a new one) is excluded from the
     "already booked" check, so a booking's own ticket is never hidden by itself.
+
+    Grey line shows the ticket number and its status (client ask, 18-Dec-2026): HD Ticket's
+    title_field is subject, so the 3-column result here (name, subject, status) is handled the
+    same way as FX Technician Booking's own booking_query -- the bold line comes from subject,
+    and the grey line is built from whatever follows it (the ticket number, then status).
     """
     filters = filters or {}
     conditions = ["(name like %(txt)s or subject like %(txt)s)"]
@@ -150,9 +199,10 @@ def ticket_query(doctype: str, txt: str, searchfield: str, start, page_len, filt
         )""")
 
     return frappe.db.sql(
-        f"""select name, subject from `tabHD Ticket`
+        f"""select name, subject, status from `tabHD Ticket`
             where {' and '.join(conditions)}
             order by modified desc
             limit %(page_len)s offset %(start)s""",
         values,
     )
+
