@@ -259,7 +259,10 @@
     ".fx-step.current .fx-dot{background:#F07C1E;border-color:#F07C1E;color:#fff;box-shadow:0 0 0 4px rgba(240,124,30,.2)}" +
     ".fx-step.current:before{background:#0B2A4A}.fx-step.current b{color:#F07C1E}" +
     ".fx-step.skipped .fx-dot{border-style:dashed}.fx-step.skipped b{color:#9ca3af;font-weight:500}" +
-    ".fx-step.rejected .fx-dot{background:#b91c1c;border-color:#b91c1c;color:#fff}.fx-step.rejected b{color:#b91c1c}";
+    ".fx-step.rejected .fx-dot{background:#b91c1c;border-color:#b91c1c;color:#fff}.fx-step.rejected b{color:#b91c1c}" +
+    ".fx-assign-btn{display:inline-flex;align-items:center;background:#F07C1E;color:#fff;" +
+    "text-decoration:none;font-size:13px;font-weight:600;padding:5px 12px;border-radius:6px;" +
+    "height:1.75rem;box-sizing:border-box}.fx-assign-btn:hover{background:#d96c12}";
 
   function stepDot(st, i) {
     return { done: "\u2713", current: String(i + 1), rejected: "\u2715", skipped: "\u2013" }[st.state] || String(i + 1);
@@ -271,6 +274,8 @@
     var ticket = decodeURIComponent(m[1]);
     var existing = document.getElementById("fx-steps");
     if (existing && existing.getAttribute("data-ticket") === ticket) return;
+    var oldAssign = document.getElementById("fx-assign-box");
+    if (oldAssign) oldAssign.remove();
     // Anchor: the full-width header row holding Helpdesk's Activity / Emails / Comments tabs. Climb from
     // the Activity tab to the first element whose parent stacks its children vertically (the conversation
     // column), so the stepper gets its own full-width row above the tabs instead of squeezing in beside them.
@@ -303,6 +308,25 @@
         }
         strip.appendChild(el("div", attrs, parts));
       });
+      // "Assign Technician" (client ask, 25-Dec-2026): the one stage whose only remaining
+      // action is booking a technician visit -- opens the booking form, ready to assign, in a
+      // new tab, same pattern as the "Inspect" link above for Material Inspection.
+      var current = steps.find(function (s) { return s.state === "current"; });
+      if (current && current.stage === "Tech Co Replied") {
+        // Same header row as "Mark as Resolved" and the status pill: the first dropdown trigger
+        // in #app-header with visible text is the status pill (the other, textless one, is the
+        // "..." menu) -- insert right before it, in its own flex row, so it sits with the other
+        // ticket-level actions instead of competing with the stepper below.
+        var header = document.getElementById("app-header");
+        var triggers = header ? header.querySelectorAll('button[id^="reka-dropdown-menu-trigger"]') : [];
+        var pill = Array.prototype.find.call(triggers, function (b) { return b.textContent.trim() !== ""; });
+        if (pill && pill.parentElement) {
+          var link = el("a", { id: "fx-assign-box", "class": "fx-assign-btn",
+            href: "/desk/fx-technician-booking/new?ticket=" + encodeURIComponent(ticket),
+            target: "_blank", text: "Assign Technician" });
+          pill.parentElement.insertBefore(link, pill);
+        }
+      }
     }).catch(function () { strip.remove(); });
   }
 
