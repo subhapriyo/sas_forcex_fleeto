@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .constants import ComponentType
+
 # Konnect's own two-letter battery codes, mapped to FX Vehicle Product's battery_chemistry Select
 # values (Annex 3 SKU import, 25-Dec-2026). This is a different vocabulary from ComponentType's
 # Lead-Acid Battery / Lithium-Ion Battery (those classify claimed/warranty parts, not products),
@@ -43,6 +45,50 @@ def parse_product(name: str | None) -> ProductInfo:
 
 # Columns a BOM line brings to the vehicle's component row (Annex 1A).
 BOM_FIELDS = ("description", "make", "qty", "warranty_months")
+
+
+# A model's BOM is authored once per model (Annex 3 BOM sheet), with its battery/charger
+# lines written as lithium (the sheet itself is chemistry-neutral: "Charger", "Battery1"..).
+# A single model is sold in several chemistries (Annex 3 SKU sheet), so the BOM's lithium
+# lines must be retyped to match each vehicle's own chemistry before merge_bom checks fit -
+# otherwise every lead-acid vehicle of a lithium-authored model is refused for carrying a
+# lead-acid battery and a lead charger (found 26-Dec-2026, blocked every lead-acid Konnect
+# import across all 16 models). NMC is a lithium-ion chemistry too and has no ComponentType
+# of its own, so it is left on the lithium types. WTBT (chemistry unknown/unmapped) is left
+# unresolved deliberately - see the separate "WTBT charger type" defect note.
+# battery_chemistry on FX Vehicle Registry is written in two different vocabularies
+# depending on how the vehicle was created: a Konnect import (konnect._upsert) writes the
+# parser's ComponentType strings ("Lead-Acid Battery", "Lithium-Ion Battery"); a vehicle
+# whose chemistry is filled from FX Vehicle Product (_fill_from_product) gets that
+# DocType's own Select wording ("Lead Acid", "Lithium Ferro Phosphate", "Nickel Manganese
+# Cobalt"). Both vocabularies are mapped here so resolution works regardless of path.
+CHEMISTRY_TO_COMPONENT = {
+    "Lead Acid": (ComponentType.LEAD_ACID_BATTERY, ComponentType.LEAD_CHARGER),
+    ComponentType.LEAD_ACID_BATTERY: (ComponentType.LEAD_ACID_BATTERY, ComponentType.LEAD_CHARGER),
+    "Lithium Ferro Phosphate": (ComponentType.LITHIUM_BATTERY, ComponentType.LITHIUM_CHARGER),
+    "Nickel Manganese Cobalt": (ComponentType.LITHIUM_BATTERY, ComponentType.LITHIUM_CHARGER),
+    ComponentType.LITHIUM_BATTERY: (ComponentType.LITHIUM_BATTERY, ComponentType.LITHIUM_CHARGER),
+}
+
+
+def resolve_bom_chemistry(bom: list[dict], chemistry: str | None) -> list[dict]:
+    """The model's BOM lines, with its lithium-coded battery/charger types swapped for the
+    ones that match `chemistry`. Lines of any other component type, and the whole BOM when
+    `chemistry` is blank or not in CHEMISTRY_TO_COMPONENT (e.g. WTBT), pass through unchanged."""
+    mapping = CHEMISTRY_TO_COMPONENT.get(chemistry or "")
+    if not mapping:
+        return list(bom)
+    battery_type, charger_type = mapping
+    out = []
+    for line in bom:
+        ctype = line.get("component_type")
+        if ctype == ComponentType.LITHIUM_BATTERY:
+            out.append({**line, "component_type": battery_type})
+        elif ctype == ComponentType.LITHIUM_CHARGER:
+            out.append({**line, "component_type": charger_type})
+        else:
+            out.append(line)
+    return out
 
 
 def merge_bom(components: list[dict], bom: list[dict]) -> list[dict]:

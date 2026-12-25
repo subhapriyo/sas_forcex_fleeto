@@ -34,6 +34,69 @@ BOM = (row(C.CHASSIS, "Chassis", warranty_months=36, qty=1), row(C.LEAD_ACID_BAT
        row(C.LEAD_ACID_BATTERY, "Battery2"), row(C.OTHER, "Front Visor", make="ABC"))
 
 
+class TestResolveBomChemistry(unittest.TestCase):
+    """The model's BOM is authored with lithium battery/charger lines (Annex 3 sheet is
+    chemistry-neutral); resolve_bom_chemistry retypes them to match one vehicle's actual
+    chemistry before merge_bom checks fit, so a lead-acid vehicle of a lithium-authored
+    model is not refused for carrying a lead-acid battery and a lead charger."""
+
+    LITHIUM_BOM = (row(C.CHASSIS, "Chassis"), row(C.LITHIUM_BATTERY, "Battery1"),
+                   row(C.LITHIUM_BATTERY, "Battery2"), row(C.LITHIUM_CHARGER, "Charger"),
+                   row(C.OTHER, "Front Visor"))
+
+    def test_lead_acid_vehicle_gets_lead_types(self):
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, "Lead Acid")
+        types = [r["component_type"] for r in out]
+        self.assertEqual(types, [C.CHASSIS, C.LEAD_ACID_BATTERY, C.LEAD_ACID_BATTERY, C.LEAD_CHARGER, C.OTHER])
+
+    def test_lithium_ferro_phosphate_vehicle_is_unchanged(self):
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, "Lithium Ferro Phosphate")
+        self.assertEqual([r["component_type"] for r in out], [r["component_type"] for r in self.LITHIUM_BOM])
+
+    def test_nickel_manganese_cobalt_vehicle_stays_lithium_typed(self):
+        # NMC is a lithium-ion chemistry too, and there is no separate ComponentType for it.
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, "Nickel Manganese Cobalt")
+        self.assertEqual([r["component_type"] for r in out], [r["component_type"] for r in self.LITHIUM_BOM])
+
+    def test_wtbt_vehicle_is_left_unresolved(self):
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, "WTBT")
+        self.assertEqual([r["component_type"] for r in out], [r["component_type"] for r in self.LITHIUM_BOM])
+
+    def test_blank_chemistry_is_left_unresolved(self):
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, None)
+        self.assertEqual([r["component_type"] for r in out], [r["component_type"] for r in self.LITHIUM_BOM])
+
+    def test_non_battery_lines_unaffected_by_resolution(self):
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, "Lead Acid")
+        self.assertEqual(out[0]["component_type"], C.CHASSIS)
+        self.assertEqual(out[4]["component_type"], C.OTHER)
+
+    def test_resolved_bom_then_merged_accepts_lead_acid_vehicle(self):
+        bom = vc.resolve_bom_chemistry(self.LITHIUM_BOM, "Lead Acid")
+        have = [row(C.LEAD_ACID_BATTERY, serial="DEMO-BAT-0101"), row(C.LEAD_ACID_BATTERY, serial="DEMO-BAT-0102"),
+                row(C.LEAD_CHARGER, serial="DEMO-CHG-01")]
+        merged = vc.merge_bom(have, bom)  # must not raise
+        self.assertEqual({r["component_type"] for r in merged},
+                          {C.CHASSIS, C.LEAD_ACID_BATTERY, C.LEAD_CHARGER, C.OTHER})
+
+    def test_resolved_bom_still_refuses_mismatched_chemistry_serial(self):
+        bom = vc.resolve_bom_chemistry(self.LITHIUM_BOM, "Lead Acid")
+        have = [row(C.LITHIUM_BATTERY, serial="DEMO-BAT-0101")]  # lithium battery on a lead-acid vehicle
+        with self.assertRaises(ValueError):
+            vc.merge_bom(have, bom)
+
+    def test_konnect_import_chemistry_wording_is_also_resolved(self):
+        # konnect._upsert() writes battery_chemistry as the parser's ComponentType string
+        # ("Lead-Acid Battery"), not FX Vehicle Product's wording ("Lead Acid") - both must work.
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, C.LEAD_ACID_BATTERY)
+        types = [r["component_type"] for r in out]
+        self.assertEqual(types, [C.CHASSIS, C.LEAD_ACID_BATTERY, C.LEAD_ACID_BATTERY, C.LEAD_CHARGER, C.OTHER])
+
+    def test_konnect_import_lithium_wording_is_unchanged(self):
+        out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, C.LITHIUM_BATTERY)
+        self.assertEqual([r["component_type"] for r in out], [r["component_type"] for r in self.LITHIUM_BOM])
+
+
 class TestMergeBom(unittest.TestCase):
     """The model's BOM fills the vehicle's component list without duplicating what Konnect sent."""
 

@@ -66,6 +66,10 @@ class FXVehicleRegistry(Document):
         if self.get("model"):
             bom = frappe.get_all("FX Model BOM Item", filters={"parent": self.model, "parenttype": "FX Vehicle Model"},
                                  fields=["component_type", *vehicle_catalog.BOM_FIELDS], order_by="idx asc")
+            # The BOM is authored once per model with lithium battery/charger lines (Annex 3 BOM
+            # sheet is chemistry-neutral); retype them to this vehicle's own chemistry before
+            # checking fit, or every lead-acid vehicle of a lithium-authored model is refused.
+            bom = vehicle_catalog.resolve_bom_chemistry(bom, self.get("battery_chemistry"))
             have = [{k: c.get(k) for k in ("component_type", "serial_no", *vehicle_catalog.BOM_FIELDS,
                                            *EXTRA_COMPONENT_FIELDS)} for c in self.components]
             merged = vehicle_catalog.merge_bom(have, bom)
