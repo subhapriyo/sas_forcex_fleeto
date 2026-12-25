@@ -155,10 +155,10 @@ def _upsert(row: konnect_parser.ParsedRow) -> bool:
         frappe.db.exists("FX Vehicle Registry", row.chassis_no)
     doc = frappe.get_doc("FX Vehicle Registry", name) if name else frappe.new_doc("FX Vehicle Registry")
     # Model and Product Description are dropdowns now (Annex 1): add any name Konnect knows and we don't.
-    vehicle_masters.ensure_product(row.product_name, vehicle_masters.ensure_model(row.model))
+    product_name = vehicle_masters.ensure_product(row.product_name, vehicle_masters.ensure_model(row.model))
 
     doc.update({
-        "chassis_no": row.chassis_no, "model": row.model, "product_name": row.product_name,
+        "chassis_no": row.chassis_no, "model": row.model, "product_name": product_name,
         "battery_chemistry": row.battery_chemistry or "", "customer_name": row.customer_name,
         "mobile": row.mobile, "whatsapp": row.whatsapp, "email": row.email,
         "konnect_invoice_no": row.konnect_invoice_no, "konnect_invoice_date": row.konnect_invoice_date,

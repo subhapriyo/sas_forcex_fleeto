@@ -11,11 +11,11 @@ class TestParseProduct(unittest.TestCase):
 
     def test_full_product_name(self):
         p = vc.parse_product("Magnum LED 60V-32AH-1210-MBK")
-        self.assertEqual((p.volt, p.ah, p.chemistry, p.colour), (60, 32, C.LEAD_ACID_BATTERY, "MBK"))
+        self.assertEqual((p.volt, p.ah, p.chemistry, p.colour), (60, 32, "Lead Acid", "MBK"))
 
     def test_short_lithium_name(self):
         p = vc.parse_product("Aayan LI 60V")
-        self.assertEqual((p.volt, p.ah, p.chemistry, p.colour), (60, None, C.LITHIUM_BATTERY, None))
+        self.assertEqual((p.volt, p.ah, p.chemistry, p.colour), (60, None, "Lithium Ferro Phosphate", None))
 
     def test_case_and_spacing_do_not_matter(self):
         p = vc.parse_product("  wolf warrior led 72v-46ah-1010-mcr ")

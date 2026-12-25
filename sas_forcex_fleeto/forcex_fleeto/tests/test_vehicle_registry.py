@@ -31,12 +31,15 @@ class TestVehicleRegistryAnnex1(IntegrationTestCase):
                 {"component_type": C.LEAD_ACID_BATTERY, "description": "Battery1", "qty": 1, "warranty_months": 12},
                 {"component_type": C.OTHER, "description": "Front Visor", "qty": 1},
             ]}).insert()
-        vehicle_masters.ensure_product(PRODUCT, MODEL)
+        # FX Vehicle Product is keyed by Product Code now (Annex 3 SKU import, 25-Dec-2026), not by
+        # this description, so ensure_product's return value (the actual code) is what the Link
+        # field needs - PRODUCT itself is never a valid FX Vehicle Product name any more.
+        cls.product_code = vehicle_masters.ensure_product(PRODUCT, MODEL)
 
     def vehicle(self, chassis, **kw):
         frappe.db.delete("FX Vehicle Registry", {"chassis_no": chassis})
         return frappe.get_doc({"doctype": "FX Vehicle Registry", "chassis_no": chassis, "model": MODEL,
-                               "product_name": PRODUCT, "customer_name": "Test Rider",
+                               "product_name": self.product_code, "customer_name": "Test Rider",
                                "invoice_date": "2026-11-01", **kw}).insert()
 
     def test_model_bom_fills_the_components(self):
@@ -50,7 +53,9 @@ class TestVehicleRegistryAnnex1(IntegrationTestCase):
 
     def test_product_fills_volt_ah_and_colour(self):
         v = self.vehicle("FXTESTBOM0002")
-        self.assertEqual((v.volt, v.ah, v.colour, v.battery_chemistry), (60, 32, "MBK", C.LEAD_ACID_BATTERY))
+        # "Lead Acid" is the Annex 3 SKU chemistry value Konnect's LED code now maps to - distinct
+        # from ComponentType.LEAD_ACID_BATTERY ("Lead-Acid Battery"), which classifies parts/claims.
+        self.assertEqual((v.volt, v.ah, v.colour, v.battery_chemistry), (60, 32, "MBK", "Lead Acid"))
 
     def test_only_the_last_four_aadhaar_digits_are_kept(self):
         v = self.vehicle("FXTESTBOM0003", aadhaar_last4="1234 5678 9012")
@@ -66,7 +71,14 @@ class TestVehicleRegistryAnnex1(IntegrationTestCase):
         name = vehicle_masters.ensure_product("FX Test Model LI 72V-46AH-1010-MCR", MODEL)
         p = frappe.get_doc("FX Vehicle Product", name)
         self.assertEqual((p.model, p.volt, p.ah, p.colour, p.battery_chemistry),
-                         (MODEL, 72, 46, "MCR", C.LITHIUM_BATTERY))
+                         (MODEL, 72, 46, "MCR", "Lithium Ferro Phosphate"))
+
+    def test_ensure_product_matches_existing_by_description(self):
+        # Same description as setUpClass's PRODUCT -> same code back, no second record created.
+        before = frappe.db.count("FX Vehicle Product")
+        again = vehicle_masters.ensure_product(PRODUCT, MODEL)
+        self.assertEqual(again, self.product_code)
+        self.assertEqual(frappe.db.count("FX Vehicle Product"), before)
 
     def test_konnect_reimport_fills_the_empty_bom_slot(self):
         # A BOM line waiting for its serial ("Battery1") takes the battery Konnect sends; no second row.
@@ -78,7 +90,8 @@ class TestVehicleRegistryAnnex1(IntegrationTestCase):
                         customer_name="Test Rider",
                         components=[Component(C.LEAD_ACID_BATTERY, "BAT-0005-A", "Battery 1")])
         konnect._upsert(row)
-        batteries = [c for c in frappe.get_doc("FX Vehicle Registry", "FXTESTBOM0005").components
-                     if c.component_type == C.LEAD_ACID_BATTERY]
+        reg = frappe.get_doc("FX Vehicle Registry", "FXTESTBOM0005")
+        self.assertEqual(reg.product_name, self.product_code)  # Link set to the code, not the description
+        batteries = [c for c in reg.components if c.component_type == C.LEAD_ACID_BATTERY]
         self.assertEqual([(b.description, b.serial_no) for b in batteries], [("Battery1", "BAT-0005-A")])
 

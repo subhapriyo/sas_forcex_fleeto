@@ -4,14 +4,36 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "owner": "Administrator",
- "autoname": "field:product_description",
+ "autoname": "field:product_code",
  "allow_import": 1,
  "allow_rename": 1,
  "title_field": "product_description",
- "search_fields": "model",
+ "search_fields": "product_description,model",
  "fields": [
+  {
+   "fieldname": "product_no",
+   "fieldtype": "Data",
+   "label": "Product No",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Running number, given when the product is created",
+   "idx": 1
+  },
+  {
+   "fieldname": "product_code",
+   "fieldtype": "Data",
+   "label": "Product Code",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "idx": 2
+  },
   {
    "fieldname": "product_description",
    "fieldtype": "Data",
@@ -19,7 +41,7 @@
    "reqd": 1,
    "unique": 1,
    "in_list_view": 1,
-   "idx": 1
+   "idx": 3
   },
   {
    "fieldname": "model",
@@ -28,42 +50,72 @@
    "options": "FX Vehicle Model",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "idx": 2
+   "idx": 4
   },
   {
    "fieldname": "battery_chemistry",
    "fieldtype": "Select",
    "label": "Battery Chemistry",
-   "options": "\nLead-Acid Battery\nLithium-Ion Battery",
+   "options": "\nLead Acid\nLithium Ferro Phosphate\nNickel Manganese Cobalt\nWTBT",
    "in_standard_filter": 1,
-   "idx": 3
+   "idx": 5
   },
   {
    "fieldname": "col_1",
    "fieldtype": "Column Break",
    "label": "",
-   "idx": 4
+   "idx": 6
   },
   {
    "fieldname": "volt",
    "fieldtype": "Int",
    "label": "Volt",
    "in_list_view": 1,
-   "idx": 5
+   "idx": 7
   },
   {
    "fieldname": "ah",
    "fieldtype": "Int",
    "label": "Ah",
    "in_list_view": 1,
-   "idx": 6
+   "idx": 8
   },
   {
    "fieldname": "colour",
    "fieldtype": "Data",
    "label": "Colour",
    "in_list_view": 1,
-   "idx": 7
+   "idx": 9
+  },
+  {
+   "fieldname": "sec_2",
+   "fieldtype": "Section Break",
+   "label": "",
+   "idx": 10
+  },
+  {
+   "fieldname": "tyre",
+   "fieldtype": "Data",
+   "label": "Tyre",
+   "idx": 11
+  },
+  {
+   "fieldname": "colour_code",
+   "fieldtype": "Data",
+   "label": "Colour Code",
+   "idx": 12
+  },
+  {
+   "fieldname": "col_2",
+   "fieldtype": "Column Break",
+   "label": "",
+   "idx": 13
+  },
+  {
+   "fieldname": "hsn_code",
+   "fieldtype": "Data",
+   "label": "HSN Code",
+   "idx": 14
   }
  ],
  "permissions": [

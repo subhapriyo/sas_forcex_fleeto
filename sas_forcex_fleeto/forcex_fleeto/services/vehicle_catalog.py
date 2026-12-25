@@ -11,10 +11,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .constants import ComponentType as C
-
-# Same words Konnect uses for the battery type (FX Service Settings > battery_type_map default).
-CHEMISTRY_WORDS = {"LED": C.LEAD_ACID_BATTERY, "LI": C.LITHIUM_BATTERY}
+# Konnect's own two-letter battery codes, mapped to FX Vehicle Product's battery_chemistry Select
+# values (Annex 3 SKU import, 25-Dec-2026). This is a different vocabulary from ComponentType's
+# Lead-Acid Battery / Lithium-Ion Battery (those classify claimed/warranty parts, not products),
+# so these are plain literals, not ComponentType members.
+CHEMISTRY_WORDS = {"LED": "Lead Acid", "LI": "Lithium Ferro Phosphate"}
 
 
 @dataclass(frozen=True)

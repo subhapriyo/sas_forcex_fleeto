@@ -134,6 +134,24 @@ class TestHelpdeskTicket(IntegrationTestCase):
         t.save(ignore_permissions=True)
         self.assertEqual(helpdesk.set_stage(t.name, Status.OPEN), Status.OPEN)
 
+    def test_unmatched_serial_leaves_component_type_blank(self):
+        """Draft stage, no override: a serial with no Konnect row must not pick up a
+        confident-looking component type or warranty status from Frappe's own
+        Select-field default (first listed option) - it should stay unset/unknown."""
+        t = ticket(parts=[{"serial_no": "NOT-ON-VEHICLE", "issue": "test fault"}], **EV)
+        p = t.fx_parts[0]
+        self.assertFalse(p.component_type)
+        self.assertFalse(p.warranty_status)
+
+    def test_override_with_explicit_component_type_is_kept(self):
+        """An agent who already knows the component (serial tag differs from Konnect)
+        can type it in manually alongside an override reason; that explicit choice must
+        survive save, not be cleared by the unmatched-serial handling above."""
+        t = ticket(parts=[{"serial_no": "NOT-ON-VEHICLE", "component_type": ComponentType.MOTOR,
+                           "override_reason": "Physical tag differs", "issue": "test fault"}], **EV)
+        p = t.fx_parts[0]
+        self.assertEqual(p.component_type, ComponentType.MOTOR)
+
     def test_receive_material_routes_in_warranty_to_inspection(self):
         t = ticket(**EV)
         helpdesk.set_stage(t.name, Status.OPEN)

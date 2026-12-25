@@ -44,6 +44,21 @@ test.describe("Technician board booking", () => {
     ]);
     await expect(waitingTicket.first()).toBeVisible({ timeout: 15000 });
 
+    // The board hides "+ Book" for any slot whose start time has already
+    // passed today (by design - you can't book an already-started slot).
+    // Running this suite late in the day would otherwise hide every slot.
+    // Move to tomorrow first, so every slot is always still bookable
+    // regardless of what time the suite runs.
+    const nextDayButton = await heal(page, testInfo, "next-day-button", [
+      by.role("button", /^next\b/i),
+      by.css("button:has-text(\"Next\")"),
+    ]);
+    const boardReloaded = page.waitForResponse((resp) =>
+      resp.url().includes("sas_forcex_fleeto.forcex_fleeto.api.technician_board.get_board") && resp.ok()
+    );
+    await nextDayButton.first().click();
+    await boardReloaded;
+
     const bookButton = await heal(page, testInfo, "book-slot-button", [
       by.css("button.fxb-add"),
       by.role("button", /\+?\s*book/i),

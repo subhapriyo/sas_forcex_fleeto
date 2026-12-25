@@ -6,6 +6,7 @@ Rules live in services/vehicle_catalog.py; this controller only fetches what the
 
 import frappe
 from frappe.model.document import Document
+from frappe.model.naming import getseries
 from frappe.utils import cint, getdate
 
 from sas_forcex_fleeto.forcex_fleeto.services import vehicle_catalog, warranty_rules
@@ -18,7 +19,15 @@ PRODUCT_FIELDS = ("model", "volt", "ah", "colour", "battery_chemistry")
 EXTRA_COMPONENT_FIELDS = ("warranty_start", "warranty_end", "status", "replaced_by_serial", "source_column")
 
 
+SERIAL_KEY = "FX-VR-SNO-"
+
+
 class FXVehicleRegistry(Document):
+    def before_insert(self):
+        # Running number shown as the listing page's leftmost column (Vehicle No), same
+        # pattern as FX Job Card's job_card_no / FX Technician Booking's serial_no.
+        self.vehicle_no = getseries(SERIAL_KEY, 4)
+
     def validate(self):
         with business_rules("Vehicle Registry"):
             self.aadhaar_last4 = vehicle_catalog.aadhaar_last4(self.get("aadhaar_last4"))

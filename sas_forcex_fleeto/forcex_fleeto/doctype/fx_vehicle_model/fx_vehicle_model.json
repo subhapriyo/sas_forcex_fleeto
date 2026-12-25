@@ -12,27 +12,39 @@
  "track_changes": 1,
  "fields": [
   {
+   "fieldname": "model_no",
+   "fieldtype": "Data",
+   "label": "Model No",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "description": "Running number, given when the model is created",
+   "idx": 1
+  },
+  {
    "fieldname": "model_name",
    "fieldtype": "Data",
    "label": "Model",
    "reqd": 1,
    "unique": 1,
    "in_list_view": 1,
-   "idx": 1
+   "idx": 2
   },
   {
    "fieldname": "sec_bom",
    "fieldtype": "Section Break",
    "label": "Bill of Materials",
    "description": "Every vehicle of this model gets these components; serial numbers are filled in per vehicle.",
-   "idx": 2
+   "idx": 3
   },
   {
    "fieldname": "bom",
    "fieldtype": "Table",
    "label": "Components",
    "options": "FX Model BOM Item",
-   "idx": 3
+   "idx": 4
   }
  ],
  "permissions": [
