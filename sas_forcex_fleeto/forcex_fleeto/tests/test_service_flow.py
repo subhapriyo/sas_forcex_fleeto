@@ -124,10 +124,6 @@ class TestServiceFlow(IntegrationTestCase):
         log = frappe.get_doc("HD Ticket", t).fx_stage_log
         self.assertEqual([r.to_stage for r in log], [S.DRAFT, S.OPEN, S.REPLIED, S.ASSIGNED_TECH_CO, S.TECH_CO_REPLIED])
         self.assertTrue(all(r.changed_by and r.changed_on for r in log))
-        # Helpdesk 16 shows ticket comments from core Comment, so the stage note must live there.
-        notes = frappe.get_all("Comment", filters={"reference_doctype": "HD Ticket", "reference_name": t,
-                                                   "comment_type": "Comment"}, pluck="content")
-        self.assertTrue(any("Open → Replied" in n for n in notes), notes)
 
     def test_booking_in_the_past_is_refused(self):
         t = self.to_tech_co_replied()

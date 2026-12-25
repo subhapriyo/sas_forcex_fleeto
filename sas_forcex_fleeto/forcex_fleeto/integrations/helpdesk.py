@@ -32,7 +32,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, get_datetime, get_fullname, getdate, now_datetime, nowdate
+from frappe.utils import cint, get_datetime, get_fullname, getdate, now_datetime, nowdate
 
 from sas_forcex_fleeto.forcex_fleeto.services import (
     claim_parts,
@@ -803,26 +803,19 @@ def _expense_approved(doc, old) -> bool:
 
 
 def _log_stage(doc, old):
-    """Every stage change: a Stage History row now, and an activity-feed note after the save."""
+    """Every stage change gets a Stage History row (shown in the ticket's stage bar)."""
     if doc.fx_stage == old:
         return
     who = get_fullname(frappe.session.user)
     entry = expenses.stage_log_entry(old, doc.fx_stage, who, now_datetime())
     doc.append("fx_stage_log", {"from_stage": entry["from_stage"], "to_stage": entry["to_stage"],
                                 "changed_by": frappe.session.user, "changed_on": entry["changed_on"]})
-    doc.flags.fx_stage_note = entry["note"]
 
 
 def after_save_hd_ticket(doc, method=None):
-    """Put the stage change in the ticket's Comments, where agents already look.
-
-    Helpdesk 16 reads ticket comments from core Comment (HD Ticket Comment was
-    migrated away), so the note is added there, stamped with the current user.
-    """
-    note = doc.flags.pop("fx_stage_note", None)
-    if note:
-        doc.add_comment("Comment", text=f"<p>{escape_html(note)}</p>")
-
+    """Stage changes used to also be posted as a Comment here, cluttering the Comments tab with
+    a duplicate of what the stage bar / fx_stage_log already shows -- removed (client ask,
+    25-Dec-2026). The stage history itself is unaffected; see _log_stage()."""
     if doc.has_value_changed("subject"):
         _resync_booking_titles_for_ticket(doc.name, doc.subject)
 

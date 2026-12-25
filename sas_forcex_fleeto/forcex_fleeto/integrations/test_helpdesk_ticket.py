@@ -103,6 +103,18 @@ class TestHelpdeskTicket(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             helpdesk.set_stage(t.name, Status.DISPATCHED)
 
+    def test_stage_change_does_not_post_a_comment(self):
+        """Client ask, 25-Dec-2026: the Comments tab was cluttered with an automatic
+        "Stage: X -> Y" note on every transition. The transition is already recorded in
+        fx_stage_log (shown in the stage bar); it should not also appear as a Comment."""
+        t = ticket(**EV)
+        before = frappe.get_all("Comment", filters={"reference_doctype": "HD Ticket", "reference_name": t.name})
+        helpdesk.set_stage(t.name, Status.OPEN)
+        after = frappe.get_all("Comment", filters={"reference_doctype": "HD Ticket", "reference_name": t.name})
+        self.assertEqual(len(after), len(before))
+        t.reload()
+        self.assertTrue(any(row.to_stage == Status.OPEN for row in t.fx_stage_log))
+
     def test_helpdesk_status_changes_do_not_touch_stage(self):
         t = ticket(**EV)
         helpdesk.set_stage(t.name, Status.OPEN)
