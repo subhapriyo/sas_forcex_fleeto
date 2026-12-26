@@ -176,6 +176,8 @@
    "fieldtype": "Data",
    "label": "BP Code",
    "search_index": 1,
+   "read_only": 1,
+   "fetch_from": "dealer.fx_konnect_party_code",
    "idx": 23
   },
   {

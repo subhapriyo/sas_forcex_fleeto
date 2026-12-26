@@ -21,6 +21,9 @@ frappe.ui.form.on("FX Vehicle Registry", {
 	invoice_date(frm) {
 		fx_populate_components_from_bom(frm);
 	},
+	dealer(frm) {
+		fx_prefill_bp_chain(frm);
+	},
 	refresh(frm) {
 		fx_sync_whatsapp(frm);
 		fx_filter_product_by_model(frm);
@@ -88,6 +91,21 @@ function fx_recalc_warranty_end(frm, cdt, cdn) {
 		args: { warranty_start: row.warranty_start, warranty_months: row.warranty_months },
 	}).then(({ message }) => {
 		if (message) frappe.model.set_value(cdt, cdn, "warranty_end", message);
+	});
+}
+
+// BP-hierarchy prefill (client ask, 26-Dec-2026): picking the Dealer should fill in its
+// Distributor and C&F automatically, the same way product_name already fills chemistry/
+// volt/ah/colour. The Customer master already carries this chain (fx_distributor, fx_cnf -
+// see install.py), set once per Business Partner at import time; this just walks it. The
+// matching BP Code fields (invoice_distributor_code, invoice_cnf_code) are plain
+// fetch_from fields on those links, so they update on their own once these are set.
+function fx_prefill_bp_chain(frm) {
+	if (!frm.doc.dealer) return;
+	frappe.db.get_value("Customer", frm.doc.dealer, ["fx_distributor", "fx_cnf"]).then(({ message }) => {
+		if (!message) return;
+		if (message.fx_distributor) frm.set_value("invoice_distributor", message.fx_distributor);
+		if (message.fx_cnf) frm.set_value("invoice_cnf", message.fx_cnf);
 	});
 }
 

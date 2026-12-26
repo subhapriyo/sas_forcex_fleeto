@@ -21,6 +21,11 @@ CUSTOM_FIELDS = {
         {"fieldname": "fx_distributor", "label": "Distributor", "fieldtype": "Link", "options": "Customer",
          "insert_after": "fx_konnect_party_code",
          "link_filters": '[["Customer", "customer_group", "=", "Distributor"]]'},
+        # Closes the chain one level up: which C&F a Distributor (or any BP) reports to.
+        # Same pattern as fx_distributor (BP-hierarchy ask, 26-Dec-2026).
+        {"fieldname": "fx_cnf", "label": "C&F", "fieldtype": "Link", "options": "Customer",
+         "insert_after": "fx_distributor",
+         "link_filters": '[["Customer", "customer_group", "=", "C&F"]]'},
     ],
     "Sales Invoice": [
         {"fieldname": "fx_service_ticket", "label": "Service Ticket", "fieldtype": "Link",
