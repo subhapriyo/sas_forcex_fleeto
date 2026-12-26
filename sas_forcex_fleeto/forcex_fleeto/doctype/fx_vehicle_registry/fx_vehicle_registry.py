@@ -83,3 +83,37 @@ class FXVehicleRegistry(Document):
             if cint(row.get("warranty_months")) and not row.warranty_end and start:
                 row.warranty_start = start
                 row.warranty_end = warranty_rules.warranty_end(getdate(start), cint(row.warranty_months))
+
+
+@frappe.whitelist()
+def compute_warranty_end(warranty_start, warranty_months):
+    """Warranty End for a given start date and months - usable live in the Desk form, before the
+    parent document is saved (client ask, 26-Dec-2026). Same formula _apply_model_bom() uses."""
+    months = cint(warranty_months)
+    if not warranty_start or not months:
+        return None
+    return warranty_rules.warranty_end(getdate(warranty_start), months)
+
+
+@frappe.whitelist()
+def preview_components(model=None, battery_chemistry=None, invoice_date=None):
+    """The model's BOM, resolved to `battery_chemistry` and with warranty dates filled in where
+    `invoice_date` is known - a read-only preview for the Desk form's Components grid on a brand-new,
+    unsaved Vehicle Registry (client ask, 26-Dec-2026). Mirrors _apply_model_bom()'s logic for an
+    empty component list, but never writes anything."""
+    if not model:
+        return []
+    bom = frappe.get_all("FX Model BOM Item", filters={"parent": model, "parenttype": "FX Vehicle Model"},
+                         fields=["component_type", *vehicle_catalog.BOM_FIELDS], order_by="idx asc")
+    bom = vehicle_catalog.resolve_bom_chemistry(bom, battery_chemistry)
+    rows = []
+    for line in bom:
+        row = {"component_type": line.get("component_type"), "serial_no": "",
+               **{k: line.get(k) for k in vehicle_catalog.BOM_FIELDS}}
+        if invoice_date and cint(row.get("warranty_months")):
+            start = getdate(invoice_date)
+            row["warranty_start"] = start
+            row["warranty_end"] = warranty_rules.warranty_end(start, cint(row["warranty_months"]))
+        rows.append(row)
+    return rows
+
