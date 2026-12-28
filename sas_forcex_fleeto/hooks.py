@@ -321,6 +321,15 @@ doc_events = {
 	              "on_update": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.after_save_hd_ticket"},
 	# audit F3, 15-Dec-2026: editing a status's category must not leave its tickets behind.
 	"HD Ticket Status": {"on_update": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.resync_status_category"},
+	# Client ask, 28-Dec-2026: Whatsapp-follows-Mobile + Aadhaar truncation on HD Customer.
+	"HD Customer": {"validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.validate_hd_customer"},
 }
 doctype_js = {"HD Ticket": "public/js/hd_ticket_fx.js", "FX Vehicle Registry": "public/js/fx_vehicle_registry.js"}
-doctype_list_js = {"HD Ticket": "public/js/hd_ticket_list_fx.js"}
+doctype_list_js = {
+    "HD Ticket": "public/js/hd_ticket_list_fx.js",
+    # Client ask, 28-Dec-2026: relabel the Customer list screen to "Business Partner".
+    # v2 (28-Dec-2026): observer-free rewrite after the first version caused a renderer hang.
+    "Customer": "public/js/customer_list.js",
+    # Client ask, 28-Dec-2026: Job Expense listing defaults to "my own" for Service Engineers.
+    "FX Job Expense": "public/js/fx_job_expense_list.js",
+}

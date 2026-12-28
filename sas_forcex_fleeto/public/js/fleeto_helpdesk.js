@@ -330,11 +330,20 @@
     }).catch(function () { strip.remove(); });
   }
 
-  // ---- Customer List: repoint the sidebar's own "Customers" item at the real Customer master
-  // (client, 17-Dec-2026). Helpdesk's native "Customers" nav item opens the lightweight HD
-  // Customer list; Distributor/Dealer/C&F are all the real Customer doctype
-  // (integrations/helpdesk.py:PARTY_GROUPS). One item, not two - we hide the native one and put
-  // our own link with the same label in its place, so there is still exactly one "Customers" row.
+  // ---- Business Partners / Customers: two distinct sidebar rows (client ask, 28-Dec-2026,
+  // supersedes the 17-Dec-2026 single-row version). Alongside Helpdesk's native "Customers" row
+  // (the End Customer / HD Customer list) we add a "Business Partners" row for the real Customer
+  // master (Dealer/Distributor/C&F - integrations/helpdesk.py:PARTY_GROUPS), and a "FLEETO
+  // Desk" row back to the main Desk workspace, since agents otherwise have no way back there
+  // from the Helpdesk portal.
+  //
+  // Later the same day, the client asked for the native "Customers" row itself to open the
+  // HD Customer *Desk* list view (/desk/helpdesk/hd-customer) instead of Helpdesk's own
+  // built-in /helpdesk/customers screen. That native row is a Vue <button> with its own
+  // click handler, not a plain <a>, so it can't be redirected by changing an href - instead
+  // interceptCustomersButton() below listens on the document in the CAPTURE phase (which
+  // always runs before a listener on the button itself), and when the click is this one
+  // button, stops it there and opens the Desk list view in a new tab instead.
   function addCustomerListLink() {
     if (document.getElementById("fx-customer-list")) return;
     var items = document.querySelectorAll('[data-slot="sidebar-item"]');
@@ -346,8 +355,22 @@
       "data-slot": "sidebar-item", "class": customers.className,
       style: "text-decoration:none;display:block" });
     link.appendChild(customers.cloneNode(true).firstElementChild || customers.cloneNode(true));
-    customers.style.display = "none";
+    link.innerHTML = link.innerHTML.replace(/Customers/g, "Business Partners");
     customers.parentNode.insertBefore(link, customers.nextSibling);
+  }
+
+  function addDeskLink() {
+    if (document.getElementById("fx-desk-link")) return;
+    var items = document.querySelectorAll('[data-slot="sidebar-item"]');
+    var anchor = document.getElementById("fx-customer-list") ||
+      Array.prototype.find.call(items, function (it) { return /customers/i.test(it.textContent || ""); });
+    if (!anchor || !anchor.parentNode) return;
+    var link = el("a", { id: "fx-desk-link", href: "/desk/forcex-fleeto/", target: "_blank",
+      "data-slot": "sidebar-item", "class": anchor.className,
+      style: "text-decoration:none;display:block" });
+    link.appendChild(anchor.cloneNode(true).firstElementChild || anchor.cloneNode(true));
+    link.innerHTML = link.innerHTML.replace(/Business Partners|Customers/g, "FLEETO Desk");
+    anchor.parentNode.insertBefore(link, anchor.nextSibling);
   }
 
   // ---- Status colours: the client's shades (9 Dec) on Helpdesk's status dots ----
@@ -407,9 +430,30 @@
     addStatusShades();
   }
 
-  new MutationObserver(function () { addExportButton(); addStepper(); addActivityTimes(); addCustomerListLink(); })
+  new MutationObserver(function () { addExportButton(); addStepper(); addActivityTimes(); addCustomerListLink(); addDeskLink(); })
     .observe(document.documentElement, { childList: true, subtree: true });
+  function interceptCustomersButton() {
+    if (document.body.dataset.fxCustomersIntercepted) return;
+    document.body.dataset.fxCustomersIntercepted = "1";
+    document.addEventListener("click", function (e) {
+      var items = document.querySelectorAll('[data-slot="sidebar-item"]');
+      // The native item isn't a plain <button> - it's a styled <div role="button">, so match
+      // by text (and no id, to skip our own injected "Business Partners"/"FLEETO Desk" rows).
+      var customersBtn = Array.prototype.find.call(items, function (it) {
+        return it.textContent.trim() === "Customers" && !it.id;
+      });
+      if (customersBtn && (e.target === customersBtn || customersBtn.contains(e.target))) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        window.open("/desk/helpdesk/hd-customer", "_blank");
+      }
+    }, true);
+  }
+
   addPageStyles();
   addExportButton();
   addCustomerListLink();
+  addDeskLink();
+  interceptCustomersButton();
 })();

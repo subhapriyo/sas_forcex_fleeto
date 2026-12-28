@@ -26,7 +26,9 @@ def to_whatsapp_number(raw: str | None, default_cc: str = "91") -> str:
     if digits.startswith("00"):          # 00 international prefix
         digits = digits[2:]
     elif digits.startswith("0"):         # trunk prefix: 0 + local number
-        digits = cc + digits.lstrip("0")
+        digits = digits.lstrip("0")
+        if not digits.startswith(cc):    # don't double the country code if it's already there
+            digits = cc + digits
     if len(digits) == 10:                # local mobile without country code
         digits = cc + digits
     if not 11 <= len(digits) <= 15:      # E.164 allows at most 15 digits
@@ -35,7 +37,9 @@ def to_whatsapp_number(raw: str | None, default_cc: str = "91") -> str:
 
 
 def cloud_api_url(version: str, phone_number_id: str) -> str:
-    version = version if (version or "").startswith("v") else f"v{version}"
+    if not version or not phone_number_id:
+        raise ValueError("FX WhatsApp Settings: both API version and phone number ID are required")
+    version = version if version.startswith("v") else f"v{version}"
     return f"https://graph.facebook.com/{version}/{phone_number_id}/messages"
 
 

@@ -111,10 +111,13 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_claim_for", "Select", "Claim For", "fx_complaint_nature", options="\n".join(["", *ClaimFor.values()])),
     # Hidden (9-Dec): filled from Distributor / Dealer / C&F by Claim For; invoices still use it.
     _f("fx_business_partner", "Link", "Dealer / Distributor", "fx_claim_for", options="Customer", hidden=1),
-    _f("fx_distributor", "Link", "Distributor", "fx_business_partner", options="Customer",
+    # Dealer first (client ask, 26-Dec-2026): Distributor and C&F are auto-filled from the
+    # Dealer's own stored values by _fill_bp_chain, the same pattern as
+    # fx_vehicle_registry.js:fx_prefill_bp_chain.
+    _f("fx_dealer", "Link", "Dealer", "fx_business_partner", options="Customer", link_filters=_party_filter("fx_dealer")),
+    _f("fx_distributor", "Link", "Distributor", "fx_dealer", options="Customer",
        link_filters=_party_filter("fx_distributor")),
-    _f("fx_dealer", "Link", "Dealer", "fx_distributor", options="Customer", link_filters=_party_filter("fx_dealer")),
-    _f("fx_cnf", "Link", "C&F", "fx_dealer", options="Customer", link_filters=_party_filter("fx_cnf")),
+    _f("fx_cnf", "Link", "C&F", "fx_distributor", options="Customer", link_filters=_party_filter("fx_cnf")),
     _f("fx_col1", "Column Break", "", "fx_cnf"),
     # The registry is not complete yet, so the full chassis is typed; the vehicle is linked when found.
     _f("fx_chassis_no", "Data", "Chassis No", "fx_col1"),
@@ -151,6 +154,28 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("fx_log_section", "Section Break", "Stage History", "fx_advance_warranty_claim_invoice", collapsible=1),
     _f("fx_stage_log", "Table", "Stage History", "fx_log_section", options="FX Stage Log", read_only=1),
     _f("fx_demo_key", "Data", "Demo key", "fx_stage_log", hidden=1, read_only=1),
+], "HD Customer": [
+    # Client ask, 28-Dec-2026: capture the KYC/contact fields the warranty-claim
+    # process needs, and a Dealer link so a ticket's Dealer/Distributor/C&F can be
+    # auto-filled the moment an agent picks a Customer (see _fill_dealer_from_customer).
+    _f("whatsapp", "Data", "Whatsapp", "mobile_no"),
+    _f("same_as_mobile", "Check", "Same as Mobile", "whatsapp",
+       description="Tick to keep Whatsapp the same as Mobile."),
+    _f("address", "Small Text", "Address", "same_as_mobile"),
+    _f("state", "Data", "State", "address"),
+    _f("district", "Data", "District", "state"),
+    _f("pin", "Data", "PIN", "district"),
+    _f("sex", "Select", "Sex", "pin", options="\nMale\nFemale\nOther"),
+    _f("age_group", "Select", "Age Group", "sex",
+       options="\nUnder 18\n18-25\n26-35\n36-45\n46-60\n60+"),
+    _f("employment_status", "Select", "Employment Status", "age_group",
+       options="\nEmployed\nSelf-Employed\nUnemployed\nStudent\nRetired"),
+    _f("aadhaar_no", "Data", "Aadhaar No (last 4 digits)", "employment_status",
+       description="Only the last 4 digits are kept.", length=4),
+    _f("pan", "Data", "PAN No", "aadhaar_no"),
+    _f("gst", "Data", "GST No", "pan"),
+    _f("dealer", "Link", "Dealer", "gst", options="Customer",
+       link_filters='[["Customer", "customer_group", "=", "Dealer"]]'),
 ]}
 
 # The one-part fields these parts rows replaced; patches/move_parts_to_table.py moves
@@ -162,7 +187,7 @@ RETIRED_FIELDS = ("fx_component_type", "fx_component_serial", "fx_warranty_statu
 # HD Ticket Template "Default", in this order: Helpdesk's New Ticket form and the ticket's
 # details panel both show these. Ticket Type, Customer and Priority are Helpdesk's own fields:
 # on the template they also appear on New Ticket (Helpdesk adds them to the panel only).
-TEMPLATE_FIELDS = ["ticket_type", "customer", "priority", "fx_claim_for", "fx_distributor", "fx_dealer", "fx_cnf",
+TEMPLATE_FIELDS = ["ticket_type", "customer", "priority", "fx_claim_for", "fx_dealer", "fx_distributor", "fx_cnf",
                    "fx_chassis_no", "fx_mobile", "fx_odometer_km", "fx_stage", "fx_complaint_nature",
                    "fx_call_channel", "fx_triage_outcome", "fx_parts_summary",
                    "fx_customer_invoice", "fx_component_photo"]
@@ -211,7 +236,7 @@ function fxFindFormField({ name, label }) {
     `[data-fieldname="${name}"] input, [data-fieldname="${name}"] textarea`);
   if (byFieldname) return byFieldname;
   const leaf = Array.from(document.querySelectorAll("body *"))
-    .find((el) => el.children.length === 0 && el.textContent.trim().replace(/\s*\*$/, "") === label);
+    .find((el) => el.children.length === 0 && el.textContent.trim().replace(/\\s*\\*$/, "") === label);
   if (!leaf) return null;
   let node = leaf;
   for (let i = 0; i < 6 && node; i++) {
@@ -232,7 +257,7 @@ function fillInForm(field_, value) {
   const field = fxFindFormField(field_);
   if (field) fxSetNativeValue(field, value);
 }
-function selectInForm(field_, value) {
+function selectInForm(field_, value, onDone) {
   // Client ask, 15-Dec-2026: after a quick-create saves, fetch the latest list and select
   // the one just created in its own field, instead of leaving the user to find and pick it
   // by hand. The field is a live-search combobox (fresh query on every keystroke), so
@@ -245,10 +270,24 @@ function selectInForm(field_, value) {
   field.focus();
   fxSetNativeValue(field, value);
   const tryClick = (attemptsLeft) => {
-    const option = Array.from(document.querySelectorAll('[role="option"]'))
-      .find((o) => o.textContent.trim() === value);
-    if (option) { option.click(); return; }
-    if (attemptsLeft > 0) setTimeout(() => tryClick(attemptsLeft - 1), 200);
+    const options = Array.from(document.querySelectorAll('[role="option"]'));
+    const option = options.find((o) => {
+      // Bug found 28-Dec-2026 (Dealer/Distributor/C&F quick-create never auto-selected): an
+      // option for a grouped Link (e.g. Customer, filtered by customer_group) renders its own
+      // name next to a second "Dealer"/"Distributor, All Territories"-style label, so the
+      // option's combined textContent is never exactly equal to the plain name any match here
+      // needs - the old check (o.textContent.trim() === value) could never succeed for these
+      // three fields. Check every leaf (childless) element's own text instead, so the name
+      // sibling is matched on its own, not masked by the group-label sibling beside it.
+      const leaves = o.querySelectorAll("*");
+      for (const el of leaves) {
+        if (el.children.length === 0 && el.textContent.trim() === value) return true;
+      }
+      return o.textContent.trim() === value;  // fallback: an option with no such substructure
+    });
+    if (option) { option.click(); if (onDone) onDone(true); return; }
+    if (attemptsLeft > 0) { setTimeout(() => tryClick(attemptsLeft - 1), 200); return; }
+    if (onDone) onDone(false);
   };
   tryClick(20);
 }
@@ -281,11 +320,68 @@ function fxAddQuickCreateButton({ name, label, title, onClick }, attemptsLeft) {
   btn.onclick = onClick;
   wrap.appendChild(btn);
 }
-function quickCreatePopup({ title, label, placeholder, doctype, fieldname, extraFields, selectInFormField, fillInFormField, call, toast }) {
+// Client ask + bug found 28-Dec-2026: the existing-ticket sidebar's Dealer/Distributor/C&F
+// fields list every Customer regardless of type (a known Helpdesk app gap: the sidebar's own
+// field metadata drops the Custom Field's link_filters that New Ticket's grid does carry -
+// confirmed by comparing the two pages' own search_link requests live). Patched here, once,
+// at the network level, rather than in the Helpdesk app itself, so an app upgrade cannot
+// silently drop the fix. Only ever narrows a Customer search that arrived with no
+// customer_group filter of its own, and only when the currently-focused field is one of our
+// three - any other Customer search (or one Helpdesk already filters, e.g. New Ticket) is
+// left exactly as it was.
+const FX_PARTY_FIELDS = { fx_dealer: "Dealer", fx_distributor: "Distributor", fx_cnf: "C&F" };
+function fxPatchSearchLinkFilters() {
+  if (window.__fxSearchLinkPatched) return;
+  window.__fxSearchLinkPatched = true;
+  const original = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    try {
+      const url = typeof input === "string" ? input : (input && input.url);
+      if (url && url.indexOf("frappe.desk.search.search_link") !== -1 && init && init.body) {
+        const body = JSON.parse(init.body);
+        if (body && body.doctype === "Customer" && !(body.filters && body.filters.customer_group)) {
+          for (const name in FX_PARTY_FIELDS) {
+            const field = fxFindFormField({ name, label: FX_PARTY_FIELDS[name] });
+            if (field && field === document.activeElement) {
+              body.filters = Object.assign({}, body.filters || {}, { customer_group: FX_PARTY_FIELDS[name] });
+              init = Object.assign({}, init, { body: JSON.stringify(body) });
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) { /* a filter-injection error must never block the search itself */ }
+    return original(input, init);
+  };
+}
+function quickCreatePopup({ title, label, placeholder, fields, doctype, fieldname, extraFields,
+  scopeDuplicateByExtraFields, selectInFormField, fillInFormField, call, toast }) {
+  // `fields` (client ask, 28-Dec-2026: Add Customer needs Mobile No / WhatsApp / Email ID
+  // alongside the name) is an array of rows, text or checkbox, every one optional except the
+  // row flagged `primary` (the doctype's title). A caller with no `fields` keeps working
+  // exactly as before: one text row built from label/placeholder/fieldname.
+  const rows = fields || [{ fieldname, label, placeholder, primary: true }];
+  const primary = rows.find((r) => r.primary) || rows[0];
   const overlay = document.createElement("div");
   overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;"
     + "justify-content:center;padding:16px;background:rgba(15,23,42,.45);"
     + "font-family:inherit;animation:fxFadeIn .12s ease-out;";
+  const rowRowHtml = (r, i) => {
+    if (r.type === "checkbox") return `<label class="fx-qc-check"><input type="checkbox" data-row="${i}" /> <span>${r.label}</span></label>`;
+    if (r.type === "link") {
+      return `<div style="margin-top:${i ? "14px" : "0"};position:relative">
+         <label class="fx-qc-label">${r.label}</label>
+         <input class="fx-qc-input" data-row="${i}" type="text" autocomplete="off" placeholder="${r.placeholder || ""}" />
+         <div class="fx-qc-link-list" data-row="${i}" style="display:none;position:absolute;left:0;right:0;z-index:1;margin-top:2px;background:#fff;border:1px solid #d8dee8;border-radius:8px;max-height:160px;overflow:auto;box-shadow:0 8px 20px rgba(15,23,42,.12);"></div>
+         ${r.note ? `<div class="fx-qc-note" data-row="${i}" style="font-size:12px;color:#64748b;margin-top:4px;"></div>` : ""}
+       </div>`;
+    }
+    return `<div style="margin-top:${i ? "14px" : "0"}">
+         <label class="fx-qc-label">${r.label}</label>
+         <input class="fx-qc-input" data-row="${i}" type="text" placeholder="${r.placeholder || ""}" />
+       </div>`;
+  };
+  const rowsHtml = rows.map(rowRowHtml).join("");
   overlay.innerHTML = `
     <style>
       @keyframes fxFadeIn { from { opacity: 0 } to { opacity: 1 } }
@@ -299,6 +395,9 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, extra
         font-size: 14px; border: 1px solid #d8dee8; border-radius: 8px; outline: none;
         transition: border-color .12s, box-shadow .12s; }
       .fx-qc-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+      .fx-qc-input:disabled { background: #f1f5f9; color: #94a3b8; }
+      .fx-qc-check { display: flex; align-items: center; gap: 8px; margin-top: 14px;
+        font-size: 13px; color: #334155; cursor: pointer; }
       .fx-qc-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
       .fx-qc-btn { padding: 8px 16px; font-size: 13px; font-weight: 500; border-radius: 8px;
         border: 1px solid transparent; cursor: pointer; }
@@ -310,16 +409,82 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, extra
     </style>
     <div class="fx-qc-card" role="dialog" aria-modal="true">
       <p class="fx-qc-title">${title}</p>
-      <label class="fx-qc-label">${label}</label>
-      <input class="fx-qc-input" type="text" placeholder="${placeholder || ""}" />
+      ${rowsHtml}
       <div class="fx-qc-row">
         <button type="button" class="fx-qc-btn fx-qc-btn-cancel">Cancel</button>
         <button type="button" class="fx-qc-btn fx-qc-btn-save">Save</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
-  const input = overlay.querySelector(".fx-qc-input");
   const saveBtn = overlay.querySelector(".fx-qc-btn-save");
+  const getInput = (i) => overlay.querySelector(`input.fx-qc-input[data-row="${i}"]`);
+  const getCheckbox = (i) => overlay.querySelector(`input[type="checkbox"][data-row="${i}"]`);
+  const primaryIndex = rows.indexOf(primary);
+  const primaryInput = getInput(primaryIndex);
+  // A checkbox row with mirrorFrom/mirrorField (e.g. Add Customer's Same as Mobile) copies one
+  // text row's value into another and disables the target while checked - same behaviour as
+  // the full HD Customer form's own Same as Mobile field.
+  rows.forEach((r, i) => {
+    if (r.type !== "checkbox" || !r.mirrorField) return;
+    const box = getCheckbox(i);
+    const source = getInput(rows.findIndex((x) => x.fieldname === r.mirrorFrom));
+    const target = getInput(rows.findIndex((x) => x.fieldname === r.mirrorField));
+    const sync = () => {
+      if (!box.checked) { target.disabled = false; return; }
+      target.value = source.value;
+      target.disabled = true;
+    };
+    box.addEventListener("change", sync);
+    source.addEventListener("input", () => { if (box.checked) target.value = source.value; });
+  });
+  // Client ask, 28-Dec-2026: Add Dealer needs a Distributor selection, so a new Dealer's own
+  // business-partner chain (Customer.fx_distributor/fx_cnf - see install.py, the same fields
+  // _fill_bp_chain reads on every HD Ticket save) can be set once at creation, instead of
+  // only ever being established later by the first ticket that happens to use this Dealer
+  // (the existing fill-if-empty, first-creation-only relation-saving feature).
+  const derived = {};  // fieldname -> value a resolved link row derived, merged in at save
+  rows.forEach((r, i) => {
+    if (r.type !== "link") return;
+    const input = getInput(i);
+    const list = overlay.querySelector(`.fx-qc-link-list[data-row="${i}"]`);
+    const note = r.note ? overlay.querySelector(`.fx-qc-note[data-row="${i}"]`) : null;
+    const clearDerived = () => {
+      if (r.deriveField) delete derived[r.deriveField];
+      if (note) note.textContent = "";
+    };
+    let debounce;
+    const search = () => {
+      call("frappe.desk.search.search_link", { doctype: r.linkDoctype, txt: input.value.trim(), filters: r.linkFilters || {} })
+        .then((res) => {
+          const options = (res && (res.message || res.results || res)) || [];
+          if (!options.length) { list.style.display = "none"; list.innerHTML = ""; return; }
+          list.innerHTML = options.map((o) =>
+            `<div class="fx-qc-link-opt" data-value="${o.value}" style="padding:7px 10px;font-size:13px;cursor:pointer;">`
+            + o.value + (o.description ? ` <span style="color:#94a3b8">${o.description}</span>` : "") + `</div>`
+          ).join("");
+          list.style.display = "block";
+        }).catch(() => {});
+    };
+    input.addEventListener("input", () => {
+      input.dataset.resolved = "";
+      clearDerived();
+      clearTimeout(debounce);
+      debounce = setTimeout(search, 200);
+    });
+    input.addEventListener("focus", search);
+    list.addEventListener("click", (e) => {
+      const opt = e.target.closest(".fx-qc-link-opt");
+      if (!opt) return;
+      const value = opt.dataset.value;
+      input.value = value;
+      input.dataset.resolved = "1";
+      list.style.display = "none";
+      if (r.onResolve) r.onResolve(value, { derived, note, call });
+    });
+    document.addEventListener("click", (e) => {
+      if (overlay.isConnected && !list.contains(e.target) && e.target !== input) list.style.display = "none";
+    });
+  });
   // close() is reached from four places (Escape, backdrop click, Cancel, a successful Save) -
   // the keydown listener must come off on every one of them, not just Escape, or Helpdesk (a
   // single-page app) builds up one stray "Escape" listener on document per popup a shift opens
@@ -329,43 +494,69 @@ function quickCreatePopup({ title, label, placeholder, doctype, fieldname, extra
   const close = () => { document.removeEventListener("keydown", onKey); overlay.remove(); };
   overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
   const noun = title.replace(/^New |^Add /, "");
-  const already = (value) => noun + ' "' + value + '" already exists - pick it from the list above instead.';
+  const already = (fieldLabel, value) =>
+    noun + " with " + fieldLabel + ' "' + value + '" already exists - pick it from the list above instead.';
   const resetButton = () => { saveBtn.disabled = false; saveBtn.textContent = "Save"; };
-  const doInsert = (value) =>
-    call("frappe.client.insert", { doc: { doctype, [fieldname]: value, ...extraFields } })
+  const collectValues = () => {
+    const values = {};
+    rows.forEach((r, i) => {
+      if (r.type === "checkbox") { values[r.fieldname] = getCheckbox(i).checked ? 1 : 0; return; }
+      if (r.type === "link") {
+        const input = getInput(i);
+        if (input.dataset.resolved === "1" && input.value.trim()) values[r.fieldname] = input.value.trim();
+        return;
+      }
+      const v = getInput(i).value.trim();
+      if (v) values[r.fieldname] = v;
+    });
+    return Object.assign(values, derived);
+  };
+  const doInsert = (values, primaryValue) =>
+    call("frappe.client.insert", { doc: { doctype, ...values, ...extraFields } })
       .then(() => {
         toast.success(noun + " created");
         close();
-        if (selectInFormField) selectInForm(selectInFormField, value);
-        if (fillInFormField) fillInForm(fillInFormField, value);
+        if (selectInFormField) selectInForm(selectInFormField, primaryValue);
+        if (fillInFormField) fillInForm(fillInFormField, primaryValue);
       })
       .catch((e) => {
         const msg = (e && (e.messages && e.messages[0])) || (e && e.message) || "";
-        toast.error(/already exists/i.test(msg) ? already(value) : (msg || "Could not save"));
+        toast.error(/already exists/i.test(msg) ? already(primary.label, primaryValue) : (msg || "Could not save"));
         resetButton();
       });
   const save = () => {
-    // Enter fires save() straight from the input's own keydown listener, bypassing the button's
-    // disabled state - two fast Enter presses before the first request returns could otherwise
-    // insert the record twice (bug found 15-Dec-2026, code audit).
+    // Enter fires save() straight from the primary input's own keydown listener, bypassing the
+    // button's disabled state - two fast Enter presses before the first request returns could
+    // otherwise insert the record twice (bug found 15-Dec-2026, code audit).
     if (saveBtn.disabled) return;
-    const value = input.value.trim();
-    if (!value) { input.focus(); return; }
+    const values = collectValues();
+    const primaryValue = values[primary.fieldname];
+    if (!primaryValue) { primaryInput.focus(); return; }
     saveBtn.disabled = true;
     saveBtn.textContent = "Checking...";
-    // Client ask: check for a duplicate before saving, instead of a raw error if one exists.
-    call("frappe.client.get_list", { doctype, filters: { [fieldname]: value, ...extraFields }, fields: ["name"], limit_page_length: 1 })
-      .then((existing) => {
-        if (existing && existing.length) { toast.error(already(value)); resetButton(); return; }
+    // Client ask: check every filled, non-checkbox row for a duplicate before saving, instead
+    // of a raw error if one exists. scopeDuplicateByExtraFields (default on, matching every
+    // caller before 28-Dec-2026) folds extraFields into each check, e.g. Add Distributor only
+    // flags a clash within customer_group "Distributor"; Add Customer turns it off, since a
+    // duplicate Mobile No/WhatsApp/Email matters whatever the (hidden) Customer Type.
+    const dupExtra = scopeDuplicateByExtraFields === false ? {} : (extraFields || {});
+    const checkRows = rows.filter((r) => r.type !== "checkbox" && r.type !== "link" && values[r.fieldname]);
+    Promise.all(checkRows.map((r) =>
+      call("frappe.client.get_list", {
+        doctype, filters: { [r.fieldname]: values[r.fieldname], ...dupExtra },
+        fields: ["name"], limit_page_length: 1,
+      }).then((existing) => (existing && existing.length) ? r : null).catch(() => null)))
+      .then((hits) => {
+        const hit = hits.find(Boolean);
+        if (hit) { toast.error(already(hit.label, values[hit.fieldname])); resetButton(); return; }
         saveBtn.textContent = "Saving...";
-        return doInsert(value);
-      })
-      .catch(() => { saveBtn.textContent = "Saving..."; return doInsert(value); });
+        return doInsert(values, primaryValue);
+      });
   };
   saveBtn.onclick = save;
   overlay.querySelector(".fx-qc-btn-cancel").onclick = close;
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
-  input.focus();
+  primaryInput.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+  primaryInput.focus();
 }
 function fxShowInvoiceHierarchy(rows) {
   // client ask, 16-Dec-2026: read-only popup for "View Invoice Hierarchy" - same overlay/
@@ -412,6 +603,102 @@ FORM_SCRIPT = """
 __QUICK_CREATE_POPUP__
 async function setupForm({ doc, call, toast }) {
   const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
+  fxPatchSearchLinkFilters();
+  // Client ask, 28-Dec-2026: picking a Dealer (or Distributor) on New Ticket should preview
+  // its own stored Distributor/C&F (or C&F) straight away, the same chain an existing ticket
+  // already shows live once saved (_fill_bp_chain, server-side). New Ticket has no per-field
+  // autosave to trigger that, so it is done here on blur instead, via selectInForm itself -
+  // not a plain text fill - so the field is a genuine selection a real save will keep.
+  //
+  // Bugs found and fixed 28-Dec-2026, live-browser check:
+  // 1) The New-Ticket-only guard (New Ticket's grid tags every row with data-fieldname; the
+  //    existing-ticket sidebar never does, and already gets the equivalent for free from the
+  //    server-side cascade on each autosave) used to bail out for good the first time it ran
+  //    before the grid had rendered. Folded into the same retry loop fxAddQuickCreateButton
+  //    already uses, so it only ever waits, never gives up permanently.
+  // 2) Selecting Distributor from the Dealer handler moves focus onto Distributor and then
+  //    onto C&F (selectInForm's own click), which fires Distributor's OWN blur handler
+  //    mid-chain and could start a second, conflicting C&F lookup. A single `filling` flag
+  //    covers the whole Dealer-triggered sequence; both handlers skip while it is set.
+  // 3) Blur fires on every tab-through, not just a real change - re-running the same lookup
+  //    every time would re-select the same options and could steal focus back. Each field
+  //    remembers the last value it actually acted on and skips a repeat.
+  // 4) The C&F fill must not depend on the Dealer having its own Distributor - a Dealer can
+  //    have a C&F on file with no Distributor of its own.
+  // 5) A Distributor/C&F this function filled in must not survive a Dealer change to one with
+  //    no chain of its own - left in place, a first-creation save would lock the OLD Dealer's
+  //    chain onto the NEW Dealer's own Customer record. Cleared with the combobox's own
+  //    "Clear" button (confirmed live: typing empty text and blurring does not commit a clear,
+  //    the field reverts to its last selection - only the Clear button actually does). Never
+  //    clears a value the agent picked themselves (tracked separately from what this function
+  //    itself last set).
+  const FX_BP_FILLED = {};  // fieldname -> last value THIS function set (vs. the agent's own pick)
+  let fxBpFilling = false;
+  const fxBpClear = (field) => {
+    const wrap = field.closest("[data-fieldname]");
+    const btn = wrap && wrap.querySelector('button[aria-label="Clear"]');
+    if (btn) btn.click();
+  };
+  const prefillBpChain = (attemptsLeft) => {
+    if (attemptsLeft === undefined) attemptsLeft = 20;
+    if (!document.querySelector('[data-fieldname="fx_dealer"]')) {  // existing-ticket sidebar
+      if (attemptsLeft > 0) setTimeout(() => prefillBpChain(attemptsLeft - 1), 200);
+      return;
+    }
+    const dealerField = fxFindFormField({ name: "fx_dealer", label: "Dealer" });
+    const distributorField = fxFindFormField({ name: "fx_distributor", label: "Distributor" });
+    const cnfField = fxFindFormField({ name: "fx_cnf", label: "C&F" });
+    if (!dealerField || !distributorField || !cnfField) {
+      if (attemptsLeft > 0) setTimeout(() => prefillBpChain(attemptsLeft - 1), 200);
+      return;
+    }
+    if (dealerField.dataset.fxBpPrefill) return;
+    dealerField.dataset.fxBpPrefill = "1";
+    let lastDealer = null;
+    let lastDistributor = null;
+    dealerField.addEventListener("blur", () => {
+      const dealer = dealerField.value.trim();
+      if (dealer === lastDealer) return;
+      lastDealer = dealer;
+      if (!dealer) return;
+      fxBpFilling = true;
+      call(api + "bp_chain", { customer: dealer }).then((chain) => {
+        chain = chain || {};
+        const finishCnf = () => {
+          if (chain.fx_cnf) {
+            selectInForm({ name: "fx_cnf", label: "C&F" }, chain.fx_cnf, () => { fxBpFilling = false; });
+            FX_BP_FILLED.fx_cnf = chain.fx_cnf;
+          } else {
+            if (FX_BP_FILLED.fx_cnf && cnfField.value.trim() === FX_BP_FILLED.fx_cnf) fxBpClear(cnfField);
+            FX_BP_FILLED.fx_cnf = null;
+            fxBpFilling = false;
+          }
+        };
+        if (chain.fx_distributor) {
+          FX_BP_FILLED.fx_distributor = chain.fx_distributor;
+          selectInForm({ name: "fx_distributor", label: "Distributor" }, chain.fx_distributor, finishCnf);
+        } else {
+          if (FX_BP_FILLED.fx_distributor && distributorField.value.trim() === FX_BP_FILLED.fx_distributor) fxBpClear(distributorField);
+          FX_BP_FILLED.fx_distributor = null;
+          finishCnf();
+        }
+      }).catch(() => { fxBpFilling = false; });
+    });
+    distributorField.addEventListener("blur", () => {
+      if (fxBpFilling) return;
+      const distributor = distributorField.value.trim();
+      if (distributor === lastDistributor) return;
+      lastDistributor = distributor;
+      if (!distributor) return;
+      call(api + "bp_chain", { customer: distributor }).then((chain) => {
+        if (chain && chain.fx_cnf) {
+          selectInForm({ name: "fx_cnf", label: "C&F" }, chain.fx_cnf);
+          FX_BP_FILLED.fx_cnf = chain.fx_cnf;
+        }
+      }).catch(() => {});
+    });
+  };
+  prefillBpChain();
   // client ask, 16-Dec-2026: a "+" beside each field itself (Customer, Distributor, Dealer,
   // C&F, Chassis No) instead of the two header buttons - available on New Ticket and on an
   // existing ticket alike, since none of these five fields is gated by ticket_type the way
@@ -422,23 +709,66 @@ async function setupForm({ doc, call, toast }) {
     if (!mayQuickCreate) return;
     fxAddQuickCreateButton({ name: "customer", label: "Customer", title: "Add Customer",
       onClick: () => quickCreatePopup({
-        title: "Add Customer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
+        title: "Add Customer",
         // HD Ticket.customer links to HD Customer (Helpdesk's own customer/org doctype), not
         // to plain ERPNext Customer - inserting into Customer left new entries invisible to
         // the Customers list and to this very field's dropdown (bug found 16-Dec-2026,
         // live-browser + doctype audit). HD Customer.after_insert() still auto-creates the
         // linked ERPNext Customer.
-        doctype: "HD Customer", fieldname: "customer_name",
+        doctype: "HD Customer",
+        // Client ask, 28-Dec-2026: Mobile No, WhatsApp and Email ID alongside the name, Same
+        // as Mobile mirrored into WhatsApp, none of the three mandatory - only Customer Name
+        // is. Customer Type rides along silently, always "End Customer" - this popup never
+        // shows it (a quick Add from a ticket is always an end customer in practice).
+        fields: [
+          { fieldname: "customer_name", label: "Customer Name", placeholder: "e.g. Suhana Motors", primary: true },
+          { fieldname: "mobile_no", label: "Mobile No", placeholder: "e.g. 9876543210" },
+          { fieldname: "same_as_mobile", label: "Same as Mobile (for WhatsApp)", type: "checkbox",
+            mirrorFrom: "mobile_no", mirrorField: "whatsapp" },
+          { fieldname: "whatsapp", label: "WhatsApp No", placeholder: "e.g. 9876543210" },
+          { fieldname: "email_id", label: "Email ID", placeholder: "e.g. name@company.com" },
+        ],
+        extraFields: { customer_type: "End Customer" }, scopeDuplicateByExtraFields: false,
         selectInFormField: { name: "customer", label: "Customer" }, call, toast }) });
     fxAddQuickCreateButton({ name: "fx_distributor", label: "Distributor", title: "Add Distributor",
       onClick: () => quickCreatePopup({
-        title: "Add Distributor", label: "Customer Name", placeholder: "e.g. Suhana Motors",
-        doctype: "Customer", fieldname: "customer_name", extraFields: { customer_group: "Distributor" },
+        title: "Add Distributor",
+        fields: [
+          { fieldname: "customer_name", label: "Customer Name", placeholder: "e.g. Suhana Motors", primary: true },
+          // Client ask, 28-Dec-2026: same reasoning as Add Dealer's own Distributor picker -
+          // a new Distributor's own C&F (Customer.fx_cnf - see install.py) can be set once at
+          // creation instead of only ever being established later by the first ticket that
+          // happens to use it. C&F is the top of the chain, so there is nothing further to
+          // derive here (unlike Add Dealer's own Distributor pick, which also carries over a
+          // C&F) - just the one field.
+          { fieldname: "fx_cnf", label: "C&F (optional)", type: "link",
+            linkDoctype: "Customer", linkFilters: { customer_group: "C&F" },
+            placeholder: "Search C&F..." },
+        ],
+        doctype: "Customer", extraFields: { customer_group: "Distributor" },
         selectInFormField: { name: "fx_distributor", label: "Distributor" }, call, toast }) });
     fxAddQuickCreateButton({ name: "fx_dealer", label: "Dealer", title: "Add Dealer",
       onClick: () => quickCreatePopup({
-        title: "Add Dealer", label: "Customer Name", placeholder: "e.g. Suhana Motors",
-        doctype: "Customer", fieldname: "customer_name", extraFields: { customer_group: "Dealer" },
+        title: "Add Dealer",
+        fields: [
+          { fieldname: "customer_name", label: "Customer Name", placeholder: "e.g. Suhana Motors", primary: true },
+          { fieldname: "fx_distributor", label: "Distributor (optional)", type: "link",
+            linkDoctype: "Customer", linkFilters: { customer_group: "Distributor" },
+            placeholder: "Search Distributor...", note: true, deriveField: "fx_cnf",
+            onResolve: (distributor, { derived, note, call }) => {
+              if (note) note.textContent = "Looking up C&F...";
+              call(api + "bp_chain", { customer: distributor }).then((chain) => {
+                if (chain && chain.fx_cnf) {
+                  derived.fx_cnf = chain.fx_cnf;
+                  if (note) note.textContent = "C&F: " + chain.fx_cnf;
+                } else {
+                  delete derived.fx_cnf;
+                  if (note) note.textContent = "No C&F on file for this Distributor yet";
+                }
+              }).catch(() => { if (note) note.textContent = ""; });
+            } },
+        ],
+        doctype: "Customer", extraFields: { customer_group: "Dealer" },
         selectInFormField: { name: "fx_dealer", label: "Dealer" }, call, toast }) });
     fxAddQuickCreateButton({ name: "fx_cnf", label: "C&F", title: "Add C&F",
       onClick: () => quickCreatePopup({
@@ -578,6 +908,15 @@ def validate_hd_ticket(doc, method=None):
         return  # not a FLEETO ticket: stock Helpdesk
     doc.fx_stage = doc.get("fx_stage") or Status.DRAFT
     _link_vehicle(doc)
+    if doc.is_new():
+        # Client ask, 28-Dec-2026: a brand-new Customer/Dealer/Distributor created from this
+        # ticket's own quick-create popups keeps the Dealer/Distributor/C&F chain the agent
+        # set up here. Done now, with the values exactly as submitted, before
+        # _fill_dealer_from_customer / _fill_bp_chain below can override or clear them.
+        _save_new_party_relations(doc.get("customer"), doc.get("fx_dealer"),
+                                   doc.get("fx_distributor"), doc.get("fx_cnf"))
+    _fill_dealer_from_customer(doc)
+    _fill_bp_chain(doc)
     _fill_credit_party(doc)
     before = doc.get_doc_before_save()
     old = before.get("fx_stage") if before else None
@@ -672,6 +1011,44 @@ def _link_vehicle(doc):
         doc.fx_chassis_no = doc.fx_vehicle
 
 
+def _fill_dealer_from_customer(doc):
+    """The ticket's own Dealer follows the selected (HD) Customer's stored Dealer, the same
+    way Distributor/C&F already follow the Dealer (client ask, 28-Dec-2026). Only acts when a
+    Customer is actually selected and that Customer has its own Dealer on file; an agent who
+    picks the Dealer directly on a ticket with no Customer set is unaffected."""
+    if not doc.get("customer"):
+        return
+    dealer = frappe.db.get_value("HD Customer", doc.customer, "dealer")
+    if dealer:
+        doc.fx_dealer = dealer
+
+
+def validate_hd_customer(doc, method=None):
+    """Keep Whatsapp in step with Mobile when the agent ticks "Same as Mobile" (mirrors
+    fx_vehicle_registry.js's same_as_mobile convention), and keep Aadhaar down to its last
+    4 digits even if something upstream pastes in a full number (client ask, 28-Dec-2026)."""
+    if doc.get("same_as_mobile"):
+        doc.whatsapp = doc.mobile_no
+    if doc.get("aadhaar_no"):
+        digits = "".join(ch for ch in doc.aadhaar_no if ch.isdigit())
+        doc.aadhaar_no = digits[-4:] if digits else ""
+
+
+def _fill_bp_chain(doc):
+    """Distributor and C&F follow the selected Dealer's own stored values (Customer.fx_distributor /
+    Customer.fx_cnf - see install.py), the same hierarchy fx_vehicle_registry.js:fx_prefill_bp_chain
+    already uses on the Vehicle Registry form. Clearing the Dealer clears them too, instead of
+    leaving a stale party in place (audit Finding 4 / Dealer-Distributor-C&F review, 26-Dec-2026)."""
+    if not doc.get("fx_dealer"):
+        doc.fx_distributor = None
+        doc.fx_cnf = None
+        return
+    dealer = frappe.db.get_value("Customer", doc.fx_dealer, ["fx_distributor", "fx_cnf"], as_dict=True)
+    if dealer:
+        doc.fx_distributor = dealer.fx_distributor
+        doc.fx_cnf = dealer.fx_cnf
+
+
 def _fill_credit_party(doc):
     """The hidden Dealer / Distributor field feeds credit notes and FOC challans (accounting.py).
     Keep it in step with the party fields; an older ticket with only that field set is left alone."""
@@ -719,6 +1096,17 @@ def can_quick_create() -> bool:
     if frappe.session.user == "Administrator":
         return True
     return bool(set(frappe.get_roles()) & (QUICK_CREATE_ROLES | {"System Manager"}))
+
+
+@frappe.whitelist()
+def bp_chain(customer: str) -> dict:
+    """A Customer's own stored Distributor/C&F (install.py's fx_distributor/fx_cnf), for the
+    New Ticket page's live Dealer/Distributor prefill (client ask, 28-Dec-2026). The
+    server-side cascade (_fill_bp_chain) only runs once a ticket is actually saved; New Ticket
+    has no equivalent of its own without this."""
+    if not customer or not frappe.db.exists("Customer", customer):
+        return {}
+    return frappe.db.get_value("Customer", customer, ["fx_distributor", "fx_cnf"], as_dict=True) or {}
 
 
 @frappe.whitelist()
@@ -818,6 +1206,45 @@ def after_save_hd_ticket(doc, method=None):
     25-Dec-2026). The stage history itself is unaffected; see _log_stage()."""
     if doc.has_value_changed("subject"):
         _resync_booking_titles_for_ticket(doc.name, doc.subject)
+
+
+_NEWLY_CREATED_WINDOW_MINUTES = 15
+
+
+def _is_newly_created(doctype: str, name: str) -> bool:
+    """True for a record made moments ago and not edited since - the signature of something
+    just created via one of this ticket's own quick-create popups. A record's creation and
+    modified timestamps match until its first edit, so this also matches an old record nobody
+    has ever touched; the window keeps that from reaching back arbitrarily far."""
+    row = frappe.db.get_value(doctype, name, ["creation", "modified"], as_dict=True)
+    if not row or row.creation != row.modified:
+        return False
+    return (now_datetime() - get_datetime(row.creation)).total_seconds() <= _NEWLY_CREATED_WINDOW_MINUTES * 60
+
+
+def _fill_if_empty(doctype: str, name: str, fieldname: str, value) -> None:
+    """Never overwrites a relation the record already has (client ask, 28-Dec-2026) - only
+    fills the field when it is still blank."""
+    if value and not frappe.db.get_value(doctype, name, fieldname):
+        frappe.db.set_value(doctype, name, fieldname, value, update_modified=False)
+
+
+def _save_new_party_relations(customer, dealer, distributor, cnf) -> None:
+    """Client ask, 28-Dec-2026: when this ticket's own Customer and/or Dealer/Distributor/C&F
+    quick-create popups made a brand-new record, keep the chain the agent set up on the ticket
+    rather than leaving the new record to start blank - a new Customer keeps its Dealer, a new
+    Dealer keeps its Distributor/C&F, a new Distributor keeps its C&F. A new C&F has nothing
+    further upstream. Called from validate_hd_ticket with the party fields exactly as
+    submitted, before _fill_dealer_from_customer / _fill_bp_chain can rewrite or clear them."""
+    if customer and dealer and _is_newly_created("HD Customer", customer):
+        _fill_if_empty("HD Customer", customer, "dealer", dealer)
+
+    if dealer and _is_newly_created("Customer", dealer):
+        _fill_if_empty("Customer", dealer, "fx_distributor", distributor)
+        _fill_if_empty("Customer", dealer, "fx_cnf", cnf)
+
+    if distributor and cnf and _is_newly_created("Customer", distributor):
+        _fill_if_empty("Customer", distributor, "fx_cnf", cnf)
 
 
 def _resync_booking_titles_for_ticket(ticket_name: str, subject: str) -> None:

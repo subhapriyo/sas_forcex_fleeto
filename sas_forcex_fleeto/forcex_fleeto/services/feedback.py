@@ -216,7 +216,10 @@ def render_message(template: str, context: dict) -> str:
     We deliberately avoid Jinja here: templates are edited by business
     users in the master, and {customer_name} style is harder to break.
     """
-    fields = {f for _, f, _, _ in string.Formatter().parse(template) if f}
+    parsed = list(string.Formatter().parse(template))
+    if any(f == "" for _, f, _, _ in parsed):
+        raise FeedbackError("Template uses an unnamed placeholder '{}' - use a named one like {customer_name}")
+    fields = {f for _, f, _, _ in parsed if f}
     unknown = fields - context.keys()
     if unknown:
         raise FeedbackError(f"Template uses unknown placeholder(s): {', '.join(sorted(unknown))}")

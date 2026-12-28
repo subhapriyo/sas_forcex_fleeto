@@ -189,8 +189,12 @@ def normalize_mobile(value) -> str | None:
 
 
 def to_float(value) -> float:
+    """Konnect's export writes comma-grouped totals (plain or Indian lakh/crore style:
+    "1,234.50", "1,23,456.78"); stripping the commas before parsing keeps a real total
+    from silently becoming 0.0, which would also hide it from the GST-mismatch check."""
+    text = clean(value).replace(",", "")
     try:
-        return float(clean(value) or 0)
+        return float(text or 0)
     except ValueError:
         return 0.0
 

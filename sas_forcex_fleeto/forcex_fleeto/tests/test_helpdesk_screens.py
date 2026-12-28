@@ -125,10 +125,15 @@ class TestTicketButtons(unittest.TestCase):
         # 16-Dec-2026: Distributor/Dealer/C&F now legitimately share doctype "Customer" (each
         # with its own customer_group extraFields), so the check is scoped to the Customer
         # field's own quick-create block, not to FORM_SCRIPT as a whole.
+        # 28-Dec-2026: Add Customer moved from a single fieldname/doctype pair to a `fields`
+        # array (Mobile No/WhatsApp/Email alongside the name), so doctype and the primary
+        # field's fieldname are no longer on one literal line - check each separately instead.
         s = hd.FORM_SCRIPT
         block = s[s.index('title: "Add Customer"'):s.index('title: "Add Distributor"')]
-        self.assertNotIn('doctype: "Customer", fieldname: "customer_name"', block)
-        self.assertIn('doctype: "HD Customer", fieldname: "customer_name"', block)
+        self.assertNotIn('doctype: "Customer",', block)
+        self.assertIn('doctype: "HD Customer",', block)
+        self.assertIn('fieldname: "customer_name"', block)
+        self.assertIn('primary: true', block)
 
     def test_inline_buttons_are_added_on_new_and_existing_tickets_alike(self):
         # client ask, 15-Dec-2026 (carried into the 16-Dec inline-button rework): available on
@@ -241,10 +246,16 @@ class TestInlineQuickCreateButtons(unittest.TestCase):
     def test_extra_fields_are_merged_into_the_duplicate_check_and_the_insert(self):
         # a customer_group-stamped duplicate check that ignored extraFields could find a
         # same-named Dealer and silently block a legitimately distinct Distributor.
+        # 28-Dec-2026: quickCreatePopup moved from a single fieldname/value pair to a `fields`
+        # array (one row per field, Dealer's optional Distributor/C&F picker among them), and
+        # the duplicate check gained an opt-out (scopeDuplicateByExtraFields, used by Add
+        # Customer) - dupExtra defaults to extraFields unless a caller turns it off.
         s = hd.FORM_SCRIPT
         self.assertIn("...extraFields", s)
-        self.assertIn('filters: { [fieldname]: value, ...extraFields }', s)
-        self.assertIn('doc: { doctype, [fieldname]: value, ...extraFields }', s)
+        self.assertIn(
+            "const dupExtra = scopeDuplicateByExtraFields === false ? {} : (extraFields || {});", s)
+        self.assertIn('filters: { [r.fieldname]: values[r.fieldname], ...dupExtra }', s)
+        self.assertIn('doc: { doctype, ...values, ...extraFields }', s)
 
     def test_inline_button_is_only_added_once(self):
         # setupForm can run again on the same page (e.g. after a stage change reload) - a

@@ -153,6 +153,13 @@ class TestWhatsAppTemplate(unittest.TestCase):
             fb.render_message("Hi {customer_name} {dealer}", {"customer_name": "A"})
         self.assertIn("dealer", str(ctx.exception))
 
+    def test_unnamed_placeholder_is_a_clean_error_not_an_indexerror(self):
+        # A bare "{}" (auto-numbering) must be refused as a template error, like any other
+        # unknown placeholder - not let a raw IndexError past business_rules() and crash the
+        # request after the feedback call has already been saved (audit F1).
+        with self.assertRaises(fb.FeedbackError):
+            fb.render_message("Hi {}", {})
+
 
 class TestLockedChanges(unittest.TestCase):
     """B5: an answered questionnaire version cannot change what was asked."""

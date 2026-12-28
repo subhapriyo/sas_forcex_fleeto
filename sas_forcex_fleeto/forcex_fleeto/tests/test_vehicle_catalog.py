@@ -96,6 +96,33 @@ class TestResolveBomChemistry(unittest.TestCase):
         out = vc.resolve_bom_chemistry(self.LITHIUM_BOM, C.LITHIUM_BATTERY)
         self.assertEqual([r["component_type"] for r in out], [r["component_type"] for r in self.LITHIUM_BOM])
 
+    GENERIC_BOM = (row(C.CHASSIS, "Chassis"), row(C.BATTERY_1, "Battery1"),
+                  row(C.BATTERY_2, "Battery2"), row(C.CHARGER, "Charger"),
+                  row(C.OTHER, "Front Visor"))
+
+    def test_generic_bom_sheet_battery_names_are_also_retyped_for_lead_acid(self):
+        # FX Model BOM Item's component_type Select offers "Battery 1".."Battery 6" and
+        # "Charger" alongside the lithium-coded values - a model's BOM may be authored
+        # with either vocabulary, so both must resolve the same way.
+        out = vc.resolve_bom_chemistry(self.GENERIC_BOM, "Lead Acid")
+        types = [r["component_type"] for r in out]
+        self.assertEqual(types, [C.CHASSIS, C.LEAD_ACID_BATTERY, C.LEAD_ACID_BATTERY, C.LEAD_CHARGER, C.OTHER])
+
+    def test_generic_bom_sheet_battery_names_resolve_to_lithium_types_too(self):
+        out = vc.resolve_bom_chemistry(self.GENERIC_BOM, "Lithium Ferro Phosphate")
+        types = [r["component_type"] for r in out]
+        self.assertEqual(types, [C.CHASSIS, C.LITHIUM_BATTERY, C.LITHIUM_BATTERY, C.LITHIUM_CHARGER, C.OTHER])
+
+    def test_lead_acid_cell_under_a_generic_bom_name_cannot_be_replaced(self):
+        # End-to-end: once retyped, the MD "never replace lead-acid" directive actually
+        # applies - this would previously pass silently because "Battery 1" routes through
+        # the Factory lane, which allows Replace Unit.
+        from sas_forcex_fleeto.forcex_fleeto.services import warranty_rules as wr
+        out = vc.resolve_bom_chemistry(self.GENERIC_BOM, "Lead Acid")
+        retyped = next(r for r in out if r["description"] == "Battery1")
+        with self.assertRaises(wr.PolicyViolation):
+            wr.validate_settlement(retyped["component_type"], "Irreparable", "Replace Unit")
+
 
 class TestMergeBom(unittest.TestCase):
     """The model's BOM fills the vehicle's component list without duplicating what Konnect sent."""

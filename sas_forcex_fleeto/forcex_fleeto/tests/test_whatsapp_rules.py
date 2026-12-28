@@ -31,11 +31,24 @@ class TestNumbers(unittest.TestCase):
             with self.assertRaises(InvalidNumber):
                 to_whatsapp_number(bad)
 
+    def test_trunk_zero_before_a_number_that_already_has_country_code(self):
+        # "0" + "919830012345" (a number already carrying 91) must not become
+        # "91" + "919830012345" = a bogus 15-digit number (audit F4).
+        self.assertEqual(to_whatsapp_number("0919830012345"), "919830012345")
+
 
 class TestPayloads(unittest.TestCase):
     def test_url(self):
         self.assertEqual(cloud_api_url("v21.0", "1234"), "https://graph.facebook.com/v21.0/1234/messages")
         self.assertEqual(cloud_api_url("21.0", "1234"), "https://graph.facebook.com/v21.0/1234/messages")
+
+    def test_missing_version_or_phone_id_is_refused_not_silently_broken(self):
+        # A blank api_version/phone_number_id on FX WhatsApp Settings must not build a
+        # dead "vNone" URL that fails later with a confusing network error (audit F5).
+        with self.assertRaises(ValueError):
+            cloud_api_url(None, "1234")
+        with self.assertRaises(ValueError):
+            cloud_api_url("v21.0", None)
 
     def test_text_payload(self):
         self.assertEqual(text_payload("919830012345", "Hello"), {

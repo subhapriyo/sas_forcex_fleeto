@@ -71,10 +71,21 @@ CHEMISTRY_TO_COMPONENT = {
 }
 
 
+# FX Model BOM Item's component_type Select also offers these BOM-sheet generic names
+# (Annex 3, 25-Dec-2026) as an alternative to the lithium-coded values above - a model's
+# BOM may be authored with either vocabulary, so both must resolve the same way (audit F2).
+GENERIC_BATTERY_TYPES = {
+    ComponentType.BATTERY_1, ComponentType.BATTERY_2, ComponentType.BATTERY_3,
+    ComponentType.BATTERY_4, ComponentType.BATTERY_5, ComponentType.BATTERY_6,
+}
+GENERIC_CHARGER_TYPES = {ComponentType.CHARGER}
+
+
 def resolve_bom_chemistry(bom: list[dict], chemistry: str | None) -> list[dict]:
-    """The model's BOM lines, with its lithium-coded battery/charger types swapped for the
-    ones that match `chemistry`. Lines of any other component type, and the whole BOM when
-    `chemistry` is blank or not in CHEMISTRY_TO_COMPONENT (e.g. WTBT), pass through unchanged."""
+    """The model's BOM lines, with its lithium-coded or BOM-sheet-generic battery/charger
+    types swapped for the ones that match `chemistry`. Lines of any other component type,
+    and the whole BOM when `chemistry` is blank or not in CHEMISTRY_TO_COMPONENT (e.g.
+    WTBT), pass through unchanged."""
     mapping = CHEMISTRY_TO_COMPONENT.get(chemistry or "")
     if not mapping:
         return list(bom)
@@ -82,9 +93,9 @@ def resolve_bom_chemistry(bom: list[dict], chemistry: str | None) -> list[dict]:
     out = []
     for line in bom:
         ctype = line.get("component_type")
-        if ctype == ComponentType.LITHIUM_BATTERY:
+        if ctype == ComponentType.LITHIUM_BATTERY or ctype in GENERIC_BATTERY_TYPES:
             out.append({**line, "component_type": battery_type})
-        elif ctype == ComponentType.LITHIUM_CHARGER:
+        elif ctype == ComponentType.LITHIUM_CHARGER or ctype in GENERIC_CHARGER_TYPES:
             out.append({**line, "component_type": charger_type})
         else:
             out.append(line)

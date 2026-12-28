@@ -38,6 +38,16 @@ class TestFieldHelpers(unittest.TestCase):
         self.assertIn("contains I/O/Q", " ".join(kp.chassis_issues("MD9ZX2WLO25669553")))
         self.assertIn("17", " ".join(kp.chassis_issues("MD9EV2WL012345")))
 
+    def test_to_float_strips_comma_thousands_separators(self):
+        # Indian lakh/crore grouping ("1,23,456.78") and plain thousands grouping both
+        # use commas; a comma-formatted total must not silently parse as 0.0, or the
+        # GST-mismatch warning below is skipped because `if total` is falsy (audit F3).
+        self.assertEqual(kp.to_float("1,234.50"), 1234.50)
+        self.assertEqual(kp.to_float("1,23,456.78"), 123456.78)
+        self.assertEqual(kp.to_float(""), 0.0)
+        self.assertEqual(kp.to_float(None), 0.0)
+        self.assertEqual(kp.to_float("not a number"), 0.0)
+
 
 class TestRowParsing(unittest.TestCase):
     @classmethod
