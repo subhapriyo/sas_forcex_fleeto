@@ -264,6 +264,50 @@ class TestInlineQuickCreateButtons(unittest.TestCase):
         self.assertIn("fxAddQuickCreateButton", s)
         self.assertIn("dataset.fxQuickCreate", s)
 
+    def test_add_customer_can_pick_a_dealer_at_creation(self):
+        # client ask, 29-Dec-2026: the Add Customer popup (an HD Customer, see
+        # test_add_customer_creates_an_hd_customer_not_a_plain_customer) can set its own
+        # Dealer (HD Customer.dealer - see install.py) right away, instead of only ever being
+        # filled in later by the first ticket that happens to use both this Customer and a
+        # Dealer together (_save_new_party_relations' existing fill-if-empty).
+        s = hd.FORM_SCRIPT
+        block = s[s.index('title: "Add Customer"'):s.index('title: "Add Distributor"')]
+        self.assertIn('fieldname: "dealer"', block)
+        self.assertIn('linkDoctype: "Customer"', block)
+        self.assertIn('customer_group: "Dealer"', block)
+
+    def test_distributor_dealer_cnf_popups_name_their_own_entity(self):
+        # client ask, 29-Dec-2026: "Customer Name" reads oddly on a popup titled "Add
+        # Distributor"/"Add Dealer"/"Add C&F", even though each inserts into doctype Customer
+        # under the hood (see test_distributor_dealer_cnf_stamp_their_own_customer_group).
+        s = hd.FORM_SCRIPT
+        dist_block = s[s.index('title: "Add Distributor"'):s.index('title: "Add Dealer"')]
+        dealer_block = s[s.index('title: "Add Dealer"'):s.index('title: "Add C&F"')]
+        cnf_block = s[s.index('title: "Add C&F"'):s.index('title: "Add Vehicle"')]
+        self.assertIn('label: "Distributor Name"', dist_block)
+        self.assertIn('label: "Dealer Name"', dealer_block)
+        self.assertIn('label: "C&F Name"', cnf_block)
+
+    def test_primary_field_label_shows_a_required_asterisk(self):
+        # client ask, 29-Dec-2026: the popup never says the primary field (the only
+        # mandatory one - see test_quick_create_popups_ask_for_one_field_only) is required,
+        # so it reads like every other optional row until Save silently refuses to do
+        # anything until it is filled in.
+        s = hd.FORM_SCRIPT
+        self.assertIn("fx-qc-required", s)
+        self.assertIn("requiredMark(r)", s)
+
+    def test_customer_selection_prefills_its_own_dealer_on_new_and_existing_tickets(self):
+        # client ask, 29-Dec-2026: picking a Customer with its own Dealer on file (the field
+        # just added above) should preview that Dealer immediately, the same way picking a
+        # Dealer already previews Distributor/C&F (prefillBpChain, above). One handler inside
+        # the same function covers New Ticket and the existing-ticket sidebar alike, exactly
+        # as the Dealer/Distributor handlers already do (no New-Ticket-only guard anywhere in
+        # prefillBpChain - see the bug note above it).
+        s = hd.FORM_SCRIPT
+        self.assertIn('call(api + "customer_dealer"', s)
+        self.assertIn('selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer)', s)
+
 
 class TestVehicleSummaryDisplay(unittest.TestCase):
     """client ask, 16-Dec-2026: Model/Colour shown next to Chassis No once it resolves to a

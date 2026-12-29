@@ -123,7 +123,7 @@
   {
    "fieldname": "whatsapp_sender",
    "fieldtype": "Data",
-   "label": "Whatsapp Sender",
+   "label": "WhatsApp Sender",
    "description": "Dotted path of a send(mobile, message) function; blank = log only",
    "idx": 17
   },

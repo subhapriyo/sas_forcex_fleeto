@@ -324,7 +324,7 @@ doc_events = {
 	# Client ask, 28-Dec-2026: Whatsapp-follows-Mobile + Aadhaar truncation on HD Customer.
 	"HD Customer": {"validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.validate_hd_customer"},
 }
-doctype_js = {"HD Ticket": "public/js/hd_ticket_fx.js", "FX Vehicle Registry": "public/js/fx_vehicle_registry.js"}
+doctype_js = {"HD Ticket": "public/js/hd_ticket_fx.js", "FX Vehicle Registry": "public/js/fx_vehicle_registry.js", "HD Customer": "public/js/hd_customer.js"}
 doctype_list_js = {
     "HD Ticket": "public/js/hd_ticket_list_fx.js",
     # Client ask, 28-Dec-2026: relabel the Customer list screen to "Business Partner".

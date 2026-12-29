@@ -50,7 +50,7 @@
   {
    "fieldname": "whatsapp",
    "fieldtype": "Data",
-   "label": "Whatsapp",
+   "label": "WhatsApp",
    "fetch_from": "vehicle.whatsapp",
    "idx": 6
   },
@@ -129,7 +129,7 @@
   {
    "fieldname": "whatsapp_sent",
    "fieldtype": "Check",
-   "label": "Whatsapp Sent",
+   "label": "WhatsApp Sent",
    "read_only": 1,
    "idx": 17
   },

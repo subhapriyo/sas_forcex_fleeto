@@ -158,9 +158,9 @@ CUSTOM_FIELDS = {"HD Ticket": [
     # Client ask, 28-Dec-2026: capture the KYC/contact fields the warranty-claim
     # process needs, and a Dealer link so a ticket's Dealer/Distributor/C&F can be
     # auto-filled the moment an agent picks a Customer (see _fill_dealer_from_customer).
-    _f("whatsapp", "Data", "Whatsapp", "mobile_no"),
+    _f("whatsapp", "Data", "WhatsApp", "mobile_no"),
     _f("same_as_mobile", "Check", "Same as Mobile", "whatsapp",
-       description="Tick to keep Whatsapp the same as Mobile."),
+       description="Tick to keep WhatsApp the same as Mobile."),
     _f("address", "Small Text", "Address", "same_as_mobile"),
     _f("state", "Data", "State", "address"),
     _f("district", "Data", "District", "state"),
@@ -362,6 +362,10 @@ function quickCreatePopup({ title, label, placeholder, fields, doctype, fieldnam
   // exactly as before: one text row built from label/placeholder/fieldname.
   const rows = fields || [{ fieldname, label, placeholder, primary: true }];
   const primary = rows.find((r) => r.primary) || rows[0];
+  // Client ask, 29-Dec-2026: the popup never said the primary field was mandatory -
+  // it read like every other optional row until Save silently refused to do anything.
+  const requiredMark = (r) => r === primary
+    ? ' <span class="fx-qc-required" style="color:#dc2626" title="Required">*</span>' : "";
   const overlay = document.createElement("div");
   overlay.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;"
     + "justify-content:center;padding:16px;background:rgba(15,23,42,.45);"
@@ -370,14 +374,14 @@ function quickCreatePopup({ title, label, placeholder, fields, doctype, fieldnam
     if (r.type === "checkbox") return `<label class="fx-qc-check"><input type="checkbox" data-row="${i}" /> <span>${r.label}</span></label>`;
     if (r.type === "link") {
       return `<div style="margin-top:${i ? "14px" : "0"};position:relative">
-         <label class="fx-qc-label">${r.label}</label>
+         <label class="fx-qc-label">${r.label}${requiredMark(r)}</label>
          <input class="fx-qc-input" data-row="${i}" type="text" autocomplete="off" placeholder="${r.placeholder || ""}" />
          <div class="fx-qc-link-list" data-row="${i}" style="display:none;position:absolute;left:0;right:0;z-index:1;margin-top:2px;background:#fff;border:1px solid #d8dee8;border-radius:8px;max-height:160px;overflow:auto;box-shadow:0 8px 20px rgba(15,23,42,.12);"></div>
          ${r.note ? `<div class="fx-qc-note" data-row="${i}" style="font-size:12px;color:#64748b;margin-top:4px;"></div>` : ""}
        </div>`;
     }
     return `<div style="margin-top:${i ? "14px" : "0"}">
-         <label class="fx-qc-label">${r.label}</label>
+         <label class="fx-qc-label">${r.label}${requiredMark(r)}</label>
          <input class="fx-qc-input" data-row="${i}" type="text" placeholder="${r.placeholder || ""}" />
        </div>`;
   };
@@ -656,6 +660,24 @@ async function setupForm({ doc, call, toast }) {
     dealerField.dataset.fxBpPrefill = "1";
     let lastDealer = null;
     let lastDistributor = null;
+    // Client ask, 29-Dec-2026: a Customer with its own Dealer on file (set on Add
+    // Customer, or by a prior ticket's fill-if-empty) should preview that Dealer
+    // immediately, the same way picking a Dealer already previews Distributor/C&F below -
+    // one handler here covers New Ticket and the existing-ticket sidebar alike, same as
+    // the rest of this function.
+    const customerField = fxFindFormField({ name: "customer", label: "Customer" });
+    let lastCustomer = null;
+    if (customerField) {
+      customerField.addEventListener("blur", () => {
+        const customer = customerField.value.trim();
+        if (customer === lastCustomer) return;
+        lastCustomer = customer;
+        if (!customer) return;
+        call(api + "customer_dealer", { customer }).then((chain) => {
+          if (chain && chain.dealer) selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer);
+        }).catch(() => {});
+      });
+    }
     dealerField.addEventListener("blur", () => {
       const dealer = dealerField.value.trim();
       if (dealer === lastDealer) return;
@@ -727,6 +749,12 @@ async function setupForm({ doc, call, toast }) {
             mirrorFrom: "mobile_no", mirrorField: "whatsapp" },
           { fieldname: "whatsapp", label: "WhatsApp No", placeholder: "e.g. 9876543210" },
           { fieldname: "email_id", label: "Email ID", placeholder: "e.g. name@company.com" },
+          // Client ask, 29-Dec-2026: set the new Customer's own Dealer right away, instead of
+          // only ever being filled in later by the first ticket that happens to use both this
+          // Customer and a Dealer together (_save_new_party_relations' existing fill-if-empty).
+          { fieldname: "dealer", label: "Dealer (optional)", type: "link",
+            linkDoctype: "Customer", linkFilters: { customer_group: "Dealer" },
+            placeholder: "Search Dealer..." },
         ],
         extraFields: { customer_type: "End Customer" }, scopeDuplicateByExtraFields: false,
         selectInFormField: { name: "customer", label: "Customer" }, call, toast }) });
@@ -734,7 +762,7 @@ async function setupForm({ doc, call, toast }) {
       onClick: () => quickCreatePopup({
         title: "Add Distributor",
         fields: [
-          { fieldname: "customer_name", label: "Customer Name", placeholder: "e.g. Suhana Motors", primary: true },
+          { fieldname: "customer_name", label: "Distributor Name", placeholder: "e.g. Suhana Motors", primary: true },
           // Client ask, 28-Dec-2026: same reasoning as Add Dealer's own Distributor picker -
           // a new Distributor's own C&F (Customer.fx_cnf - see install.py) can be set once at
           // creation instead of only ever being established later by the first ticket that
@@ -751,7 +779,7 @@ async function setupForm({ doc, call, toast }) {
       onClick: () => quickCreatePopup({
         title: "Add Dealer",
         fields: [
-          { fieldname: "customer_name", label: "Customer Name", placeholder: "e.g. Suhana Motors", primary: true },
+          { fieldname: "customer_name", label: "Dealer Name", placeholder: "e.g. Suhana Motors", primary: true },
           { fieldname: "fx_distributor", label: "Distributor (optional)", type: "link",
             linkDoctype: "Customer", linkFilters: { customer_group: "Distributor" },
             placeholder: "Search Distributor...", note: true, deriveField: "fx_cnf",
@@ -772,7 +800,7 @@ async function setupForm({ doc, call, toast }) {
         selectInFormField: { name: "fx_dealer", label: "Dealer" }, call, toast }) });
     fxAddQuickCreateButton({ name: "fx_cnf", label: "C&F", title: "Add C&F",
       onClick: () => quickCreatePopup({
-        title: "Add C&F", label: "Customer Name", placeholder: "e.g. Suhana Motors",
+        title: "Add C&F", label: "C&F Name", placeholder: "e.g. Suhana Motors",
         doctype: "Customer", fieldname: "customer_name", extraFields: { customer_group: "C&F" },
         selectInFormField: { name: "fx_cnf", label: "C&F" }, call, toast }) });
     fxAddQuickCreateButton({ name: "fx_chassis_no", label: "Chassis No", title: "Add Vehicle",
@@ -1107,6 +1135,17 @@ def bp_chain(customer: str) -> dict:
     if not customer or not frappe.db.exists("Customer", customer):
         return {}
     return frappe.db.get_value("Customer", customer, ["fx_distributor", "fx_cnf"], as_dict=True) or {}
+
+
+@frappe.whitelist()
+def customer_dealer(customer: str) -> dict:
+    """An HD Customer's own stored Dealer (install.py's "dealer" field), for the New Ticket
+    page's live Dealer prefill when a Customer is picked (client ask, 29-Dec-2026) - the same
+    reasoning as bp_chain: the server-side cascade (_fill_dealer_from_customer) only runs once
+    a ticket is actually saved."""
+    if not customer or not frappe.db.exists("HD Customer", customer):
+        return {}
+    return frappe.db.get_value("HD Customer", customer, ["dealer"], as_dict=True) or {}
 
 
 @frappe.whitelist()

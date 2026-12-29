@@ -85,7 +85,7 @@
   {
    "fieldname": "whatsapp_template",
    "fieldtype": "Small Text",
-   "label": "Whatsapp Template",
+   "label": "WhatsApp Template",
    "default": "Dear {customer_name}, thank you for sharing your feedback with FLEETO Customer Care today on invoice {invoice_no}. We value your opinion. — Team FLEETO",
    "idx": 11
   },

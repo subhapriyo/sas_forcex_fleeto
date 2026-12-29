@@ -1,0 +1,4334 @@
+{
+  "contacts": [
+    {
+      "id": "M/S. Universal Sales Trading Company",
+      "first_name": "M/S. Universal Sales Trading Company",
+      "phones": [
+        {
+          "phone": "9334110697",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "universalsalestradingcompany@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "M/S. Universal Sales Trading Company"
+    },
+    {
+      "id": "Bhunya Automobile (North)",
+      "first_name": "Bhunya Automobile (North)",
+      "phones": [
+        {
+          "phone": "9051171360",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "anupbhunyaautomobile@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Bhunya Automobile (North)"
+    },
+    {
+      "id": "Damodar Green Wheel",
+      "first_name": "Damodar Green Wheel",
+      "phones": [
+        {
+          "phone": "9474511945",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rajibdhabal@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Damodar Green Wheel"
+    },
+    {
+      "id": "P C Enterprise (West Medinipur)",
+      "first_name": "P C Enterprise (West Medinipur)",
+      "phones": [
+        {
+          "phone": "8001943406",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "atanupattanaya1983@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "P C Enterprise (West Medinipur)"
+    },
+    {
+      "id": "Ankuh Auto Service Centre",
+      "first_name": "Ankuh Auto Service Centre",
+      "phones": [
+        {
+          "phone": "7001532012",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "nirmalzmondal@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ankuh Auto Service Centre"
+    },
+    {
+      "id": "Anu Enterprise",
+      "first_name": "Anu Enterprise",
+      "phones": [
+        {
+          "phone": "8240979245",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "anuenterprise96@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Anu Enterprise"
+    },
+    {
+      "id": "Roy Motors",
+      "first_name": "Roy Motors",
+      "phones": [
+        {
+          "phone": "9163470707",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "roy.ev0707@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Roy Motors"
+    },
+    {
+      "id": "Sarada Auto",
+      "first_name": "Sarada Auto",
+      "phones": [
+        {
+          "phone": "9748811192",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "saradaauto2023@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Sarada Auto"
+    },
+    {
+      "id": "Mahadev EV Stores",
+      "first_name": "Mahadev EV Stores",
+      "phones": [
+        {
+          "phone": "9830260648",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sentronics.amit@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Mahadev EV Stores"
+    },
+    {
+      "id": "Scootech Mobility",
+      "first_name": "Scootech Mobility",
+      "phones": [
+        {
+          "phone": "8910849465",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "debsankar.scootech21@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Scootech Mobility"
+    },
+    {
+      "id": "Maa Door's & Maa EV",
+      "first_name": "Maa Door's & Maa EV",
+      "phones": [
+        {
+          "phone": "9733121754",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "maadoors@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Maa Door's & Maa EV"
+    },
+    {
+      "id": "Krishna Automobile",
+      "first_name": "Krishna Automobile",
+      "phones": [
+        {
+          "phone": "8910421974",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sharmaroshan044@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Krishna Automobile"
+    },
+    {
+      "id": "S A Auto",
+      "first_name": "S A Auto",
+      "phones": [
+        {
+          "phone": "9832082266",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "samirpal@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "S A Auto"
+    },
+    {
+      "id": "Electro Dream",
+      "first_name": "Electro Dream",
+      "phones": [
+        {
+          "phone": "8972986608",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "subhayan.guha.ranaghat@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Electro Dream"
+    },
+    {
+      "id": "Tara Maa Automobile",
+      "first_name": "Tara Maa Automobile",
+      "phones": [
+        {
+          "phone": "9007995310",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "taramaa.automobile@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Tara Maa Automobile"
+    },
+    {
+      "id": "Chakraborty E-Bike",
+      "first_name": "Chakraborty E-Bike",
+      "phones": [
+        {
+          "phone": "9475951147",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "riturajchakraborty05@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Chakraborty E-Bike"
+    },
+    {
+      "id": "Rai Agencies",
+      "first_name": "Rai Agencies",
+      "phones": [
+        {
+          "phone": "8336901759",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "raiagency2025@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Rai Agencies"
+    },
+    {
+      "id": "Heday E-Ride",
+      "first_name": "Heday E-Ride",
+      "phones": [
+        {
+          "phone": "9903879351",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mosiurrahamanmolla9@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Heday E-Ride"
+    },
+    {
+      "id": "Satyam Automobiles",
+      "first_name": "Satyam Automobiles",
+      "phones": [
+        {
+          "phone": "7439368395",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "satyamautomobiles.bns955@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Satyam Automobiles"
+    },
+    {
+      "id": "M/S Tamannaah Auto",
+      "first_name": "M/S Tamannaah Auto",
+      "phones": [
+        {
+          "phone": "8609022971",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "tamannaah108@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "M/S Tamannaah Auto"
+    },
+    {
+      "id": "Radha Rani Auto Centre",
+      "first_name": "Radha Rani Auto Centre",
+      "phones": [
+        {
+          "phone": "9903002670",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "radharaniautocentre@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Radha Rani Auto Centre"
+    },
+    {
+      "id": "Meghna E-Ride",
+      "first_name": "Meghna E-Ride",
+      "phones": [
+        {
+          "phone": "7439310904",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "meghnaeride@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Meghna E-Ride"
+    },
+    {
+      "id": "Arohi EV World",
+      "first_name": "Arohi EV World",
+      "phones": [
+        {
+          "phone": "7278030374",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sanjusuman11@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Arohi EV World"
+    },
+    {
+      "id": "Dhan Laxmi Mechinery",
+      "first_name": "Dhan Laxmi Mechinery",
+      "phones": [
+        {
+          "phone": "9735963781",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "dhan.laxmi@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Dhan Laxmi Mechinery"
+    },
+    {
+      "id": "Banerjee E-Vehicle",
+      "first_name": "Banerjee E-Vehicle",
+      "phones": [
+        {
+          "phone": "9332084445",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "evbanerjee8@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Banerjee E-Vehicle"
+    },
+    {
+      "id": "Seuli Enterprise",
+      "first_name": "Seuli Enterprise",
+      "phones": [
+        {
+          "phone": "8670184313",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "seulienterprise7966@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Seuli Enterprise"
+    },
+    {
+      "id": "Bidisha EV",
+      "first_name": "Bidisha EV",
+      "phones": [
+        {
+          "phone": "9073260032",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "biswarupdas1234567@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Bidisha EV"
+    },
+    {
+      "id": "Ratan Motors (Kulpi)",
+      "first_name": "Ratan Motors (Kulpi)",
+      "phones": [
+        {
+          "phone": "8906024651",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "dipankarmistri94@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ratan Motors (Kulpi)"
+    },
+    {
+      "id": "Mac Enterprise",
+      "first_name": "Mac Enterprise",
+      "phones": [
+        {
+          "phone": "9883293605",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "enter.mac1425@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Mac Enterprise"
+    },
+    {
+      "id": "Rose E- Bike Center",
+      "first_name": "Rose E- Bike Center",
+      "phones": [
+        {
+          "phone": "9734207883",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "chowdhurynayan136@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Rose E- Bike Center"
+    },
+    {
+      "id": "Majumder Auto Corner",
+      "first_name": "Majumder Auto Corner",
+      "phones": [
+        {
+          "phone": "9830289864",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "souravmajumder869@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Majumder Auto Corner"
+    },
+    {
+      "id": "S R Motors",
+      "first_name": "S R Motors",
+      "phones": [
+        {
+          "phone": "6289194477",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rima8017mondal@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "S R Motors"
+    },
+    {
+      "id": "Star Forms",
+      "first_name": "Star Forms",
+      "phones": [
+        {
+          "phone": "9330973100",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sumantastarforms@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Star Forms"
+    },
+    {
+      "id": "Kalyani Enterprises",
+      "first_name": "Kalyani Enterprises",
+      "phones": [
+        {
+          "phone": "9332310868",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "kalyanienterprisesev@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Kalyani Enterprises"
+    },
+    {
+      "id": "Maa Enterprise",
+      "first_name": "Maa Enterprise",
+      "phones": [
+        {
+          "phone": "8378724679",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mohitmahato7999s@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Maa Enterprise"
+    },
+    {
+      "id": "Robo Motors",
+      "first_name": "Robo Motors",
+      "phones": [
+        {
+          "phone": "9830419515",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "dibyarupventures@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Robo Motors"
+    },
+    {
+      "id": "Eco Ride Hub E-Bike",
+      "first_name": "Eco Ride Hub E-Bike",
+      "phones": [
+        {
+          "phone": "8388807271",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "shibdasmal@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Eco Ride Hub E-Bike"
+    },
+    {
+      "id": "Anns E Ventures",
+      "first_name": "Anns E Ventures",
+      "phones": [
+        {
+          "phone": "9432141769",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "saharukabdul@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Anns E Ventures"
+    },
+    {
+      "id": "Basundhara EV Motor",
+      "first_name": "Basundhara EV Motor",
+      "phones": [
+        {
+          "phone": "9831008479",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "basundhara.evmotors@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Basundhara EV Motor"
+    },
+    {
+      "id": "Evergreen Enterprise",
+      "first_name": "Evergreen Enterprise",
+      "phones": [
+        {
+          "phone": "9547776355",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "amitavapramanik1989@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Evergreen Enterprise"
+    },
+    {
+      "id": "Rifa Auto Trading Center",
+      "first_name": "Rifa Auto Trading Center",
+      "phones": [
+        {
+          "phone": "9932709436",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rifaauto57@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Rifa Auto Trading Center"
+    },
+    {
+      "id": "Satya Electronics",
+      "first_name": "Satya Electronics",
+      "phones": [
+        {
+          "phone": "9836624966",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "satyaelectrics2012@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Satya Electronics"
+    },
+    {
+      "id": "Biswakarma Auto Center",
+      "first_name": "Biswakarma Auto Center",
+      "phones": [
+        {
+          "phone": "9800940825",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "biswakarmaautocenter73@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Biswakarma Auto Center"
+    },
+    {
+      "id": "Ratan Motors (Kakdwip)",
+      "first_name": "Ratan Motors (Kakdwip)",
+      "phones": [
+        {
+          "phone": "7278890722",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ratanmotorskakdwip@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ratan Motors (Kakdwip)"
+    },
+    {
+      "id": "Reba Trading Agency",
+      "first_name": "Reba Trading Agency",
+      "phones": [
+        {
+          "phone": "9734423540",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rebamotorss@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Reba Trading Agency"
+    },
+    {
+      "id": "Asha Motors",
+      "first_name": "Asha Motors",
+      "phones": [
+        {
+          "phone": "9830639145",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ashamuddin1@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Asha Motors"
+    },
+    {
+      "id": "Ganapati Trading",
+      "first_name": "Ganapati Trading",
+      "phones": [
+        {
+          "phone": "9674228586",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ganpatitradingbarasat@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ganapati Trading"
+    },
+    {
+      "id": "B K Enterprise",
+      "first_name": "B K Enterprise",
+      "phones": [
+        {
+          "phone": "9434241109",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sujoy6861@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "B K Enterprise"
+    },
+    {
+      "id": "A+ EV Zone",
+      "first_name": "A+ EV Zone",
+      "phones": [
+        {
+          "phone": "9093979840",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mdnazirhossain224@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "A+ EV Zone"
+    },
+    {
+      "id": "Sargachi E-Motors",
+      "first_name": "Sargachi E-Motors",
+      "phones": [
+        {
+          "phone": "8926358079",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "abu.sina1989@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Sargachi E-Motors"
+    },
+    {
+      "id": "Shyamali Enterprise",
+      "first_name": "Shyamali Enterprise",
+      "phones": [
+        {
+          "phone": "9734857567",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "subinoyghosh67@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Shyamali Enterprise"
+    },
+    {
+      "id": "M/S. Ichamati Machinery",
+      "first_name": "M/S. Ichamati Machinery",
+      "phones": [
+        {
+          "phone": "9434206264",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "bhabeshbiswas81@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "M/S. Ichamati Machinery"
+    },
+    {
+      "id": "I R Motors",
+      "first_name": "I R Motors",
+      "phones": [
+        {
+          "phone": "9073572318",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "molla2000hasanur@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "I R Motors"
+    },
+    {
+      "id": "Power Ride",
+      "first_name": "Power Ride",
+      "phones": [
+        {
+          "phone": "7477831768",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "powerride07p@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Power Ride"
+    },
+    {
+      "id": "Joy Guru Enterprise",
+      "first_name": "Joy Guru Enterprise",
+      "phones": [
+        {
+          "phone": "7003662798",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "hariramdutta1974@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Joy Guru Enterprise"
+    },
+    {
+      "id": "Ghosh E-Bike",
+      "first_name": "Ghosh E-Bike",
+      "phones": [
+        {
+          "phone": "7001640363",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "alik.ghosh86@rediffmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ghosh E-Bike"
+    },
+    {
+      "id": "Afran Motors",
+      "first_name": "Afran Motors",
+      "phones": [
+        {
+          "phone": "8101721480",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sheikhalamin418@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Afran Motors"
+    },
+    {
+      "id": "Halder Automobile",
+      "first_name": "Halder Automobile",
+      "phones": [
+        {
+          "phone": "9836381775",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "halderashok455@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Halder Automobile"
+    },
+    {
+      "id": "Chandra Auto",
+      "first_name": "Chandra Auto",
+      "phones": [
+        {
+          "phone": "9233088255",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "chandrakantamondal40@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Chandra Auto"
+    },
+    {
+      "id": "Shaw E-Wheels",
+      "first_name": "Shaw E-Wheels",
+      "phones": [
+        {
+          "phone": "9903372399",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "nareshkumarshaw30233@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Shaw E-Wheels"
+    },
+    {
+      "id": "E Bike Palace",
+      "first_name": "E Bike Palace",
+      "phones": [
+        {
+          "phone": "9836997777",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ebikepalace@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "E Bike Palace"
+    },
+    {
+      "id": "Sumit Motors",
+      "first_name": "Sumit Motors",
+      "phones": [
+        {
+          "phone": "6296193423",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mprabir328@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Sumit Motors"
+    },
+    {
+      "id": "Rudrik Enterprise",
+      "first_name": "Rudrik Enterprise",
+      "phones": [
+        {
+          "phone": "7872887878",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rudrik.karmakar2023@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Rudrik Enterprise"
+    },
+    {
+      "id": "S B Enterprise",
+      "first_name": "S B Enterprise",
+      "phones": [
+        {
+          "phone": "9733828239",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "swarupmukherjee219@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "S B Enterprise"
+    },
+    {
+      "id": "Bhai Bhai Enterprises",
+      "first_name": "Bhai Bhai Enterprises",
+      "phones": [
+        {
+          "phone": "8145981434",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ujjaldhang6@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Bhai Bhai Enterprises"
+    },
+    {
+      "id": "EV Zone",
+      "first_name": "EV Zone",
+      "phones": [
+        {
+          "phone": "8927715618",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "aliknandi47@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "EV Zone"
+    },
+    {
+      "id": "S R Automobile",
+      "first_name": "S R Automobile",
+      "phones": [
+        {
+          "phone": "9933381501",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "titusk1999@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "S R Automobile"
+    },
+    {
+      "id": "Naxalbari Automobile",
+      "first_name": "Naxalbari Automobile",
+      "phones": [
+        {
+          "phone": "9933894628",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "amitprasad129@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Naxalbari Automobile"
+    },
+    {
+      "id": "Swastik Enterprise",
+      "first_name": "Swastik Enterprise",
+      "phones": [
+        {
+          "phone": "9614237868",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "avijitpaul312@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Swastik Enterprise"
+    },
+    {
+      "id": "Rubi Enterprise",
+      "first_name": "Rubi Enterprise",
+      "phones": [
+        {
+          "phone": "8348181662",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "babulmohammad078692@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Rubi Enterprise"
+    },
+    {
+      "id": "Ayaat Enterprise",
+      "first_name": "Ayaat Enterprise",
+      "phones": [
+        {
+          "phone": "7001951550",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ayaatenterprisesraiganj1@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ayaat Enterprise"
+    },
+    {
+      "id": "Moon Motion EVs",
+      "first_name": "Moon Motion EVs",
+      "phones": [
+        {
+          "phone": "8101704668",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mailofrajat2010@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Moon Motion EVs"
+    },
+    {
+      "id": "Siddhivinayak EV",
+      "first_name": "Siddhivinayak EV",
+      "phones": [
+        {
+          "phone": "7908823562",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "santughosh0018@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Siddhivinayak EV"
+    },
+    {
+      "id": "Nafisa Enterprise",
+      "first_name": "Nafisa Enterprise",
+      "phones": [
+        {
+          "phone": "7029085318",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ahesanul199629@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Nafisa Enterprise"
+    },
+    {
+      "id": "Kolkata Green",
+      "first_name": "Kolkata Green",
+      "phones": [
+        {
+          "phone": "8777890243",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "nasiruddinmondal243@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Kolkata Green"
+    },
+    {
+      "id": "R N Motors",
+      "first_name": "R N Motors",
+      "phones": [
+        {
+          "phone": "7029506039",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rnmotors70@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "R N Motors"
+    },
+    {
+      "id": "Radhamadhab Auto Centre",
+      "first_name": "Radhamadhab Auto Centre",
+      "phones": [
+        {
+          "phone": "8637865018",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "radhamadhabauto1020@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Radhamadhab Auto Centre"
+    },
+    {
+      "id": "Omar Enterprise",
+      "first_name": "Omar Enterprise",
+      "phones": [
+        {
+          "phone": "8159828326",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "khokafaruk04@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Omar Enterprise"
+    },
+    {
+      "id": "Rajbanshi Enterprise",
+      "first_name": "Rajbanshi Enterprise",
+      "phones": [
+        {
+          "phone": "9933855495",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rajbanshienterprise99@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Rajbanshi Enterprise"
+    },
+    {
+      "id": "Gita Automobile",
+      "first_name": "Gita Automobile",
+      "phones": [
+        {
+          "phone": "7407337004",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "gitaautomobiless@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Gita Automobile"
+    },
+    {
+      "id": "ASM Supplier",
+      "first_name": "ASM Supplier",
+      "phones": [
+        {
+          "phone": "9732299102",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "masudrahaman19@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "ASM Supplier"
+    },
+    {
+      "id": "Mahabharat Automobile",
+      "first_name": "Mahabharat Automobile",
+      "phones": [
+        {
+          "phone": "7003123849",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mahabharatmotors2024@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Mahabharat Automobile"
+    },
+    {
+      "id": "Naym Auto",
+      "first_name": "Naym Auto",
+      "phones": [
+        {
+          "phone": "7015656400",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "naymauto@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Naym Auto"
+    },
+    {
+      "id": "Sarkar Auto",
+      "first_name": "Sarkar Auto",
+      "phones": [
+        {
+          "phone": "9699362152",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mail.sarkarauto@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Sarkar Auto"
+    },
+    {
+      "id": "Seth Auto",
+      "first_name": "Seth Auto",
+      "phones": [
+        {
+          "phone": "9800673324",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "souravseth114422@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Seth Auto"
+    },
+    {
+      "id": "Eco Friendly Rider",
+      "first_name": "Eco Friendly Rider",
+      "phones": [
+        {
+          "phone": "9831515280",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "anirbanc346@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Eco Friendly Rider"
+    },
+    {
+      "id": "Devine Auto",
+      "first_name": "Devine Auto",
+      "phones": [
+        {
+          "phone": "9674747493",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "x3.devine@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Devine Auto"
+    },
+    {
+      "id": "Biswas Motors",
+      "first_name": "Biswas Motors",
+      "phones": [
+        {
+          "phone": "7318606983",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "priyoriya2012@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Biswas Motors"
+    },
+    {
+      "id": "Jana E-bike",
+      "first_name": "Jana E-bike",
+      "phones": [
+        {
+          "phone": "9083941548",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "jana2018electronics@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Jana E-bike"
+    },
+    {
+      "id": "Prabhati Motors",
+      "first_name": "Prabhati Motors",
+      "phones": [
+        {
+          "phone": "7550019911",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "santuchakraborty126@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Prabhati Motors"
+    },
+    {
+      "id": "Sayani Motors",
+      "first_name": "Sayani Motors",
+      "phones": [
+        {
+          "phone": "9851283936",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ammaity797@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Sayani Motors"
+    },
+    {
+      "id": "Electro Vision Mobility Ultra Vision",
+      "first_name": "Electro Vision Mobility Ultra Vision",
+      "phones": [
+        {
+          "phone": "9732275846",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "msusanta1976@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Electro Vision Mobility Ultra Vision"
+    },
+    {
+      "id": "KK E Bike corner & Cycles",
+      "first_name": "KK E Bike corner & Cycles",
+      "phones": [
+        {
+          "phone": "9932105563",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "kkcycle326@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "KK E Bike corner & Cycles"
+    },
+    {
+      "id": "Ghosh Enterprise",
+      "first_name": "Ghosh Enterprise",
+      "phones": [
+        {
+          "phone": "9932741772",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ghoshanup483@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ghosh Enterprise"
+    },
+    {
+      "id": "S P Enterprise",
+      "first_name": "S P Enterprise",
+      "phones": [
+        {
+          "phone": "9733616199",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "palsantanumid@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "S P Enterprise"
+    },
+    {
+      "id": "Baba Lokenath Automobiles & Repairing",
+      "first_name": "Baba Lokenath Automobiles & Repairing",
+      "phones": [
+        {
+          "phone": "9382931485",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "teejayautomobiles23@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Baba Lokenath Automobiles & Repairing"
+    },
+    {
+      "id": "Bornisha Enterprise",
+      "first_name": "Bornisha Enterprise",
+      "phones": [
+        {
+          "phone": "9875643509",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "tanmaybasu1994@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Bornisha Enterprise"
+    },
+    {
+      "id": "Asiya Electric Auto",
+      "first_name": "Asiya Electric Auto",
+      "phones": [
+        {
+          "phone": "8515023378",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "asiyaelectric@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Asiya Electric Auto"
+    },
+    {
+      "id": "Taj Electric",
+      "first_name": "Taj Electric",
+      "phones": [
+        {
+          "phone": "9832704217",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "tajelectric@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Taj Electric"
+    },
+    {
+      "id": "Rider's Choice",
+      "first_name": "Rider's Choice",
+      "phones": [
+        {
+          "phone": "9007168060",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "riderschoicehowrah@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Rider's Choice"
+    },
+    {
+      "id": "Unique E Vehicles",
+      "first_name": "Unique E Vehicles",
+      "phones": [
+        {
+          "phone": "9875457889",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "imamtariftarif@gamil.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Unique E Vehicles"
+    },
+    {
+      "id": "Maa Bishalaxmi EV Center",
+      "first_name": "Maa Bishalaxmi EV Center",
+      "phones": [
+        {
+          "phone": "9647095486",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "maabisalaxmievcentre@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Maa Bishalaxmi EV Center"
+    },
+    {
+      "id": "Anand EV Motor",
+      "first_name": "Anand EV Motor",
+      "phones": [
+        {
+          "phone": "7278267805",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "anandkumarhela1990@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Anand EV Motor"
+    },
+    {
+      "id": "Modern Cycle Showroom & Electric Scooty",
+      "first_name": "Modern Cycle Showroom & Electric Scooty",
+      "phones": [
+        {
+          "phone": "9732171976",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "modernsukumar.samanta123@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Modern Cycle Showroom & Electric Scooty"
+    },
+    {
+      "id": "Khushi Motors",
+      "first_name": "Khushi Motors",
+      "phones": [
+        {
+          "phone": "9062803028",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "romansardar111@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Khushi Motors"
+    },
+    {
+      "id": "Laxmi Narayan E Schooty",
+      "first_name": "Laxmi Narayan E Schooty",
+      "phones": [
+        {
+          "phone": "9733670445",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "santraanukul425@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Laxmi Narayan E Schooty"
+    },
+    {
+      "id": "Khan Automobile",
+      "first_name": "Khan Automobile",
+      "phones": [
+        {
+          "phone": "9775158062",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "nasimakhatun4325@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Khan Automobile"
+    },
+    {
+      "id": "Baijid Motor Cycle Shoroom",
+      "first_name": "Baijid Motor Cycle Shoroom",
+      "phones": [
+        {
+          "phone": "7003478845",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mollickmofijul3@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Baijid Motor Cycle Shoroom"
+    },
+    {
+      "id": "Ketan & Co.",
+      "first_name": "Ketan & Co.",
+      "phones": [
+        {
+          "phone": "9732015582",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rajabankura@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ketan & Co."
+    },
+    {
+      "id": "Modern Auto Mobile",
+      "first_name": "Modern Auto Mobile",
+      "phones": [
+        {
+          "phone": "9382968455",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mithunhowlader625@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Modern Auto Mobile"
+    },
+    {
+      "id": "S. S. E-Bike Center",
+      "first_name": "S. S. E-Bike Center",
+      "phones": [
+        {
+          "phone": "9163950951",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sourisankarbaidya@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "S. S. E-Bike Center"
+    },
+    {
+      "id": "Green Wheel Monus",
+      "first_name": "Green Wheel Monus",
+      "phones": [
+        {
+          "phone": "9433080973",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "susanta.srivastava@rediffmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Green Wheel Monus"
+    },
+    {
+      "id": "Tarun Cycle Co.",
+      "first_name": "Tarun Cycle Co.",
+      "phones": [
+        {
+          "phone": "8240488648",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "taruncycle@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Tarun Cycle Co."
+    },
+    {
+      "id": "Raja Auto",
+      "first_name": "Raja Auto",
+      "phones": [
+        {
+          "phone": "7908380993",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "rupakdey790@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Raja Auto"
+    },
+    {
+      "id": "Shreemaa Enterprise",
+      "first_name": "Shreemaa Enterprise",
+      "phones": [
+        {
+          "phone": "9434345900",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ronipaulscam1992@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Shreemaa Enterprise"
+    },
+    {
+      "id": "Golden E Motors",
+      "first_name": "Golden E Motors",
+      "phones": [
+        {
+          "phone": "9475787970",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "goldenevmotors@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Golden E Motors"
+    },
+    {
+      "id": "Suman Mobile and Electronics",
+      "first_name": "Suman Mobile and Electronics",
+      "phones": [
+        {
+          "phone": "9477796323",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "frindshipplaza0@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Suman Mobile and Electronics"
+    },
+    {
+      "id": "CBS Smart Ev Ride",
+      "first_name": "CBS Smart Ev Ride",
+      "phones": [
+        {
+          "phone": "7908692189",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ronichowdhury663@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "CBS Smart Ev Ride"
+    },
+    {
+      "id": "Sanvi Motors",
+      "first_name": "Sanvi Motors",
+      "phones": [
+        {
+          "phone": "8250812101",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "parthanandi16@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Sanvi Motors"
+    },
+    {
+      "id": "Jeet Auto Engineering Work",
+      "first_name": "Jeet Auto Engineering Work",
+      "phones": [
+        {
+          "phone": "9932740647",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "biswajit.chakraborty56@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Jeet Auto Engineering Work"
+    },
+    {
+      "id": "Jayshree Automotive",
+      "first_name": "Jayshree Automotive",
+      "phones": [
+        {
+          "phone": "9153293306",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "debolinamondal012@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Jayshree Automotive"
+    },
+    {
+      "id": "Bharat Automobiles",
+      "first_name": "Bharat Automobiles",
+      "phones": [
+        {
+          "phone": "9641879573",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "automobilebharat47@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Bharat Automobiles"
+    },
+    {
+      "id": "Eco Ride Mobility",
+      "first_name": "Eco Ride Mobility",
+      "phones": [
+        {
+          "phone": "7063322147",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "amlanbhandary123@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Eco Ride Mobility"
+    },
+    {
+      "id": "Mukesh Samurai EV",
+      "first_name": "Mukesh Samurai EV",
+      "phones": [
+        {
+          "phone": "7003784215",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mukeshsamuraiev@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Mukesh Samurai EV"
+    },
+    {
+      "id": "ST Automobile",
+      "first_name": "ST Automobile",
+      "phones": [
+        {
+          "phone": "9149611374",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "sandip20041988@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "ST Automobile"
+    },
+    {
+      "id": "B B Motors",
+      "first_name": "B B Motors",
+      "phones": [
+        {
+          "phone": "9903997755",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "bikrambyapari2024@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "B B Motors"
+    },
+    {
+      "id": "Maa Durga Traders",
+      "first_name": "Maa Durga Traders",
+      "phones": [
+        {
+          "phone": "9433010906",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "hem1957@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Maa Durga Traders"
+    },
+    {
+      "id": "Basar Cycle House",
+      "first_name": "Basar Cycle House",
+      "phones": [
+        {
+          "phone": "9732689429",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "basarskbasarsk78@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Basar Cycle House"
+    },
+    {
+      "id": "Maa Mahamaya Auto Service",
+      "first_name": "Maa Mahamaya Auto Service",
+      "phones": [
+        {
+          "phone": "6295372935",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "s8397447@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Maa Mahamaya Auto Service"
+    },
+    {
+      "id": "Future EV Enterprise",
+      "first_name": "Future EV Enterprise",
+      "phones": [
+        {
+          "phone": "7001416196",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "farureev.bns01@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Future EV Enterprise"
+    },
+    {
+      "id": "Taj Automobile",
+      "first_name": "Taj Automobile",
+      "phones": [
+        {
+          "phone": "8512904592",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "jahangir123@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Taj Automobile"
+    },
+    {
+      "id": "Ready 2 Ride",
+      "first_name": "Ready 2 Ride",
+      "phones": [
+        {
+          "phone": "8820672579",
+          "is_primary_phone": 1
+        },
+        {
+          "phone": "8013502802",
+          "is_primary_phone": 0
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "shujayathossain@hotmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ready 2 Ride"
+    },
+    {
+      "id": "Tamim Motors",
+      "first_name": "Tamim Motors",
+      "phones": [
+        {
+          "phone": "9734111123",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "ajaharuddinlaskar98@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Tamim Motors"
+    },
+    {
+      "id": "Habib Enterprise",
+      "first_name": "Habib Enterprise",
+      "phones": [
+        {
+          "phone": "7602944848",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "laskarajijul859@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Habib Enterprise"
+    },
+    {
+      "id": "Joy Auto Mobile",
+      "first_name": "Joy Auto Mobile",
+      "phones": [
+        {
+          "phone": "8250605537",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "dasjoy227@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Joy Auto Mobile"
+    },
+    {
+      "id": "Biswakarma Ma Motor Van Works",
+      "first_name": "Biswakarma Ma Motor Van Works",
+      "phones": [
+        {
+          "phone": "8017456657",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "vdas99945@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Biswakarma Ma Motor Van Works"
+    },
+    {
+      "id": "Royal King",
+      "first_name": "Royal King",
+      "phones": [
+        {
+          "phone": "8637054305",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "babludakatar867@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Royal King"
+    },
+    {
+      "id": "Ranjit motors",
+      "first_name": "Ranjit motors",
+      "phones": [
+        {
+          "phone": "8906485849",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "palkrishno7@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Ranjit motors"
+    },
+    {
+      "id": "Babar Ashirbad Cycle Stores",
+      "first_name": "Babar Ashirbad Cycle Stores",
+      "phones": [
+        {
+          "phone": "8759140408",
+          "is_primary_phone": 1
+        },
+        {
+          "phone": "7479038472",
+          "is_primary_phone": 0
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "babarashirbad.2018@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Babar Ashirbad Cycle Stores"
+    },
+    {
+      "id": "Mithu Motors",
+      "first_name": "Mithu Motors",
+      "phones": [
+        {
+          "phone": "9775870561",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "motorsmithu@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Mithu Motors"
+    },
+    {
+      "id": "M/S Mandal Creative Auto",
+      "first_name": "M/S Mandal Creative Auto",
+      "phones": [
+        {
+          "phone": "9434947409",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "mandal.milan@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "M/S Mandal Creative Auto"
+    },
+    {
+      "id": "Shivam Enterprise",
+      "first_name": "Shivam Enterprise",
+      "phones": [
+        {
+          "phone": "7076314620",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "bitturakshit491@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Shivam Enterprise"
+    },
+    {
+      "id": "Green Wheels",
+      "first_name": "Green Wheels",
+      "phones": [
+        {
+          "phone": "9007723537",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "greenwheelev2021@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Green Wheels"
+    },
+    {
+      "id": "Green Wheels - 1",
+      "first_name": "Green Wheels",
+      "phones": [
+        {
+          "phone": "9564312218",
+          "is_primary_phone": 1
+        }
+      ],
+      "emails": [
+        {
+          "email_id": "bishnupadapatra346@gmail.com",
+          "is_primary": 1
+        }
+      ],
+      "link_doctype": "Customer",
+      "link_name": "Green Wheels - 1"
+    }
+  ],
+  "addresses": [
+    {
+      "ID": "M/S. Universal Sales Trading Company-Billing",
+      "Address Title": "M/S. Universal Sales Trading Company",
+      "Address Type": "Billing",
+      "Address Line 1": "88, AMARPUR PAIZAWA, GULZARBAGH GUMTI, Patna, Bihar, 800008",
+      "City/Town": "Patna",
+      "State/Province": "Bihar",
+      "Postal Code": "800008",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "M/S. Universal Sales Trading Company"
+    },
+    {
+      "ID": "Bhunya Automobile (North)-Billing",
+      "Address Title": "Bhunya Automobile (North)",
+      "Address Type": "Billing",
+      "Address Line 1": "698, Mahish Bathan, Salt Lake, Sector-V Kolkata - 700102",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "700102",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Bhunya Automobile (North)"
+    },
+    {
+      "ID": "Damodar Green Wheel-Billing",
+      "Address Title": "Damodar Green Wheel",
+      "Address Type": "Billing",
+      "Address Line 1": "PLOT NO-926, KATJURIDANGA, KENDUADIHI, Bankura, West Bengal, - 722102",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722102",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Damodar Green Wheel"
+    },
+    {
+      "ID": "P C Enterprise (West Medinipur)-Billing",
+      "Address Title": "P C Enterprise (West Medinipur)",
+      "Address Type": "Billing",
+      "Address Line 1": "BARBASUDEVPUR, SUTAHATA, HALDIA, Purba Medinipur, West Bengal, 721645",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721645",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "P C Enterprise (West Medinipur)"
+    },
+    {
+      "ID": "Ankuh Auto Service Centre-Billing",
+      "Address Title": "Ankuh Auto Service Centre",
+      "Address Type": "Billing",
+      "Address Line 1": "VII&PO; Sarbangapur .PS;Nowda DIST; Murshidabad pin; 742174",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742174",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ankuh Auto Service Centre"
+    },
+    {
+      "ID": "Anu Enterprise-Billing",
+      "Address Title": "Anu Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Asannagar,bhimpur,Nadia,pin-741161,",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741161",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Anu Enterprise"
+    },
+    {
+      "ID": "Roy Motors-Billing",
+      "Address Title": "Roy Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Vill/Post: Bazarsau, P.S : Saktipur District: Murshidabad.. Pin- 742163",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742163",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Roy Motors"
+    },
+    {
+      "ID": "Sarada Auto-Billing",
+      "Address Title": "Sarada Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "1845175A/53A/42A, Sijberia, Uluberla, Howrah, Plncode- 711315",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711315",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Sarada Auto"
+    },
+    {
+      "ID": "Mahadev EV Stores-Billing",
+      "Address Title": "Mahadev EV Stores",
+      "Address Type": "Billing",
+      "Address Line 1": "9A/1, OSTAD AMIR KHAN SARANI Haridevpur, Kolkata - 700082",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700082",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Mahadev EV Stores"
+    },
+    {
+      "ID": "Scootech Mobility-Billing",
+      "Address Title": "Scootech Mobility",
+      "Address Type": "Billing",
+      "Address Line 1": "Arati, Grd Floor, AA/7, Shop No 2 & 3 Rajarhat Main Road, Jyanagra, New Town, North Twenty Four Parganas, West Bengal, 700059",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700059",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Scootech Mobility"
+    },
+    {
+      "ID": "Maa Door's & Maa EV-Billing",
+      "Address Title": "Maa Door's & Maa EV",
+      "Address Type": "Billing",
+      "Address Line 1": "P.S: Banshihari, P.O: Sihal, Dakshin Dinajpur, West Bengal - 733121",
+      "City/Town": "Dakshin Dinajpur (South Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733121",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Maa Door's & Maa EV"
+    },
+    {
+      "ID": "Krishna Automobile-Billing",
+      "Address Title": "Krishna Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Ppandit Satghara Purba Para, Serampore Hooghly\u00a0712203",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712203",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Krishna Automobile"
+    },
+    {
+      "ID": "S A Auto-Billing",
+      "Address Title": "S A Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Uttar kamakhyaguri shantinagar near Dipali cenemahall, Dist-Alipurduar 736202",
+      "City/Town": "Alipurduar",
+      "State/Province": "West Bengal",
+      "Postal Code": "736202",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "S A Auto"
+    },
+    {
+      "ID": "Electro Dream-Billing",
+      "Address Title": "Electro Dream",
+      "Address Type": "Billing",
+      "Address Line 1": "16/C, BESIDE BAJAJ SHOWROOM, OLD BAHARAMPUR ROAD, DAKSHIN PARA, RANAGHAT, NADIA, West Bengal,  741201",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741201",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Electro Dream"
+    },
+    {
+      "ID": "Tara Maa Automobile-Billing",
+      "Address Title": "Tara Maa Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Adarshapalli, BISHNUPUR, Amtala South Twenty Four Parganas West Bengal, 743503",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743503",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Tara Maa Automobile"
+    },
+    {
+      "ID": "Chakraborty E-Bike-Billing",
+      "Address Title": "Chakraborty E-Bike",
+      "Address Type": "Billing",
+      "Address Line 1": "Ground Floor, Street No 7, Word No 7, Chaulpatty, Tarakeswar, Hooghly, West Bengal, 712410",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712410",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Chakraborty E-Bike"
+    },
+    {
+      "ID": "Rai Agencies-Billing",
+      "Address Title": "Rai Agencies",
+      "Address Type": "Billing",
+      "Address Line 1": "1946, Ghosh para road, Kalitala, Ichapur, North 24 Parganas, West Bengal 743144",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743144",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Rai Agencies"
+    },
+    {
+      "ID": "Heday E-Ride-Billing",
+      "Address Title": "Heday E-Ride",
+      "Address Type": "Billing",
+      "Address Line 1": "Chandigarh, Mahestala, South 24 Parganas, kolkata, West Bengal 700140",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700140",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Heday E-Ride"
+    },
+    {
+      "ID": "Satyam Automobiles-Billing",
+      "Address Title": "Satyam Automobiles",
+      "Address Type": "Billing",
+      "Address Line 1": "Dostipur, Diamond Harbour, Falta, South 24 Pargana, West Bengal 743504",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743504",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Satyam Automobiles"
+    },
+    {
+      "ID": "M/S Tamannaah Auto-Billing",
+      "Address Title": "M/S Tamannaah Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "City/Village: Palashipara, PO/PS: Palashipara, Nadia, West Bengal 741155",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741155",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "M/S Tamannaah Auto"
+    },
+    {
+      "ID": "Radha Rani Auto Centre-Billing",
+      "Address Title": "Radha Rani Auto Centre",
+      "Address Type": "Billing",
+      "Address Line 1": "82, Ray Bahadur Road, Kolkata, West Bengal 700034",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700034",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Radha Rani Auto Centre"
+    },
+    {
+      "ID": "Meghna E-Ride-Billing",
+      "Address Title": "Meghna E-Ride",
+      "Address Type": "Billing",
+      "Address Line 1": "2/67B, Rabindra Nagar, M. B. Road, Behala, Kolkata-700060",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700060",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Meghna E-Ride"
+    },
+    {
+      "ID": "Arohi EV World-Billing",
+      "Address Title": "Arohi EV World",
+      "Address Type": "Billing",
+      "Address Line 1": "Rammohan Pally, Dighirpar, P.S. Canning, P.O - Canning Town South 24 p.g.s, West Bengal, 743329",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743329",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Arohi EV World"
+    },
+    {
+      "ID": "Dhan Laxmi Mechinery-Billing",
+      "Address Title": "Dhan Laxmi Mechinery",
+      "Address Type": "Billing",
+      "Address Line 1": "Ward No.06, Near: Mathabhanga Chowpathy, Mathabhanga, Cooch Behar, West Bengal-736146",
+      "City/Town": "Cooch Behar",
+      "State/Province": "West Bengal",
+      "Postal Code": "736146",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Dhan Laxmi Mechinery"
+    },
+    {
+      "ID": "Banerjee E-Vehicle-Billing",
+      "Address Title": "Banerjee E-Vehicle",
+      "Address Type": "Billing",
+      "Address Line 1": "Kashipur, Hattola, Purulia West Bengal 723132",
+      "City/Town": "Purulia",
+      "State/Province": "West Bengal",
+      "Postal Code": "723132",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Banerjee E-Vehicle"
+    },
+    {
+      "ID": "Seuli Enterprise-Billing",
+      "Address Title": "Seuli Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Nazarnagar, Haroa, North 24 Parganas, West Bengal 743425",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743425",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Seuli Enterprise"
+    },
+    {
+      "ID": "Bidisha EV-Billing",
+      "Address Title": "Bidisha EV",
+      "Address Type": "Billing",
+      "Address Line 1": "Fatikgachi, Rathtala, Jagat Ballavpur, Siddheshwar, Howrah, West Bengal 711414",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711414",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Bidisha EV"
+    },
+    {
+      "ID": "Ratan Motors (Kulpi)-Billing",
+      "Address Title": "Ratan Motors (Kulpi)",
+      "Address Type": "Billing",
+      "Address Line 1": "Nischintapur, Kulpi, South 24 pgs, West Bengal 743374",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743374",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ratan Motors (Kulpi)"
+    },
+    {
+      "ID": "Mac Enterprise-Billing",
+      "Address Title": "Mac Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Naity Road, Konnagar, Jhilpar, Uttarpara, Hooghly, 712246",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712246",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Mac Enterprise"
+    },
+    {
+      "ID": "Rose E- Bike Center-Billing",
+      "Address Title": "Rose E- Bike Center",
+      "Address Type": "Billing",
+      "Address Line 1": "Patpur, krishnanagar, Bankura, West Bengal 722161",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722161",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Rose E- Bike Center"
+    },
+    {
+      "ID": "Majumder Auto Corner-Billing",
+      "Address Title": "Majumder Auto Corner",
+      "Address Type": "Billing",
+      "Address Line 1": "Goalberia, Jaynagare Mazilpur, South 24 Parganas, West Bengal 743372",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743372",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Majumder Auto Corner"
+    },
+    {
+      "ID": "S R Motors-Billing",
+      "Address Title": "S R Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Sherpur, Padmapukur road, Usthi, South 24 Parganas, west Bengal 743513",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743513",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "S R Motors"
+    },
+    {
+      "ID": "Star Forms-Billing",
+      "Address Title": "Star Forms",
+      "Address Type": "Billing",
+      "Address Line 1": "48/C.K. Mukherjee Sarani, Chatra, Serampore, Hooghly, 712204",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712204",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Star Forms"
+    },
+    {
+      "ID": "Kalyani Enterprises-Billing",
+      "Address Title": "Kalyani Enterprises",
+      "Address Type": "Billing",
+      "Address Line 1": "Banjora, MTPS Bankura, Mejia, West Bengal 722142",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722142",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Kalyani Enterprises"
+    },
+    {
+      "ID": "Maa Enterprise-Billing",
+      "Address Title": "Maa Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Rampur, Raiganj, Uttar Dinajpur, West Bengal 733134",
+      "City/Town": "Uttar Dinajpur (North Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733134",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Maa Enterprise"
+    },
+    {
+      "ID": "Robo Motors-Billing",
+      "Address Title": "Robo Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "27/1/1, Natabar Paul Road, Howrah",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711101",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Robo Motors"
+    },
+    {
+      "ID": "Eco Ride Hub E-Bike-Billing",
+      "Address Title": "Eco Ride Hub E-Bike",
+      "Address Type": "Billing",
+      "Address Line 1": "Makurgram, Narrah Makurgram, Bankura-II, Bankura West Bengal 722155",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722155",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Eco Ride Hub E-Bike"
+    },
+    {
+      "ID": "Anns E Ventures-Billing",
+      "Address Title": "Anns E Ventures",
+      "Address Type": "Billing",
+      "Address Line 1": "28/1/1, Tiljala Road, Kolkata 700046",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700046",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Anns E Ventures"
+    },
+    {
+      "ID": "Basundhara EV Motor-Billing",
+      "Address Title": "Basundhara EV Motor",
+      "Address Type": "Billing",
+      "Address Line 1": "Bandel, GT Road.ESI Gate No. 1, Po- Bandel, Hooghly 712123.",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712123",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Basundhara EV Motor"
+    },
+    {
+      "ID": "Evergreen Enterprise-Billing",
+      "Address Title": "Evergreen Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Golgram Purbapara, West Mednipur, West Bengal 721136",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721136",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Evergreen Enterprise"
+    },
+    {
+      "ID": "Rifa Auto Trading Center-Billing",
+      "Address Title": "Rifa Auto Trading Center",
+      "Address Type": "Billing",
+      "Address Line 1": "Hasnabad Hingalganj Road, Pather Debi, Hingalganj, North 24 pgs, 743435",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743435",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Rifa Auto Trading Center"
+    },
+    {
+      "ID": "Satya Electronics-Billing",
+      "Address Title": "Satya Electronics",
+      "Address Type": "Billing",
+      "Address Line 1": "54/2/1B, Debendra Chandra Dey Road, Kolkata 700015",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700015",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Satya Electronics"
+    },
+    {
+      "ID": "Biswakarma Auto Center-Billing",
+      "Address Title": "Biswakarma Auto Center",
+      "Address Type": "Billing",
+      "Address Line 1": "3/1380, Near Checkpost, Illambazar, JL No. 123, Illambazar, Birbhum, West Bengal 731214",
+      "City/Town": "Birbhum",
+      "State/Province": "West Bengal",
+      "Postal Code": "731214",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Biswakarma Auto Center"
+    },
+    {
+      "ID": "Ratan Motors (Kakdwip)-Billing",
+      "Address Title": "Ratan Motors (Kakdwip)",
+      "Address Type": "Billing",
+      "Address Line 1": "Rathtala, Kakdwip, South 24 Parganas 743347",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743347",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ratan Motors (Kakdwip)"
+    },
+    {
+      "ID": "Reba Trading Agency-Billing",
+      "Address Title": "Reba Trading Agency",
+      "Address Type": "Billing",
+      "Address Line 1": "Arampur, Gosaba, South 24 Parganas 743370",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743370",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Reba Trading Agency"
+    },
+    {
+      "ID": "Asha Motors-Billing",
+      "Address Title": "Asha Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Sanmatinagar, Raghunathganj, Jangipur, Murshidabad 742213",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742213",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Asha Motors"
+    },
+    {
+      "ID": "Ganapati Trading-Billing",
+      "Address Title": "Ganapati Trading",
+      "Address Type": "Billing",
+      "Address Line 1": "124 Natun Pukur Road, Barasat, North 24 pgs. 700124",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "700124",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ganapati Trading"
+    },
+    {
+      "ID": "B K Enterprise-Billing",
+      "Address Title": "B K Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Opp Union Bank, Swarnamoyi, Berhampore 742101",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742101",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "B K Enterprise"
+    },
+    {
+      "ID": "A+ EV Zone-Billing",
+      "Address Title": "A+ EV Zone",
+      "Address Type": "Billing",
+      "Address Line 1": "VILL- Sekhpur, PO-Bhasaipaikar, PS-Samserganj WB-742202",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742201",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "A+ EV Zone"
+    },
+    {
+      "ID": "Sargachi E-Motors-Billing",
+      "Address Title": "Sargachi E-Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Sargachi Ratanpur Road, Beldanga, Murshidabad 742428",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742428",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Sargachi E-Motors"
+    },
+    {
+      "ID": "Shyamali Enterprise-Billing",
+      "Address Title": "Shyamali Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Ghoshpara, Nakashipara, Nadia 741154",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741154",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Shyamali Enterprise"
+    },
+    {
+      "ID": "M/S. Ichamati Machinery-Billing",
+      "Address Title": "M/S. Ichamati Machinery",
+      "Address Type": "Billing",
+      "Address Line 1": "Fashtala Gouripur, Chakdaha, Nadia 741223",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741223",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "M/S. Ichamati Machinery"
+    },
+    {
+      "ID": "I R Motors-Billing",
+      "Address Title": "I R Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Panchgachiya, Gocharan, Jaynagar, South 24 pgs, West Bengal 743391",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743391",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "I R Motors"
+    },
+    {
+      "ID": "Power Ride-Billing",
+      "Address Title": "Power Ride",
+      "Address Type": "Billing",
+      "Address Line 1": "Building No/Flat No ,, P.S Tehatta ,hight school ,  chanderghat ,, pin-741160",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741160",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Power Ride"
+    },
+    {
+      "ID": "Joy Guru Enterprise-Billing",
+      "Address Title": "Joy Guru Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Ghoshpara Road, Bidhan Pally, Kalyani 741235",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741235",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Joy Guru Enterprise"
+    },
+    {
+      "ID": "Ghosh E-Bike-Billing",
+      "Address Title": "Ghosh E-Bike",
+      "Address Type": "Billing",
+      "Address Line 1": "Dr V C Roy Road, MATIGANJ MORE, SHANTIPUR 741404",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741404",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ghosh E-Bike"
+    },
+    {
+      "ID": "Afran Motors-Billing",
+      "Address Title": "Afran Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Ballaldighi More, Sree Mayapur, Nabadwip, Nadia, Pin-741313",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741313",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Afran Motors"
+    },
+    {
+      "ID": "Halder Automobile-Billing",
+      "Address Title": "Halder Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "15, Rajdanga Main Road, Kolkata-700107",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700107",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Halder Automobile"
+    },
+    {
+      "ID": "Chandra Auto-Billing",
+      "Address Title": "Chandra Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Sainthia Suri Main Road, PO: Santhia, Dist: Birbhum, 731234",
+      "City/Town": "Birbhum",
+      "State/Province": "West Bengal",
+      "Postal Code": "731234",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Chandra Auto"
+    },
+    {
+      "ID": "Shaw E-Wheels-Billing",
+      "Address Title": "Shaw E-Wheels",
+      "Address Type": "Billing",
+      "Address Line 1": "D-4/31, New Santoshpur Station Road, Rabindra Nagar, Kol-700018",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700018",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Shaw E-Wheels"
+    },
+    {
+      "ID": "E Bike Palace-Billing",
+      "Address Title": "E Bike Palace",
+      "Address Type": "Billing",
+      "Address Line 1": "175A bansdroni, gavert colony, Kol-700070",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700070",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "E Bike Palace"
+    },
+    {
+      "ID": "Sumit Motors-Billing",
+      "Address Title": "Sumit Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Shyambasur Chak, PS- Kulpi, S 24 Pgs, WB-743351",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743351",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Sumit Motors"
+    },
+    {
+      "ID": "Rudrik Enterprise-Billing",
+      "Address Title": "Rudrik Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Khari Srinagar, Kashinagar, Raidighi, South 24 Pgs. 743349",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743349",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Rudrik Enterprise"
+    },
+    {
+      "ID": "S B Enterprise-Billing",
+      "Address Title": "S B Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Ranirbazar, Dag No- 1169, Ghatal, Paschim Medinipur, West Bengal 721212",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721212",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "S B Enterprise"
+    },
+    {
+      "ID": "Bhai Bhai Enterprises-Billing",
+      "Address Title": "Bhai Bhai Enterprises",
+      "Address Type": "Billing",
+      "Address Line 1": "Ground Floor, Dag No: 2089, KH No: 495/1, JL No:107, Saltora, Led More, Bankura 722158",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722158",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Bhai Bhai Enterprises"
+    },
+    {
+      "ID": "EV Zone-Billing",
+      "Address Title": "EV Zone",
+      "Address Type": "Billing",
+      "Address Line 1": "Sreema Sarani, South Babu Para, Siliguri, Darjeeling, West Bengal, 734004",
+      "City/Town": "Darjeeling",
+      "State/Province": "West Bengal",
+      "Postal Code": "734004",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "EV Zone"
+    },
+    {
+      "ID": "S R Automobile-Billing",
+      "Address Title": "S R Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Mira Kaliganj Road, Plassey, Kaliganj, Nadia 741156",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741156",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "S R Automobile"
+    },
+    {
+      "ID": "Naxalbari Automobile-Billing",
+      "Address Title": "Naxalbari Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Sathbhaiya, Naxalbari, Darjeeling, West Bengal 734429",
+      "City/Town": "Darjeeling",
+      "State/Province": "West Bengal",
+      "Postal Code": "734429",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Naxalbari Automobile"
+    },
+    {
+      "ID": "Swastik Enterprise-Billing",
+      "Address Title": "Swastik Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Mahasunda, Itahar, Bhupalpur Kumardangi Road, MH Digital, Uttar Dinajpur, West Bengal 733143",
+      "City/Town": "Uttar Dinajpur (North Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733143",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Swastik Enterprise"
+    },
+    {
+      "ID": "Rubi Enterprise-Billing",
+      "Address Title": "Rubi Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Sahebghata bazar, Kaliyaganj,733129",
+      "City/Town": "Uttar Dinajpur (North Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733129",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Rubi Enterprise"
+    },
+    {
+      "ID": "Ayaat Enterprise-Billing",
+      "Address Title": "Ayaat Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Sudarshanpur (Siliguri More), Raiganj, Uttar dinajpur WB- 733134",
+      "City/Town": "Uttar Dinajpur (North Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733156",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ayaat Enterprise"
+    },
+    {
+      "ID": "Moon Motion EVs-Billing",
+      "Address Title": "Moon Motion EVs",
+      "Address Type": "Billing",
+      "Address Line 1": "Unish Bisha, Unish, Ghoksadanga, Cooch Behar, West Bengal 736171",
+      "City/Town": "Cooch Behar",
+      "State/Province": "West Bengal",
+      "Postal Code": "736171",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Moon Motion EVs"
+    },
+    {
+      "ID": "Siddhivinayak EV-Billing",
+      "Address Title": "Siddhivinayak EV",
+      "Address Type": "Billing",
+      "Address Line 1": "Balurghat narayanpur taha-bazar, P.S & P.O-Balurghat, dinajpur 733101",
+      "City/Town": "Uttar Dinajpur (North Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733101",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Siddhivinayak EV"
+    },
+    {
+      "ID": "Nafisa Enterprise-Billing",
+      "Address Title": "Nafisa Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Samaspur, Hemtabad,Uttar Dinajpur 733134",
+      "City/Town": "Uttar Dinajpur (North Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733134",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Nafisa Enterprise"
+    },
+    {
+      "ID": "Kolkata Green-Billing",
+      "Address Title": "Kolkata Green",
+      "Address Type": "Billing",
+      "Address Line 1": "Bakhra hat, Khastika, Bishnupur, South 24 PGS 743377",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743377",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Kolkata Green"
+    },
+    {
+      "ID": "R N Motors-Billing",
+      "Address Title": "R N Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Talpukur bazar Taki n 24pgs.Pin-743429",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743429",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "R N Motors"
+    },
+    {
+      "ID": "Radhamadhab Auto Centre-Billing",
+      "Address Title": "Radhamadhab Auto Centre",
+      "Address Type": "Billing",
+      "Address Line 1": "Shialdanga More, Media Bazar, Gopalnagar, North 24 Parganas, Pin-743262",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743262",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Radhamadhab Auto Centre"
+    },
+    {
+      "ID": "Omar Enterprise-Billing",
+      "Address Title": "Omar Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "1959, Barrackpur Road, Barasat, N 24 Pgs, WB-700125",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "700125",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Omar Enterprise"
+    },
+    {
+      "ID": "Rajbanshi Enterprise-Billing",
+      "Address Title": "Rajbanshi Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Harigram Road, Kachimuha, Bajitpur Samabai Krisha Unnoyan Samiti, Uttar Dinajpur, West Bengal 733134",
+      "City/Town": "Uttar Dinajpur (North Dinajpur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "733134",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Rajbanshi Enterprise"
+    },
+    {
+      "ID": "Gita Automobile-Billing",
+      "Address Title": "Gita Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "GANGAJAL GHATI DESURIA MORE,Bankura, Pin:- 722133",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722133",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Gita Automobile"
+    },
+    {
+      "ID": "ASM Supplier-Billing",
+      "Address Title": "ASM Supplier",
+      "Address Type": "Billing",
+      "Address Line 1": "\"Dihibatpur,Panchanantala(Near Power House),Hooghly, PIN-712410\"",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712410",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "ASM Supplier"
+    },
+    {
+      "ID": "Mahabharat Automobile-Billing",
+      "Address Title": "Mahabharat Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Nishit Sen Sarani Baidyabati,Hooghly-712222",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712222",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Mahabharat Automobile"
+    },
+    {
+      "ID": "Naym Auto-Billing",
+      "Address Title": "Naym Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Raspur,Jangipara,Tarakeswar,Hooghly,West Bengal-712403",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712403",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Naym Auto"
+    },
+    {
+      "ID": "Sarkar Auto-Billing",
+      "Address Title": "Sarkar Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Baligori,Tarakeswar,Hooghly West Bengal-712410",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712410",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Sarkar Auto"
+    },
+    {
+      "ID": "Seth Auto-Billing",
+      "Address Title": "Seth Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "\"VILL-Mandra, P.O-Mandra, P.S-Dhaniakhali, DIST-Hooghly West Bengal-712301\"",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712301",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Seth Auto"
+    },
+    {
+      "ID": "Eco Friendly Rider-Billing",
+      "Address Title": "Eco Friendly Rider",
+      "Address Type": "Billing",
+      "Address Line 1": "Sugandha,Maheshpur,Polba,Simla,Hooghly,West Bangal-712102",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712102",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Eco Friendly Rider"
+    },
+    {
+      "ID": "Devine Auto-Billing",
+      "Address Title": "Devine Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Maheshpur Sugandha,Maheshpur Road,West Bengal-712102",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712102",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Devine Auto"
+    },
+    {
+      "ID": "Biswas Motors-Billing",
+      "Address Title": "Biswas Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Paschim Simla Atghora Rudrapur North 24pgs.Pin-743401",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743401",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Biswas Motors"
+    },
+    {
+      "ID": "Jana E-bike-Billing",
+      "Address Title": "Jana E-bike",
+      "Address Type": "Billing",
+      "Address Line 1": "Ghatal, kushpata, paschim Medinipur pin-721212",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721212",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Jana E-bike"
+    },
+    {
+      "ID": "Prabhati Motors-Billing",
+      "Address Title": "Prabhati Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Flat no-507/A,link road nearby landmark - Netaji Sports Complex Gym , Basudevpur more arambagh , hooghly ,west bengal ,pincode-721601",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "721601",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Prabhati Motors"
+    },
+    {
+      "ID": "Sayani Motors-Billing",
+      "Address Title": "Sayani Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Vill -Ishabpur,PO-Thakurchak,PS-Belda Dits-Paschim Medinipur pin-721424",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721424",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Sayani Motors"
+    },
+    {
+      "ID": "Electro Vision Mobility Ultra Vision-Billing",
+      "Address Title": "Electro Vision Mobility Ultra Vision",
+      "Address Type": "Billing",
+      "Address Line 1": "128, Balsi Khoshbag Road, Bank of India, BALSI, Mahesnandi, Bankura, West Bengal, 722206",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722206",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Electro Vision Mobility Ultra Vision"
+    },
+    {
+      "ID": "KK E Bike corner & Cycles-Billing",
+      "Address Title": "KK E Bike corner & Cycles",
+      "Address Type": "Billing",
+      "Address Line 1": "Kanasole, Anandapur, Dist- Paschim Medinipur, pin-721122",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721122",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "KK E Bike corner & Cycles"
+    },
+    {
+      "ID": "Ghosh Enterprise-Billing",
+      "Address Title": "Ghosh Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "PS-Chandrakona, Kalikapur More, PO- Banka, Kalikapur Chandrakona Rd, Jhalur, Kalikapur, WB-721201",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721201",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ghosh Enterprise"
+    },
+    {
+      "ID": "S P Enterprise-Billing",
+      "Address Title": "S P Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "935/C, Midnapore, Station Road, West Medinipur, West Bengal-721101",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721101",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "S P Enterprise"
+    },
+    {
+      "ID": "Baba Lokenath Automobiles & Repairing-Billing",
+      "Address Title": "Baba Lokenath Automobiles & Repairing",
+      "Address Type": "Billing",
+      "Address Line 1": "Burdge Town, Opposite Midnapore Central Bus Stand, Paschim Medinipur, West Bengal-721101",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721101",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Baba Lokenath Automobiles & Repairing"
+    },
+    {
+      "ID": "Bornisha Enterprise-Billing",
+      "Address Title": "Bornisha Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "South Ghoshpara, D B Road,Bally Howrah WB-711227",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711227",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Bornisha Enterprise"
+    },
+    {
+      "ID": "Asiya Electric Auto-Billing",
+      "Address Title": "Asiya Electric Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Ghoradaha Bus Stand,Ghoradaha-mato-Howrah-711408",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711408",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Asiya Electric Auto"
+    },
+    {
+      "ID": "Taj Electric-Billing",
+      "Address Title": "Taj Electric",
+      "Address Type": "Billing",
+      "Address Line 1": "Sitapur more,sitapur-Howrah-711404",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711404",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Taj Electric"
+    },
+    {
+      "ID": "Rider's Choice-Billing",
+      "Address Title": "Rider's Choice",
+      "Address Type": "Billing",
+      "Address Line 1": "Dasnagar, Kashipur Shanar Ghat, Howrah-711105",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711105",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Rider's Choice"
+    },
+    {
+      "ID": "Unique E Vehicles-Billing",
+      "Address Title": "Unique E Vehicles",
+      "Address Type": "Billing",
+      "Address Line 1": "First Floor Shop no D024 Asha Market, Bankra Botala, Howrah-7111403",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711403",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Unique E Vehicles"
+    },
+    {
+      "ID": "Maa Bishalaxmi EV Center-Billing",
+      "Address Title": "Maa Bishalaxmi EV Center",
+      "Address Type": "Billing",
+      "Address Line 1": "Bagnan,Berberia-Howrah 711303",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711303",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Maa Bishalaxmi EV Center"
+    },
+    {
+      "ID": "Anand EV Motor-Billing",
+      "Address Title": "Anand EV Motor",
+      "Address Type": "Billing",
+      "Address Line 1": "17/K/5, Dakhindati Road, Kolkata-700048",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700048",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Anand EV Motor"
+    },
+    {
+      "ID": "Modern Cycle Showroom & Electric Scooty-Billing",
+      "Address Title": "Modern Cycle Showroom & Electric Scooty",
+      "Address Type": "Billing",
+      "Address Line 1": "Moynapur, Block - Joypur, Bankura 722138",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722138",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Modern Cycle Showroom & Electric Scooty"
+    },
+    {
+      "ID": "Khushi Motors-Billing",
+      "Address Title": "Khushi Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "18/B Ganga Nagar, Ahala Nagar",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700099",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Khushi Motors"
+    },
+    {
+      "ID": "Laxmi Narayan E Schooty-Billing",
+      "Address Title": "Laxmi Narayan E Schooty",
+      "Address Type": "Billing",
+      "Address Line 1": "Namkhana, South 24 Pgs, West Bengal 743357",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743357",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Laxmi Narayan E Schooty"
+    },
+    {
+      "ID": "Khan Automobile-Billing",
+      "Address Title": "Khan Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Chandipur, Dholahat, South 24 pgs 743399",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743399",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Khan Automobile"
+    },
+    {
+      "ID": "Baijid Motor Cycle Shoroom-Billing",
+      "Address Title": "Baijid Motor Cycle Shoroom",
+      "Address Type": "Billing",
+      "Address Line 1": "Deganga, Burirhat Jama Masjid, Basudebpur,",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743424",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Baijid Motor Cycle Shoroom"
+    },
+    {
+      "ID": "Ketan & Co.-Billing",
+      "Address Title": "Ketan & Co.",
+      "Address Type": "Billing",
+      "Address Line 1": "Natunganj Bankura 722101",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722101",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ketan & Co."
+    },
+    {
+      "ID": "Modern Auto Mobile-Billing",
+      "Address Title": "Modern Auto Mobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Goragachha Jagapur Road, Chakdaha 741222",
+      "City/Town": "Nadia",
+      "State/Province": "West Bengal",
+      "Postal Code": "741222",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Modern Auto Mobile"
+    },
+    {
+      "ID": "S. S. E-Bike Center-Billing",
+      "Address Title": "S. S. E-Bike Center",
+      "Address Type": "Billing",
+      "Address Line 1": "Mohanpur, South Mohanpur, Magrahat, Jhinikirhat, South 24 PGS, West Bengal 743610",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743610",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "S. S. E-Bike Center"
+    },
+    {
+      "ID": "Green Wheel Monus-Billing",
+      "Address Title": "Green Wheel Monus",
+      "Address Type": "Billing",
+      "Address Line 1": "T57E BT Road, Chiria More, Dum Dum, Kolkata, West Bengal 700002",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700002",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Green Wheel Monus"
+    },
+    {
+      "ID": "Tarun Cycle Co.-Billing",
+      "Address Title": "Tarun Cycle Co.",
+      "Address Type": "Billing",
+      "Address Line 1": "74, Bentinck Street, Lalbazar, Kolkata, West Bengal 700001",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700001",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Tarun Cycle Co."
+    },
+    {
+      "ID": "Raja Auto-Billing",
+      "Address Title": "Raja Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Joydeb More, joydevkenduli, Dubrajpur, Kota, Birbhum, West Bengal 731124",
+      "City/Town": "Birbhum",
+      "State/Province": "West Bengal",
+      "Postal Code": "731124",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Raja Auto"
+    },
+    {
+      "ID": "Shreemaa Enterprise-Billing",
+      "Address Title": "Shreemaa Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Amta Bandar, Amta, Amta Bandar,",
+      "City/Town": "Howrah",
+      "State/Province": "West Bengal",
+      "Postal Code": "711401",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Shreemaa Enterprise"
+    },
+    {
+      "ID": "Golden E Motors-Billing",
+      "Address Title": "Golden E Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Baruipara, Hariharpara, Murshidabad, West Bengal 742165",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742165",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Golden E Motors"
+    },
+    {
+      "ID": "Suman Mobile and Electronics-Billing",
+      "Address Title": "Suman Mobile and Electronics",
+      "Address Type": "Billing",
+      "Address Line 1": "445, Amritlal Mukherjee Road, Thakurpukur, Kolkata, West Bengal 700063",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700063",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Suman Mobile and Electronics"
+    },
+    {
+      "ID": "CBS Smart Ev Ride-Billing",
+      "Address Title": "CBS Smart Ev Ride",
+      "Address Type": "Billing",
+      "Address Line 1": "Lalbagh, Ratanpur, Murshidabad, West Bengal 742149",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742149",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "CBS Smart Ev Ride"
+    },
+    {
+      "ID": "Sanvi Motors-Billing",
+      "Address Title": "Sanvi Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Shingbhanga More, Gangajalghati",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722133",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Sanvi Motors"
+    },
+    {
+      "ID": "Jeet Auto Engineering Work-Billing",
+      "Address Title": "Jeet Auto Engineering Work",
+      "Address Type": "Billing",
+      "Address Line 1": "Gaighata, Chandpara baazar, Bagchara, North 24 PGS, West Bengal 743245",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743245",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Jeet Auto Engineering Work"
+    },
+    {
+      "ID": "Jayshree Automotive-Billing",
+      "Address Title": "Jayshree Automotive",
+      "Address Type": "Billing",
+      "Address Line 1": "Kabi Chandi Das Road, Railpar, PO & PS- Rampurhat",
+      "City/Town": "Birbhum",
+      "State/Province": "West Bengal",
+      "Postal Code": "731224",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Jayshree Automotive"
+    },
+    {
+      "ID": "Bharat Automobiles-Billing",
+      "Address Title": "Bharat Automobiles",
+      "Address Type": "Billing",
+      "Address Line 1": "Shimul tala Hospital More Kanthalberia, South 24 Parganas, West Bengal 743329",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743329",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Bharat Automobiles"
+    },
+    {
+      "ID": "Eco Ride Mobility-Billing",
+      "Address Title": "Eco Ride Mobility",
+      "Address Type": "Billing",
+      "Address Line 1": "South Bishnupur, Mandirbazar, South 24 PGS, West Bengal 743395",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743395",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Eco Ride Mobility"
+    },
+    {
+      "ID": "Mukesh Samurai EV-Billing",
+      "Address Title": "Mukesh Samurai EV",
+      "Address Type": "Billing",
+      "Address Line 1": "Dag-474, Reekjoyoni, Rajarhat, New Town, North 24 Parganas, West Bengal 700135",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "700135",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Mukesh Samurai EV"
+    },
+    {
+      "ID": "ST Automobile-Billing",
+      "Address Title": "ST Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Choa, Hariharpara, Murshidabad, West Bengal 742166",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742166",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "ST Automobile"
+    },
+    {
+      "ID": "B B Motors-Billing",
+      "Address Title": "B B Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Gourango Nagar, Ghusi, Rajarhat, West Bengal 700059",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "700059",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "B B Motors"
+    },
+    {
+      "ID": "Maa Durga Traders-Billing",
+      "Address Title": "Maa Durga Traders",
+      "Address Type": "Billing",
+      "Address Line 1": "1487 , Bhuban Chandra Bhar rd, Bhakunda, Chandangar, Hooghly West Bengal 712136",
+      "City/Town": "Hooghly",
+      "State/Province": "West Bengal",
+      "Postal Code": "712136",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Maa Durga Traders"
+    },
+    {
+      "ID": "Basar Cycle House-Billing",
+      "Address Title": "Basar Cycle House",
+      "Address Type": "Billing",
+      "Address Line 1": "Rajinagar, Murshidabad, West Bengal 742189",
+      "City/Town": "Murshidabad",
+      "State/Province": "West Bengal",
+      "Postal Code": "742189",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Basar Cycle House"
+    },
+    {
+      "ID": "Maa Mahamaya Auto Service-Billing",
+      "Address Title": "Maa Mahamaya Auto Service",
+      "Address Type": "Billing",
+      "Address Line 1": "Tufanganj Balaram pur, Chowpathi, Coochbehar 736159",
+      "City/Town": "Cooch Behar",
+      "State/Province": "West Bengal",
+      "Postal Code": "736159",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Maa Mahamaya Auto Service"
+    },
+    {
+      "ID": "Future EV Enterprise-Billing",
+      "Address Title": "Future EV Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Baneshwar Chowpathi, Baneshwar, Coochbdehar 736133",
+      "City/Town": "Cooch Behar",
+      "State/Province": "West Bengal",
+      "Postal Code": "736133",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Future EV Enterprise"
+    },
+    {
+      "ID": "Taj Automobile-Billing",
+      "Address Title": "Taj Automobile",
+      "Address Type": "Billing",
+      "Address Line 1": "Plot No 1663, JL No 146, Barkhoda, Mouza-Bhubaneswarpur, Tamluk, Purba Medinipur, West Bengal 721636",
+      "City/Town": "Purba Medinipur (East Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721636",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Taj Automobile"
+    },
+    {
+      "ID": "Ready 2 Ride-Billing",
+      "Address Title": "Ready 2 Ride",
+      "Address Type": "Billing",
+      "Address Line 1": "GROUN FLOOR, 143A Dr Girindra Sekher Bose Road, Kasba",
+      "City/Town": "Kolkata",
+      "State/Province": "West Bengal",
+      "Postal Code": "700039",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ready 2 Ride"
+    },
+    {
+      "ID": "Tamim Motors-Billing",
+      "Address Title": "Tamim Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Kedo Hospital More, Dholahat, Ramchandranagar",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743399",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Tamim Motors"
+    },
+    {
+      "ID": "Habib Enterprise-Billing",
+      "Address Title": "Habib Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Baruipur, Chakraborty abad, Chhayani, South 24 Parganas, West Bengal 743376",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743376",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Habib Enterprise"
+    },
+    {
+      "ID": "Joy Auto Mobile-Billing",
+      "Address Title": "Joy Auto Mobile",
+      "Address Type": "Billing",
+      "Address Line 1": "00, Bakla Road, Bakla bazar, Taterkuthi Buckla, Bakla, Cooch Behar, West Bengal, 736131",
+      "City/Town": "Cooch Behar",
+      "State/Province": "West Bengal",
+      "Postal Code": "736131",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Joy Auto Mobile"
+    },
+    {
+      "ID": "Biswakarma Ma Motor Van Works-Billing",
+      "Address Title": "Biswakarma Ma Motor Van Works",
+      "Address Type": "Billing",
+      "Address Line 1": "Gangajoara, Khudiram Pally, Nayabad, Narendrapur, South 24 Parganas, West Bengal 700150",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "700150",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Biswakarma Ma Motor Van Works"
+    },
+    {
+      "ID": "Royal King-Billing",
+      "Address Title": "Royal King",
+      "Address Type": "Billing",
+      "Address Line 1": "Eazpur, Berachapa, Deganga, North 24 Parganas, West Bengal 743424",
+      "City/Town": "North 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743424",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Royal King"
+    },
+    {
+      "ID": "Ranjit motors-Billing",
+      "Address Title": "Ranjit motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Ghatakpur, Deula, South 24 Parganas, West Bengal 743332",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743332",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Ranjit motors"
+    },
+    {
+      "ID": "Babar Ashirbad Cycle Stores-Billing",
+      "Address Title": "Babar Ashirbad Cycle Stores",
+      "Address Type": "Billing",
+      "Address Line 1": "Dhapganj, Haldibari Road, Krishibagan, Garalbari, Jalpaiguri, West Bengal 735132",
+      "City/Town": "Jalpaiguri",
+      "State/Province": "West Bengal",
+      "Postal Code": "735132",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Babar Ashirbad Cycle Stores"
+    },
+    {
+      "ID": "Mithu Motors-Billing",
+      "Address Title": "Mithu Motors",
+      "Address Type": "Billing",
+      "Address Line 1": "Madpur, Kharagpur Local",
+      "City/Town": "Paschim Medinipur (West Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721149",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Mithu Motors"
+    },
+    {
+      "ID": "M/S Mandal Creative Auto-Billing",
+      "Address Title": "M/S Mandal Creative Auto",
+      "Address Type": "Billing",
+      "Address Line 1": "Vill-Khosnatore, PS-Suri, PO-Hatzanbazar, Suri, Birbhum",
+      "City/Town": "Birbhum",
+      "State/Province": "West Bengal",
+      "Postal Code": "731102",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "M/S Mandal Creative Auto"
+    },
+    {
+      "ID": "Shivam Enterprise-Billing",
+      "Address Title": "Shivam Enterprise",
+      "Address Type": "Billing",
+      "Address Line 1": "Collage Road,Near Block More,Sonamukhi,Bankura,722207",
+      "City/Town": "Bankura",
+      "State/Province": "West Bengal",
+      "Postal Code": "722207",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Shivam Enterprise"
+    },
+    {
+      "ID": "Green Wheels-Billing",
+      "Address Title": "Green Wheels",
+      "Address Type": "Billing",
+      "Address Line 1": "Shibrampuir,Namkhana, South 24 Parganas, West Bengal 743357",
+      "City/Town": "South 24 Parganas",
+      "State/Province": "West Bengal",
+      "Postal Code": "743357",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Green Wheels"
+    },
+    {
+      "ID": "Green Wheels-Billing-1",
+      "Address Title": "Green Wheels",
+      "Address Type": "Billing",
+      "Address Line 1": "486, Chak Gobindaberia, Basantia, Chak Gobindaberia, Purba Medinipur, West Bengal, 721442",
+      "City/Town": "Purba Medinipur (East Medinipur)",
+      "State/Province": "West Bengal",
+      "Postal Code": "721442",
+      "Country": "India",
+      "Link Document Type (Links)": "Customer",
+      "Link Name (Links)": "Green Wheels - 1"
+    }
+  ]
+}
