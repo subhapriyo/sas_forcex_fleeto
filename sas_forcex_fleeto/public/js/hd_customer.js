@@ -12,18 +12,8 @@
 // Field record - see the HD Customer Custom Field "same_as_mobile", insert_after/idx), and
 // is now styled here as a small, secondary control rather than a normal bold field label.
 //
-// Second client follow-up, same day: "State" wasn't offering any suggestions while typing.
-// Root cause: the "state" Custom Field had actually been created/edited as a plain Data
-// field at some point - its fieldtype said "Data" in the live meta, even though it still
-// carried the full newline list of Indian state names left over in its "options" property
-// from whenever it was last a Select (a Data field's options property is inert, so that
-// list never did anything). Fixed at the field-definition level (fieldtype -> Autocomplete,
-// stale options cleared), to match how core Frappe's own Address doctype defines "state".
-// The live suggestion list itself is supplied the same way Address gets it: India
-// Compliance's own india_compliance.set_state_options(frm) helper (already shipped and
-// loaded site-wide - see india_compliance.bundle.js), which only has data for India and
-// clears the list for any other Country. Wired here exactly the way core Address relies on
-// India Compliance's own hooks.py doctype_js registration to do it for itself.
+// Second client follow-up, same day: "State" offers the Indian states while Country is India
+// (or blank) and is free text for any other country.
 //
 // Third client follow-up, same day: Distributor wasn't filtered at all - it listed every
 // Customer (Dealers included), and picking a Dealer didn't narrow it either. Two separate
@@ -50,6 +40,18 @@
 // Fourth client follow-up, 29-Dec-2026: Dealer and Distributor each list only what is related to
 // the other, whichever is picked first (one rule for every screen: api/party.py).
 
+const FX_INDIA_STATES = [
+    "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam",
+    "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu",
+    "Delhi", "Goa", "Gujarat", "Haryana",
+    "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka",
+    "Kerala", "Ladakh", "Lakshadweep Islands", "Madhya Pradesh",
+    "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+    "Nagaland", "Odisha", "Puducherry", "Punjab",
+    "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana",
+    "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+];
+
 const FX_PARTY_QUERY = "sas_forcex_fleeto.forcex_fleeto.api.party.party_query";
 
 frappe.ui.form.on("HD Customer", {
@@ -60,6 +62,7 @@ frappe.ui.form.on("HD Customer", {
         if (frm.doc.same_as_mobile) fx_sync_whatsapp(frm);
     },
     country(frm) {
+        frm.set_value("state", "");
         fx_set_state_options(frm);
     },
     refresh(frm) {
@@ -85,8 +88,16 @@ function fx_shrink_same_as_mobile_label(frm) {
 }
 
 function fx_set_state_options(frm) {
-    if (typeof india_compliance === "undefined" || !india_compliance.set_state_options) return;
-    india_compliance.set_state_options(frm);
+    const in_india = !frm.doc.country || frm.doc.country === "India";
+    let options = "";
+    if (in_india) {
+        // A state saved before this list existed stays selectable, so it is not shown blank.
+        const extra = frm.doc.state && !FX_INDIA_STATES.includes(frm.doc.state) ? [frm.doc.state] : [];
+        options = ["", ...FX_INDIA_STATES, ...extra].join("\n");
+    }
+    frm.set_df_property("state", "fieldtype", in_india ? "Select" : "Data");
+    frm.set_df_property("state", "options", options);
+    frm.refresh_field("state");
 }
 
 function fx_set_party_queries(frm) {

@@ -89,33 +89,21 @@ class TestSameAsMobileSmallText(unittest.TestCase):
         self.assertIn("fx_shrink_same_as_mobile_label", refresh_block)
 
 
-class TestStateAutocomplete(unittest.TestCase):
-    """Client ask, 29-Dec-2026: typing into State offered no suggestions at all. Root
-    cause (found, not fixed here - this only locks in the client-side wiring): the "state"
-    Custom Field had been left as a plain Data field, with the full Indian-state list stuck
-    unused in its "options" property (a Data field ignores that property entirely). Fixed
-    at the field-definition level to Autocomplete, matching core Frappe's own Address
-    doctype, and wired here to India Compliance's own india_compliance.set_state_options(frm)
-    helper - the same function core Address relies on (already shipped site-wide, so no new
-    dependency), which supplies a live Indian-state list only when Country is India and
-    clears it otherwise."""
+class TestStateDropdown(unittest.TestCase):
+    """State is a list of Indian states while Country is India (or blank), free text otherwise."""
 
     def test_country_and_refresh_trigger_state_options(self):
         js = _js()
-        country_block = js[js.index("country(frm)"):]
-        country_block = country_block[: country_block.index("},")]
-        self.assertIn("fx_set_state_options", country_block)
+        for trigger in ("country(frm)", "refresh(frm)"):
+            block = js[js.index(trigger):]
+            self.assertIn("fx_set_state_options", block[: block.index("},")])
 
-        refresh_block = js[js.index("refresh(frm)"):]
-        refresh_block = refresh_block[: refresh_block.index("},")]
-        self.assertIn("fx_set_state_options", refresh_block)
-
-    def test_delegates_to_india_compliance_set_state_options(self):
+    def test_select_for_india_and_text_elsewhere(self):
         js = _js()
         helper = js[js.index("function fx_set_state_options"):]
         helper = helper[: helper.index("\n}") + 2]
-        self.assertIn("india_compliance", helper)
-        self.assertIn("set_state_options(frm)", helper)
+        self.assertIn('in_india ? "Select" : "Data"', helper)
+        self.assertIn('"West Bengal"', js)
 
 
 class TestDistributorFiltering(unittest.TestCase):

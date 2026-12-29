@@ -164,7 +164,7 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("address", "Small Text", "Address", "same_as_mobile"),
     _f("state", "Data", "State", "address"),
     _f("district", "Data", "District", "state"),
-    _f("pin", "Data", "PIN", "district"),
+    _f("pin", "Data", "Postal Code", "district"),
     _f("sex", "Select", "Sex", "pin", options="\nMale\nFemale\nOther"),
     _f("age_group", "Select", "Age Group", "sex",
        options="\nUnder 18\n18-25\n26-35\n36-45\n46-60\n60+"),
@@ -176,6 +176,27 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("gst", "Data", "GST No", "pan"),
     _f("dealer", "Link", "Dealer", "gst", options="Customer",
        link_filters='[["Customer", "customer_group", "=", "Dealer"]]'),
+    _f("distributor", "Link", "Distributor", "dealer", options="Customer",
+       link_filters='[["Customer", "customer_group", "=", "Distributor"]]'),
+    _f("city", "Data", "City", "address"),
+    # Form layout. Where each sits is set by HD_CUSTOMER_FIELD_ORDER in install.py.
+    _f("sb_basic_info", "Section Break", "Basic Information", "distributor"),
+    _f("sb_contact", "Section Break", "Contact Details", "distributor"),
+    _f("cb_contact_1", "Column Break", "", "distributor"),
+    _f("cb_contact_2", "Column Break", "", "distributor"),
+    _f("sb_address", "Section Break", "Address", "distributor"),
+    _f("cb_address_1", "Column Break", "", "distributor"),
+    _f("sb_demographics", "Section Break", "Demographics", "distributor"),
+    _f("cb_demo_1", "Column Break", "", "distributor"),
+    _f("cb_demo_2", "Column Break", "", "distributor"),
+    _f("sb_kyc", "Section Break", "KYC / Identification", "distributor"),
+    _f("cb_kyc_1", "Column Break", "", "distributor"),
+    _f("cb_kyc_2", "Column Break", "", "distributor"),
+    _f("sb_dealer", "Section Break", "Dealer & Distributor", "distributor"),
+    _f("cb_dealer_1", "Column Break", "", "distributor"),
+    _f("sb_additional", "Section Break", "Additional Details", "distributor"),
+    _f("cb_additional_1", "Column Break", "", "distributor"),
+    _f("cb_additional_2", "Column Break", "", "distributor"),
 ]}
 
 # The one-part fields these parts rows replaced; patches/move_parts_to_table.py moves
@@ -1085,6 +1106,23 @@ def _fill_from_customer(doc):
         doc.fx_dealer = record.dealer
     if not doc.get("fx_mobile"):
         doc.fx_mobile = record.mobile_no
+
+
+# HD Customer's types differ from ERPNext Customer's, and Helpdesk's ERPNext sync (when enabled)
+# copies the type from one to the other when it creates the twin record.
+ERPNEXT_CUSTOMER_TYPES = ("Company", "Individual", "Partnership")
+HD_TO_ERPNEXT_TYPE = {"End Customer": "Individual", "Staff": "Individual",
+                      "B2B": "Company", "Corporate": "Company"}
+
+
+def set_hd_customer_type(doc, method=None):
+    if doc.get("customer_type") in ERPNEXT_CUSTOMER_TYPES:
+        doc.customer_type = "End Customer"
+
+
+def set_erpnext_customer_type(doc, method=None):
+    if doc.get("customer_type") in HD_TO_ERPNEXT_TYPE:
+        doc.customer_type = HD_TO_ERPNEXT_TYPE[doc.customer_type]
 
 
 def validate_hd_customer(doc, method=None):

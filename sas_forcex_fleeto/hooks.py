@@ -322,7 +322,9 @@ doc_events = {
 	# audit F3, 15-Dec-2026: editing a status's category must not leave its tickets behind.
 	"HD Ticket Status": {"on_update": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.resync_status_category"},
 	# Client ask, 28-Dec-2026: Whatsapp-follows-Mobile + Aadhaar truncation on HD Customer.
-	"HD Customer": {"validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.validate_hd_customer"},
+	"HD Customer": {"before_insert": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.set_hd_customer_type",
+	                "validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.validate_hd_customer"},
+	"Customer": {"before_validate": "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.set_erpnext_customer_type"},
 }
 doctype_js = {"HD Ticket": "public/js/hd_ticket_fx.js", "FX Vehicle Registry": "public/js/fx_vehicle_registry.js", "HD Customer": "public/js/hd_customer.js", "Customer": "public/js/customer_fx.js"}
 doctype_list_js = {
