@@ -10,20 +10,8 @@
 //   4. per-part actions: inspect a part, approve or refuse goodwill for an expired part
 //   5. Dealer/Distributor/C&F hierarchy filtering (client ask, 29-Dec-2026 - see below)
 //
-// Client ask, 29-Dec-2026: same BP-hierarchy cascading just added on HD Customer (dealer <->
-// distributor) applies here too - fx_dealer/fx_distributor/fx_cnf already each carry their
-// own static customer_group link_filters (Dealer/Distributor/C&F respectively), but none of
-// them narrowed each other. Added below, same pattern as HD Customer's:
-//   - fx_dealer chosen      -> fx_distributor narrows to that dealer's own fx_distributor
-//   - fx_distributor chosen -> fx_dealer narrows to Customers (group Dealer) whose own
-//                               fx_distributor equals the chosen Distributor
-//                           -> fx_cnf narrows to that distributor's own fx_cnf
-//   - fx_cnf chosen         -> fx_distributor narrows to Customers (group Distributor)
-//                               whose own fx_cnf equals the chosen C&F
-// fx_dealer is the most specific of the three, so when both it and fx_cnf could narrow
-// fx_distributor, fx_dealer wins. As on HD Customer, the "nothing chosen yet" case still
-// applies the base customer_group filter explicitly, or frm.set_query() would wipe out the
-// Custom Field's own link_filters and show every Customer again.
+// Client ask, 29-Dec-2026: fx_dealer / fx_distributor / fx_cnf each list only the parties related
+// to what is picked in the other two (rule: api/party.py).
 
 const FX_API = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
 const FX_LANES = ["Service", "Warranty"];
@@ -35,9 +23,7 @@ const FX_EVIDENCE_BY_CLAIM = {
 };
 const FX_GOODWILL_ROLE = "FX Operations Head";
 
-const FX_DEALER_GROUP_FILTER = { customer_group: "Dealer" };
-const FX_DISTRIBUTOR_GROUP_FILTER = { customer_group: "Distributor" };
-const FX_CNF_GROUP_FILTER = { customer_group: "C&F" };
+const FX_PARTY_QUERY = "sas_forcex_fleeto.forcex_fleeto.api.party.party_query";
 
 // One screen (review 3-Dec-2026, again 9-Dec): tickets are worked in Helpdesk only. The Desk form
 // forwards there; a System Manager may add ?desk=1 to the address to stay (fixing data).
@@ -52,21 +38,13 @@ frappe.ui.form.on("HD Ticket", {
 	refresh(frm) {
 		if (!FX_LANES.includes(frm.doc.ticket_type)) return;
 		frm.add_custom_button(__("Konnect Lookup"), () => fx_lookup(frm), __("FLEETO"));
-		fx_refresh_bp_hierarchy_filters(frm);
+		fx_set_party_queries(frm);
 		if (frm.is_new()) return;
 		fx_stage_buttons(frm);
 		fx_part_buttons(frm);
 		fx_evidence_hint(frm);
 	},
-	fx_dealer(frm) {
-		fx_refresh_bp_hierarchy_filters(frm);
-	},
-	fx_distributor(frm) {
-		fx_refresh_bp_hierarchy_filters(frm);
-	},
-	fx_cnf(frm) {
-		fx_refresh_bp_hierarchy_filters(frm);
-	},
+	customer: fx_fill_from_customer,
 	fx_claim_for: fx_evidence_hint,
 	fx_customer_invoice: fx_evidence_hint,
 	fx_distributor_invoice: fx_evidence_hint,
@@ -76,41 +54,30 @@ frappe.ui.form.on("HD Ticket", {
 	fx_parts_remove: fx_evidence_hint,
 });
 
-function fx_refresh_bp_hierarchy_filters(frm) {
-	// Dealer: narrowed to this ticket's chosen Distributor, if any.
-	if (frm.doc.fx_distributor) {
-		frm.set_query("fx_dealer", () => ({
-			filters: { ...FX_DEALER_GROUP_FILTER, fx_distributor: frm.doc.fx_distributor },
-		}));
-	} else {
-		frm.set_query("fx_dealer", () => ({ filters: FX_DEALER_GROUP_FILTER }));
-	}
-
-	// C&F: narrowed to the chosen Distributor's own fx_cnf, if any.
-	if (frm.doc.fx_distributor) {
-		frappe.db.get_value("Customer", frm.doc.fx_distributor, "fx_cnf").then((r) => {
-			const linked_cnf = (r.message && r.message.fx_cnf) || null;
-			frm.set_query("fx_cnf", () => ({ filters: { ...FX_CNF_GROUP_FILTER, name: linked_cnf || "" } }));
+// Picking a Customer shows its Mobile No, Dealer, Distributor and C&F at once; the server does the same on save.
+function fx_fill_from_customer(frm) {
+	if (!frm.doc.customer) return;
+	frappe.db.get_value("HD Customer", frm.doc.customer, ["dealer", "distributor", "mobile_no"]).then(({ message }) => {
+		if (!message) return;
+		if (message.mobile_no && !frm.doc.fx_mobile) frm.set_value("fx_mobile", message.mobile_no);
+		const dealer = message.dealer;
+		if (!dealer) {
+			if (message.distributor) frm.set_value("fx_distributor", message.distributor);
+			return;
+		}
+		frappe.db.get_value("Customer", dealer, ["fx_distributor", "fx_cnf"]).then(({ message: party }) => {
+			frm.set_value({ fx_dealer: dealer, fx_distributor: party.fx_distributor, fx_cnf: party.fx_cnf });
 		});
-	} else {
-		frm.set_query("fx_cnf", () => ({ filters: FX_CNF_GROUP_FILTER }));
-	}
+	});
+}
 
-	// Distributor: narrowed by Dealer first (most specific); else by C&F; else just the base filter.
-	if (frm.doc.fx_dealer) {
-		frappe.db.get_value("Customer", frm.doc.fx_dealer, "fx_distributor").then((r) => {
-			const linked_distributor = (r.message && r.message.fx_distributor) || null;
-			frm.set_query("fx_distributor", () => ({
-				filters: { ...FX_DISTRIBUTOR_GROUP_FILTER, name: linked_distributor || "" },
-			}));
-		});
-	} else if (frm.doc.fx_cnf) {
-		frm.set_query("fx_distributor", () => ({
-			filters: { ...FX_DISTRIBUTOR_GROUP_FILTER, fx_cnf: frm.doc.fx_cnf },
+function fx_set_party_queries(frm) {
+	Object.entries({ fx_dealer: "Dealer", fx_distributor: "Distributor", fx_cnf: "C&F" }).forEach(([field, group]) => {
+		frm.set_query(field, () => ({
+			query: FX_PARTY_QUERY,
+			filters: { group, dealer: frm.doc.fx_dealer, distributor: frm.doc.fx_distributor, cnf: frm.doc.fx_cnf },
 		}));
-	} else {
-		frm.set_query("fx_distributor", () => ({ filters: FX_DISTRIBUTOR_GROUP_FILTER }));
-	}
+	});
 }
 
 function fx_stage_buttons(frm) {

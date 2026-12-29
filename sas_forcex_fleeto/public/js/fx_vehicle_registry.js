@@ -26,6 +26,7 @@ frappe.ui.form.on("FX Vehicle Registry", {
 	refresh(frm) {
 		fx_filter_product_by_model(frm);
 		fx_add_customer_button(frm);
+		fx_set_party_queries(frm);
 	},
 });
 
@@ -190,4 +191,16 @@ function fx_open_add_customer_dialog(frm) {
 		if (dialog.get_value("same_as_mobile")) dialog.set_value("whatsapp", dialog.get_value("mobile_no"));
 	};
 	dialog.show();
+}
+
+// Dealer / Distributor / C&F list only what is related to each other (api/party.py). "dealer" here
+// is "Distributor / Dealer Name" and may hold either, so it stays unfiltered until a Distributor
+// or C&F is picked.
+function fx_set_party_queries(frm) {
+	const query = "sas_forcex_fleeto.forcex_fleeto.api.party.party_query";
+	const picked = () => ({ dealer: frm.doc.dealer, distributor: frm.doc.invoice_distributor, cnf: frm.doc.invoice_cnf });
+	frm.set_query("dealer", () => (frm.doc.invoice_distributor || frm.doc.invoice_cnf
+		? { query, filters: { group: "Dealer", ...picked() } } : {}));
+	frm.set_query("invoice_distributor", () => ({ query, filters: { group: "Distributor", ...picked() } }));
+	frm.set_query("invoice_cnf", () => ({ query, filters: { group: "C&F", ...picked() } }));
 }

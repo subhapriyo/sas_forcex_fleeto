@@ -157,7 +157,7 @@ CUSTOM_FIELDS = {"HD Ticket": [
 ], "HD Customer": [
     # Client ask, 28-Dec-2026: capture the KYC/contact fields the warranty-claim
     # process needs, and a Dealer link so a ticket's Dealer/Distributor/C&F can be
-    # auto-filled the moment an agent picks a Customer (see _fill_dealer_from_customer).
+    # auto-filled the moment an agent picks a Customer (see _fill_from_customer).
     _f("whatsapp", "Data", "WhatsApp", "mobile_no"),
     _f("same_as_mobile", "Check", "Same as Mobile", "whatsapp",
        description="Tick to keep WhatsApp the same as Mobile."),
@@ -267,6 +267,10 @@ function selectInForm(field_, value, onDone) {
   // name was typed into the field but never got highlighted/selected in the dropdown.
   const field = fxFindFormField(field_);
   if (!field) return;
+  // While the script itself picks a value, that field's list is not narrowed by the other two:
+  // a Customer's Dealer may sit under a different Distributor from the one already in the box.
+  window.__fxSelecting = field_.name;
+  const done = (ok) => { window.__fxSelecting = null; if (onDone) onDone(ok); };
   field.focus();
   fxSetNativeValue(field, value);
   const tryClick = (attemptsLeft) => {
@@ -285,9 +289,9 @@ function selectInForm(field_, value, onDone) {
       }
       return o.textContent.trim() === value;  // fallback: an option with no such substructure
     });
-    if (option) { option.click(); if (onDone) onDone(true); return; }
+    if (option) { option.click(); done(true); return; }
     if (attemptsLeft > 0) { setTimeout(() => tryClick(attemptsLeft - 1), 200); return; }
-    if (onDone) onDone(false);
+    done(false);
   };
   tryClick(20);
 }
@@ -320,16 +324,17 @@ function fxAddQuickCreateButton({ name, label, title, onClick }, attemptsLeft) {
   btn.onclick = onClick;
   wrap.appendChild(btn);
 }
-// Client ask + bug found 28-Dec-2026: the existing-ticket sidebar's Dealer/Distributor/C&F
-// fields list every Customer regardless of type (a known Helpdesk app gap: the sidebar's own
-// field metadata drops the Custom Field's link_filters that New Ticket's grid does carry -
-// confirmed by comparing the two pages' own search_link requests live). Patched here, once,
-// at the network level, rather than in the Helpdesk app itself, so an app upgrade cannot
-// silently drop the fix. Only ever narrows a Customer search that arrived with no
-// customer_group filter of its own, and only when the currently-focused field is one of our
-// three - any other Customer search (or one Helpdesk already filters, e.g. New Ticket) is
-// left exactly as it was.
+// Dealer / Distributor / C&F on New Ticket and the ticket sidebar: every search on one of these
+// three fields is answered by api/party.py:party_query, which lists only the parties related to
+// what is picked in the other two (client ask, 29-Dec-2026). Done at the network level because
+// Helpdesk has no set_query for a form script. It applies whether or not the request already
+// carries a customer_group filter: New Ticket's does, the sidebar's does not.
 const FX_PARTY_FIELDS = { fx_dealer: "Dealer", fx_distributor: "Distributor", fx_cnf: "C&F" };
+const FX_PARTY_QUERY = "sas_forcex_fleeto.forcex_fleeto.api.party.party_query";
+function fxPartyValue(name) {
+  const field = fxFindFormField({ name, label: FX_PARTY_FIELDS[name] });
+  return (field && field.value.trim()) || "";
+}
 function fxPatchSearchLinkFilters() {
   if (window.__fxSearchLinkPatched) return;
   window.__fxSearchLinkPatched = true;
@@ -339,20 +344,39 @@ function fxPatchSearchLinkFilters() {
       const url = typeof input === "string" ? input : (input && input.url);
       if (url && url.indexOf("frappe.desk.search.search_link") !== -1 && init && init.body) {
         const body = JSON.parse(init.body);
-        if (body && body.doctype === "Customer" && !(body.filters && body.filters.customer_group)) {
-          for (const name in FX_PARTY_FIELDS) {
-            const field = fxFindFormField({ name, label: FX_PARTY_FIELDS[name] });
-            if (field && field === document.activeElement) {
-              body.filters = Object.assign({}, body.filters || {}, { customer_group: FX_PARTY_FIELDS[name] });
-              init = Object.assign({}, init, { body: JSON.stringify(body) });
-              break;
-            }
+        // The "+" popups have their own party pickers: leave those searches alone.
+        if (body && body.doctype === "Customer" && !document.querySelector(".fx-qc-card")) {
+          // New Ticket's request names its own group. Trust that before focus: the search is
+          // debounced and can leave after focus has moved on to the next field. The sidebar's
+          // request names none, so there the focused field decides.
+          const asked = body.filters && body.filters.customer_group;
+          const name = Object.keys(FX_PARTY_FIELDS).find((n) => (asked ? FX_PARTY_FIELDS[n] === asked
+            : fxFindFormField({ name: n, label: FX_PARTY_FIELDS[n] }) === document.activeElement));
+          if (name && fxFindFormField({ name, label: FX_PARTY_FIELDS[name] })) {
+            body.query = FX_PARTY_QUERY;
+            body.filters = window.__fxSelecting === name ? { group: FX_PARTY_FIELDS[name] }
+              : { group: FX_PARTY_FIELDS[name], dealer: fxPartyValue("fx_dealer"),
+                distributor: fxPartyValue("fx_distributor"), cnf: fxPartyValue("fx_cnf") };
+            init = Object.assign({}, init, { body: JSON.stringify(body) });
           }
         }
       }
     } catch (e) { /* a filter-injection error must never block the search itself */ }
     return original(input, init);
   };
+}
+// Runs `handler` once a combobox has settled on a value. Not on blur: blur fires while the option
+// is still being clicked, when the box holds only what was typed ("Naxalbari"), so the lookup
+// found nothing and the chain was never filled (bug found 29-Dec-2026). The handlers below
+// ignore a value they have already acted on.
+function fxOnCommit(field, handler) {
+  const timer = setInterval(() => {
+    if (!field.isConnected) { clearInterval(timer); return; }
+    // A combobox keeps the focus after a pick, so a closed list is what says "settled".
+    const open = field.getAttribute("aria-expanded");
+    if (open === "true" || (open === null && document.activeElement === field)) return;
+    handler();
+  }, 400);
 }
 function quickCreatePopup({ title, label, placeholder, fields, doctype, fieldname, extraFields,
   scopeDuplicateByExtraFields, selectInFormField, fillInFormField, call, toast }) {
@@ -668,17 +692,25 @@ async function setupForm({ doc, call, toast }) {
     const customerField = fxFindFormField({ name: "customer", label: "Customer" });
     let lastCustomer = null;
     if (customerField) {
-      customerField.addEventListener("blur", () => {
+      fxOnCommit(customerField, () => {
         const customer = customerField.value.trim();
         if (customer === lastCustomer) return;
         lastCustomer = customer;
         if (!customer) return;
         call(api + "customer_dealer", { customer }).then((chain) => {
-          if (chain && chain.dealer) selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer);
+          chain = chain || {};
+          // Mobile No follows the Customer, but never replaces a number the agent typed.
+          const mobileField = fxFindFormField({ name: "fx_mobile", label: "Mobile No" });
+          if (mobileField && (!mobileField.value.trim() || mobileField.value.trim() === FX_BP_FILLED.fx_mobile)) {
+            fxSetNativeValue(mobileField, chain.mobile_no || "");
+            FX_BP_FILLED.fx_mobile = chain.mobile_no || null;
+          }
+          if (chain.dealer) selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer);
+          else if (chain.distributor) selectInForm({ name: "fx_distributor", label: "Distributor" }, chain.distributor);
         }).catch(() => {});
       });
     }
-    dealerField.addEventListener("blur", () => {
+    fxOnCommit(dealerField, () => {
       const dealer = dealerField.value.trim();
       if (dealer === lastDealer) return;
       lastDealer = dealer;
@@ -706,14 +738,14 @@ async function setupForm({ doc, call, toast }) {
         }
       }).catch(() => { fxBpFilling = false; });
     });
-    distributorField.addEventListener("blur", () => {
+    fxOnCommit(distributorField, () => {
       if (fxBpFilling) return;
       const distributor = distributorField.value.trim();
       if (distributor === lastDistributor) return;
       lastDistributor = distributor;
       if (!distributor) return;
       call(api + "bp_chain", { customer: distributor }).then((chain) => {
-        if (chain && chain.fx_cnf) {
+        if (chain && chain.fx_cnf && cnfField.value.trim() !== chain.fx_cnf) {
           selectInForm({ name: "fx_cnf", label: "C&F" }, chain.fx_cnf);
           FX_BP_FILLED.fx_cnf = chain.fx_cnf;
         }
@@ -940,10 +972,10 @@ def validate_hd_ticket(doc, method=None):
         # Client ask, 28-Dec-2026: a brand-new Customer/Dealer/Distributor created from this
         # ticket's own quick-create popups keeps the Dealer/Distributor/C&F chain the agent
         # set up here. Done now, with the values exactly as submitted, before
-        # _fill_dealer_from_customer / _fill_bp_chain below can override or clear them.
+        # _fill_from_customer / _fill_bp_chain below can override or clear them.
         _save_new_party_relations(doc.get("customer"), doc.get("fx_dealer"),
                                    doc.get("fx_distributor"), doc.get("fx_cnf"))
-    _fill_dealer_from_customer(doc)
+    _fill_from_customer(doc)
     _fill_bp_chain(doc)
     _fill_credit_party(doc)
     before = doc.get_doc_before_save()
@@ -1039,16 +1071,20 @@ def _link_vehicle(doc):
         doc.fx_chassis_no = doc.fx_vehicle
 
 
-def _fill_dealer_from_customer(doc):
+def _fill_from_customer(doc):
     """The ticket's own Dealer follows the selected (HD) Customer's stored Dealer, the same
     way Distributor/C&F already follow the Dealer (client ask, 28-Dec-2026). Only acts when a
     Customer is actually selected and that Customer has its own Dealer on file; an agent who
     picks the Dealer directly on a ticket with no Customer set is unaffected."""
     if not doc.get("customer"):
         return
-    dealer = frappe.db.get_value("HD Customer", doc.customer, "dealer")
-    if dealer:
-        doc.fx_dealer = dealer
+    record = frappe.db.get_value("HD Customer", doc.customer, ["dealer", "mobile_no"], as_dict=True)
+    if not record:
+        return
+    if record.dealer:
+        doc.fx_dealer = record.dealer
+    if not doc.get("fx_mobile"):
+        doc.fx_mobile = record.mobile_no
 
 
 def validate_hd_customer(doc, method=None):
@@ -1065,11 +1101,15 @@ def validate_hd_customer(doc, method=None):
 def _fill_bp_chain(doc):
     """Distributor and C&F follow the selected Dealer's own stored values (Customer.fx_distributor /
     Customer.fx_cnf - see install.py), the same hierarchy fx_vehicle_registry.js:fx_prefill_bp_chain
-    already uses on the Vehicle Registry form. Clearing the Dealer clears them too, instead of
-    leaving a stale party in place (audit Finding 4 / Dealer-Distributor-C&F review, 26-Dec-2026)."""
+    already uses on the Vehicle Registry form. Removing a Dealer that was saved on the ticket clears
+    them too, instead of leaving a stale party in place (audit Finding 4 / Dealer-Distributor-C&F
+    review, 26-Dec-2026). A Distributor or C&F picked with no Dealer, as on an "Instore -
+    Distributor" claim, is kept (client ask, 29-Dec-2026)."""
     if not doc.get("fx_dealer"):
-        doc.fx_distributor = None
-        doc.fx_cnf = None
+        before = doc.get_doc_before_save()
+        if before and before.get("fx_dealer"):
+            doc.fx_distributor = None
+            doc.fx_cnf = None
         return
     dealer = frappe.db.get_value("Customer", doc.fx_dealer, ["fx_distributor", "fx_cnf"], as_dict=True)
     if dealer:
@@ -1141,11 +1181,14 @@ def bp_chain(customer: str) -> dict:
 def customer_dealer(customer: str) -> dict:
     """An HD Customer's own stored Dealer (install.py's "dealer" field), for the New Ticket
     page's live Dealer prefill when a Customer is picked (client ask, 29-Dec-2026) - the same
-    reasoning as bp_chain: the server-side cascade (_fill_dealer_from_customer) only runs once
+    reasoning as bp_chain: the server-side cascade (_fill_from_customer) only runs once
     a ticket is actually saved."""
     if not customer or not frappe.db.exists("HD Customer", customer):
         return {}
-    return frappe.db.get_value("HD Customer", customer, ["dealer"], as_dict=True) or {}
+    if not frappe.has_permission("HD Customer", "read", doc=customer):
+        return {}
+    return frappe.db.get_value("HD Customer", customer, ["dealer", "distributor", "mobile_no"],
+                               as_dict=True) or {}
 
 
 @frappe.whitelist()
@@ -1274,7 +1317,7 @@ def _save_new_party_relations(customer, dealer, distributor, cnf) -> None:
     rather than leaving the new record to start blank - a new Customer keeps its Dealer, a new
     Dealer keeps its Distributor/C&F, a new Distributor keeps its C&F. A new C&F has nothing
     further upstream. Called from validate_hd_ticket with the party fields exactly as
-    submitted, before _fill_dealer_from_customer / _fill_bp_chain can rewrite or clear them."""
+    submitted, before _fill_from_customer / _fill_bp_chain can rewrite or clear them."""
     if customer and dealer and _is_newly_created("HD Customer", customer):
         _fill_if_empty("HD Customer", customer, "dealer", dealer)
 

@@ -119,49 +119,20 @@ class TestStateAutocomplete(unittest.TestCase):
 
 
 class TestDistributorFiltering(unittest.TestCase):
-    """Client ask, 29-Dec-2026, in two parts:
+    """Client ask, 29-Dec-2026: Dealer and Distributor each list only what is related to the other,
+    and never every Customer. The rule itself is tested in test_party_filters.py; this checks
+    that the form hands both fields to it."""
 
-    1. Distributor listed every Customer regardless of which Dealer was picked, so a
-       distributor unrelated to the dealer could be chosen. Each Dealer (a Customer) carries
-       its own assigned distributor in a Customer field named "fx_distributor" (labelled
-       "Distributor" on the Customer form). Fixed by restricting the Distributor Link's
-       query, whenever a Dealer is set, to that one Customer record.
-
-    2. After that fix, the client reported Distributor was STILL showing every Customer
-       (Dealers included) - this time because the field had never had a base
-       customer_group filter at all, unlike every sibling Dealer/Distributor/C&F field
-       elsewhere in the app (Customer.fx_distributor, HD Ticket.fx_dealer/fx_distributor/
-       fx_cnf), which all already restrict to customer_group = "Distributor" (or "Dealer",
-       or "C&F"). Fixed in two places: the Custom Field's own link_filters (so it is applied
-       everywhere the field is shown, with no JS needed), and the "no dealer chosen yet"
-       branch here, which used to clear the filter entirely and must keep the customer_group
-       restriction instead.
-    """
-
-    def test_dealer_trigger_and_refresh_apply_the_filter(self):
+    def test_refresh_sets_the_party_queries(self):
         js = _js()
-        dealer_block = js[js.index("dealer(frm)"):]
-        dealer_block = dealer_block[: dealer_block.index("},")]
-        self.assertIn("fx_filter_distributor_by_dealer", dealer_block)
-
         refresh_block = js[js.index("refresh(frm)"):]
         refresh_block = refresh_block[: refresh_block.index("},")]
-        self.assertIn("fx_filter_distributor_by_dealer", refresh_block)
+        self.assertIn("fx_set_party_queries", refresh_block)
 
-    def test_filter_queries_the_dealers_own_distributor_field(self):
+    def test_both_fields_use_the_shared_query_with_the_current_picks(self):
         js = _js()
-        helper = js[js.index("function fx_filter_distributor_by_dealer"):]
-        helper = helper[: helper.index("\n}") + 2]
-        self.assertIn('set_query("distributor"', helper)
-        self.assertIn("fx_distributor", helper)
-
-    def test_no_dealer_branch_still_restricts_to_distributor_group(self):
-        """Regression check: this branch must never clear the filter to '{}', or every
-        Customer (Dealers included) is shown again until a Dealer is picked."""
-        js = _js()
-        helper = js[js.index("function fx_filter_distributor_by_dealer"):]
-        helper = helper[: helper.index("\n}") + 2]
-        no_dealer_branch = helper[: helper.index("frappe.db.get_value")]
-        self.assertIn("FX_DISTRIBUTOR_GROUP_FILTER", no_dealer_branch)
-        self.assertIn("customer_group", js)
-        self.assertNotIn("=> ({}))", no_dealer_branch)
+        self.assertIn("api.party.party_query", js)
+        helper = js[js.index("function fx_set_party_queries"):]
+        for part in ('dealer: "Dealer"', 'distributor: "Distributor"',
+                     "dealer: frm.doc.dealer", "distributor: frm.doc.distributor"):
+            self.assertIn(part, helper)

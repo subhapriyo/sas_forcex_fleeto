@@ -47,27 +47,10 @@
 //      apply the customer_group filter explicitly, or it would wipe it out and show every
 //      Customer again (the bug the client first saw after the dealer-narrowing was added).
 //
-// Fourth client follow-up, 29-Dec-2026: the dealer-narrows-distributor direction above only
-// ever went one way. Picking the Distributor first did nothing to Dealer - it kept listing
-// every Dealer in the system, not just the ones under that Distributor. Added the mirror
-// handler below (fx_filter_dealer_by_distributor) so either field can be picked first:
-//   - Dealer chosen first -> Distributor narrows to that dealer's own fx_distributor
-//   - Distributor chosen first -> Dealer narrows to Customers whose Customer Group is
-//     "Dealer" and whose own fx_distributor equals the chosen Distributor
-// Same "still apply the base customer_group filter when nothing is chosen yet" rule as
-// above applies on this side too, for the same reason.
-//
-// Checked app-wide (via every DocField/Custom Field named "dealer"/"distributor"/"cnf"):
-// HD Ticket carries the same three-level Dealer/Distributor/C&F hierarchy and had the exact
-// same gap (fx_dealer/fx_distributor/fx_cnf only ever had their static base filters, no
-// cascading at all) - fixed there too, in public/js/hd_ticket_fx.js. FX Vehicle Registry's
-// "dealer" field already auto-fills Distributor/C&F on selection (a different, already-
-// working pattern from the 26-Dec-2026 client ask) rather than narrowing a dropdown, so it
-// was left as-is. No other doctype in sas_forcex_fleeto carries two or more of these fields
-// together.
+// Fourth client follow-up, 29-Dec-2026: Dealer and Distributor each list only what is related to
+// the other, whichever is picked first (one rule for every screen: api/party.py).
 
-const FX_DISTRIBUTOR_GROUP_FILTER = { customer_group: "Distributor" };
-const FX_DEALER_GROUP_FILTER = { customer_group: "Dealer" };
+const FX_PARTY_QUERY = "sas_forcex_fleeto.forcex_fleeto.api.party.party_query";
 
 frappe.ui.form.on("HD Customer", {
     same_as_mobile(frm) {
@@ -79,18 +62,11 @@ frappe.ui.form.on("HD Customer", {
     country(frm) {
         fx_set_state_options(frm);
     },
-    dealer(frm) {
-        fx_filter_distributor_by_dealer(frm);
-    },
-    distributor(frm) {
-        fx_filter_dealer_by_distributor(frm);
-    },
     refresh(frm) {
         fx_sync_whatsapp(frm);
         fx_shrink_same_as_mobile_label(frm);
         fx_set_state_options(frm);
-        fx_filter_distributor_by_dealer(frm);
-        fx_filter_dealer_by_distributor(frm);
+        fx_set_party_queries(frm);
     },
 });
 
@@ -113,27 +89,11 @@ function fx_set_state_options(frm) {
     india_compliance.set_state_options(frm);
 }
 
-function fx_filter_distributor_by_dealer(frm) {
-    if (!frm.doc.dealer) {
-        // No dealer chosen yet - still only Distributors, never every Customer.
-        frm.set_query("distributor", () => ({ filters: FX_DISTRIBUTOR_GROUP_FILTER }));
-        return;
-    }
-    frappe.db.get_value("Customer", frm.doc.dealer, "fx_distributor").then((r) => {
-        const linked_distributor = (r.message && r.message.fx_distributor) || null;
-        frm.set_query("distributor", () => ({
-            filters: { ...FX_DISTRIBUTOR_GROUP_FILTER, name: linked_distributor || "" },
+function fx_set_party_queries(frm) {
+    Object.entries({ dealer: "Dealer", distributor: "Distributor" }).forEach(([field, group]) => {
+        frm.set_query(field, () => ({
+            query: FX_PARTY_QUERY,
+            filters: { group, dealer: frm.doc.dealer, distributor: frm.doc.distributor },
         }));
     });
-}
-
-function fx_filter_dealer_by_distributor(frm) {
-    if (!frm.doc.distributor) {
-        // No distributor chosen yet - still only Dealers, never every Customer.
-        frm.set_query("dealer", () => ({ filters: FX_DEALER_GROUP_FILTER }));
-        return;
-    }
-    frm.set_query("dealer", () => ({
-        filters: { ...FX_DEALER_GROUP_FILTER, fx_distributor: frm.doc.distributor },
-    }));
 }
