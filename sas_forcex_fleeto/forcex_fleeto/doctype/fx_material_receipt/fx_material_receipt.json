@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-15 13:00:00.000000",
+ "modified": "2026-12-31 23:58:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -17,27 +17,25 @@
    "idx": 1
   },
   {
+   "fieldname": "component_type",
+   "fieldtype": "Select",
+   "label": "Component Type",
+   "options": "Lead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nColour Part\nBlack Part\nMechanical Part\nElectrical Part\nAccessories\nOther\nBattery 1\nBattery 2\nBattery 3\nBattery 4\nBattery 5\nBattery 6\nCharger\nIOT\nNozzle\n12'' &14'' Inch Spanner\n17'' &19'' Inch Spanner\nGear Switch\n4'' Allen Key\n5'' Allen Key\nAnti Theft Sensor\nSwing Cover Axle & Nut\nFront Axle & Bush\nRear Rack\nBattery Connector\nBattery Wire\nBearing Parts\nCharging Socket\nConverter\nSeat\nIndicator Light\nFlasher\nSuspension\nSwing Cover\nSwing Cover Black Parts\nGents Foot Rest\nFoot Panel\nMat\nRear Wheel Cover\nBrake Caliper\nDisc Plate\nDisc Bolt\nFront Cover\nFront Fender\nColour Mudguards\nFront Shocker With Hose Pipe Clips\nBlack Parts\nFront Vizer\nClamp Bar For Vizer\nVizer Decoration\nFront Claim\nRim\nHandle\nColour Head Light Cover\nHead Light Decoration\nSwitch Head Light\nBag Hook\nColours Bag Hook Cover\nHorn\nSwitch Horn\nBrake Lever\nGrips & Cover\nLicense Card\nKey Lock\nMain Wire\nDubble Stand\nStand Rubber\nStand Spring\nMCB\nClamp Bar For Motor Drum\nBall Bearing\nBig Side Parts\nBrake Wire\nDrum\nRear Fender\nController Cover\nMirror\nRed Reflector\nRear Shocker\nZip Tie\nThrottle\nSeat Bucket\nBucket Cover\nSeat Lock Wire\nSeat Lock\nYellow Reflector\nSingle Stand\nStand Sensor\nBush Small & Big\nFoot Panel Cover\nColour Meter Cover\nMeter Decoration\nMeter\nTail Light\nTool Kit Bag\nTool Box\nTool Box Pocket\nIndicator Switch\nUSB\nVin Cover",
+   "reqd": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 3
+  },
+  {
    "fieldname": "ticket",
    "fieldtype": "Link",
    "label": "Ticket",
    "options": "HD Ticket",
    "description": "May be tagged later (FRD note 2/3)",
    "in_list_view": 1,
-   "idx": 2
-  },
-  {
-   "fieldname": "received_from",
-   "fieldtype": "Link",
-   "label": "Received From",
-   "options": "Customer",
-   "idx": 3
-  },
-  {
-   "fieldname": "component_type",
-   "fieldtype": "Select",
-   "label": "Component Type",
-   "options": "Lead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nColour Part\nBlack Part\nMechanical Part\nElectrical Part\nAccessories\nOther\nBattery 1\nBattery 2\nBattery 3\nBattery 4\nBattery 5\nBattery 6\nCharger\nIOT\nNozzle\n12'' &14'' Inch Spanner\n17'' &19'' Inch Spanner\nGear Switch\n4'' Allen Key\n5'' Allen Key\nAnti Theft Sensor\nSwing Cover Axle & Nut\nFront Axle & Bush\nRear Rack\nBattery Connector\nBattery Wire\nBearing Parts\nCharging Socket\nConverter\nSeat\nIndicator Light\nFlasher\nSuspension\nSwing Cover\nSwing Cover Black Parts\nGents Foot Rest\nFoot Panel\nMat\nRear Wheel Cover\nBrake Caliper\nDisc Plate\nDisc Bolt\nFront Cover\nFront Fender\nColour Mudguards\nFront Shocker With Hose Pipe Clips\nBlack Parts\nFront Vizer\nClamp Bar For Vizer\nVizer Decoration\nFront Claim\nRim\nHandle\nColour Head Light Cover\nHead Light Decoration\nSwitch Head Light\nBag Hook\nColours Bag Hook Cover\nHorn\nSwitch Horn\nBrake Lever\nGrips & Cover\nLicense Card\nKey Lock\nMain Wire\nDubble Stand\nStand Rubber\nStand Spring\nMCB\nClamp Bar For Motor Drum\nBall Bearing\nBig Side Parts\nBrake Wire\nDrum\nRear Fender\nController Cover\nMirror\nRed Reflector\nRear Shocker\nZip Tie\nThrottle\nSeat Bucket\nBucket Cover\nSeat Lock Wire\nSeat Lock\nYellow Reflector\nSingle Stand\nStand Sensor\nBush Small & Big\nFoot Panel Cover\nColour Meter Cover\nMeter Decoration\nMeter\nTail Light\nTool Kit Bag\nTool Box\nTool Box Pocket\nIndicator Switch\nUSB\nVin Cover",
-   "reqd": 1,
    "idx": 4
   },
   {
@@ -49,10 +47,22 @@
    "idx": 5
   },
   {
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
+   "idx": 6
+  },
+  {
+   "fieldname": "received_from",
+   "fieldtype": "Link",
+   "label": "Received From",
+   "options": "Customer",
+   "idx": 7
+  },
+  {
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes",
-   "idx": 6
+   "idx": 8
   }
  ],
  "permissions": [

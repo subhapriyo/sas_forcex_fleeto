@@ -27,6 +27,7 @@ from frappe.utils import getdate
 
 from sas_forcex_fleeto.forcex_fleeto import vehicle_masters
 from sas_forcex_fleeto.forcex_fleeto.services import konnect_parser, warranty_rules
+from sas_forcex_fleeto.forcex_fleeto.services.constants import ComponentType
 from sas_forcex_fleeto.forcex_fleeto.utils import (
     battery_type_map,
     settings,
@@ -173,6 +174,9 @@ def _upsert(row: konnect_parser.ParsedRow) -> bool:
 
     existing = {c.serial_no: c for c in doc.components}
     for comp in row.components:
+        # this vehicle's Chassis No was corrected here: don't add the file's old number again
+        if comp.component_type == ComponentType.CHASSIS and name and name != row.chassis_no:
+            continue
         if comp.serial_no in existing:
             continue  # never overwrite: may already carry a non-reset replacement history
         policy = warranty_policy(comp.component_type, row.model)

@@ -18,3 +18,7 @@ sas_forcex_fleeto.forcex_fleeto.patches.stage_notes_12_hour
 sas_forcex_fleeto.forcex_fleeto.patches.replied_keeps_sla_running
 sas_forcex_fleeto.forcex_fleeto.patches.stage_notes_12_hour #2026-12-09 Helpdesk-like dates
 sas_forcex_fleeto.forcex_fleeto.patches.sync_status_categories
+sas_forcex_fleeto.forcex_fleeto.patches.number_job_expenses
+sas_forcex_fleeto.forcex_fleeto.patches.list_technician_by_name
+sas_forcex_fleeto.forcex_fleeto.patches.fill_job_card_details
+sas_forcex_fleeto.forcex_fleeto.patches.drop_ticket_column

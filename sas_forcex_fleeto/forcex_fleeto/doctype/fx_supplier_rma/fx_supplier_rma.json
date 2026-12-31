@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-31 23:58:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -51,16 +51,21 @@
    "idx": 5
   },
   {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 6
+  },
+  {
    "fieldname": "courier",
    "fieldtype": "Data",
    "label": "Courier",
-   "idx": 6
+   "idx": 7
   },
   {
    "fieldname": "awb_no",
    "fieldtype": "Data",
    "label": "AWB No",
-   "idx": 7
+   "idx": 8
   },
   {
    "fieldname": "returned_serial",
@@ -68,12 +73,6 @@
    "label": "Returned Pack Serial",
    "depends_on": "eval:doc.status=='Repaired Pack Returned'",
    "description": "Serial of the pack the supplier sent back. A new serial replaces the old one on the vehicle and keeps the old warranty end date.",
-   "idx": 8
-  },
-  {
-   "fieldname": "col_1",
-   "fieldtype": "Column Break",
-   "label": "",
    "idx": 9
   },
   {
@@ -90,37 +89,42 @@
    "idx": 11
   },
   {
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
+   "idx": 12
+  },
+  {
    "fieldname": "supplier_credit",
    "fieldtype": "Currency",
    "label": "Credit Value Received",
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "dealer_invoiced_value",
    "fieldtype": "Currency",
    "label": "Dealer Invoiced Value",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "auto_dealer_cn",
    "fieldtype": "Check",
    "label": "Auto-generate Dealer Credit Note",
    "default": "1",
-   "idx": 14
+   "idx": 15
   },
   {
    "fieldname": "dealer_credit",
    "fieldtype": "Currency",
    "label": "Dealer Credit",
    "read_only": 1,
-   "idx": 15
+   "idx": 16
   },
   {
    "fieldname": "margin_absorbed",
    "fieldtype": "Currency",
    "label": "Margin Absorbed",
    "read_only": 1,
-   "idx": 16
+   "idx": 17
   }
  ],
  "permissions": [

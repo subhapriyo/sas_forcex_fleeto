@@ -49,6 +49,9 @@ add_to_apps_screen = [
 # include js, css files in header of desk.html
 # app_include_css = "/assets/sas_forcex_fleeto/css/sas_forcex_fleeto.css"
 # app_include_js = "/assets/sas_forcex_fleeto/js/sas_forcex_fleeto.js"
+app_include_js = ["/assets/sas_forcex_fleeto/js/fx_keep_name_field.js",
+                  "/assets/sas_forcex_fleeto/js/fx_busy.js",
+                  "/assets/sas_forcex_fleeto/js/fx_job_cards_tab.js"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/sas_forcex_fleeto/css/sas_forcex_fleeto.css"

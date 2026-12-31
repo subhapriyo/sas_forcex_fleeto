@@ -3,12 +3,12 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-09 13:30:00.000000",
+ "modified": "2027-01-01 02:10:00.000000",
  "owner": "Administrator",
  "name": "FX Job Expense",
  "is_submittable": 1,
  "autoname": "format:{####}",
- "title_field": "ticket",
+ "title_field": "job_expense_no",
  "track_changes": 1,
  "permissions": [
   {
@@ -29,8 +29,7 @@
    "report": 1,
    "export": 1,
    "print": 1,
-   "write": 1,
-   "create": 1
+   "write": 1
   },
   {
    "role": "FX Technical Coordinator",
@@ -38,8 +37,7 @@
    "report": 1,
    "export": 1,
    "print": 1,
-   "write": 1,
-   "create": 1
+   "write": 1
   },
   {
    "role": "FX Warranty Service Head",
@@ -68,14 +66,26 @@
  ],
  "fields": [
   {
-   "fieldname": "job_card",
-   "fieldtype": "Link",
-   "label": "Job Card",
-   "options": "FX Job Card",
-   "reqd": 1,
+   "fieldname": "job_expense_no",
+   "fieldtype": "Data",
+   "label": "Job Expense No",
+   "read_only": 1,
+   "no_copy": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
+   "description": "Running number, given when the job expense is saved",
    "idx": 1
+  },
+  {
+   "fieldname": "job_card",
+   "fieldtype": "Link",
+   "label": "Job Card No",
+   "options": "FX Job Card",
+   "reqd": 1,
+   "in_list_view": 0,
+   "in_standard_filter": 0,
+   "idx": 2,
+   "read_only": 1
   },
   {
    "fieldname": "job_card_no",
@@ -86,7 +96,21 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "search_index": 1,
-   "idx": 2
+   "idx": 3
+  },
+  {
+   "fieldname": "expense_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "default": "Today",
+   "reqd": 1,
+   "idx": 4,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 5
   },
   {
    "fieldname": "booking",
@@ -95,7 +119,7 @@
    "options": "FX Technician Booking",
    "fetch_from": "job_card.booking",
    "read_only": 1,
-   "idx": 3
+   "idx": 6
   },
   {
    "fieldname": "booking_no",
@@ -106,7 +130,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "search_index": 1,
-   "idx": 4
+   "idx": 7
   },
   {
    "fieldname": "ticket",
@@ -115,9 +139,37 @@
    "options": "HD Ticket",
    "fetch_from": "job_card.ticket",
    "read_only": 1,
+   "idx": 8
+  },
+  {
+   "fieldname": "ticket_no",
+   "fieldtype": "Data",
+   "label": "Ticket No",
+   "read_only": 1,
+   "fetch_from": "job_card.ticket_no",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "idx": 5
+   "idx": 9
+  },
+  {
+   "fieldname": "ticket_subject",
+   "fieldtype": "Small Text",
+   "label": "Ticket Title",
+   "fetch_from": "booking.ticket_subject",
+   "read_only": 1,
+   "idx": 10
+  },
+  {
+   "fieldname": "place",
+   "fieldtype": "Data",
+   "label": "Place",
+   "idx": 11,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
+   "idx": 12
   },
   {
    "fieldname": "technician",
@@ -126,8 +178,9 @@
    "options": "Employee",
    "fetch_from": "job_card.technician",
    "read_only": 1,
-   "in_standard_filter": 1,
-   "idx": 6
+   "in_standard_filter": 0,
+   "idx": 13,
+   "hidden": 1
   },
   {
    "fieldname": "technician_name",
@@ -136,39 +189,20 @@
    "fetch_from": "technician.employee_name",
    "read_only": 1,
    "in_standard_filter": 1,
-   "idx": 7
-  },
-  {
-   "fieldname": "col_a",
-   "fieldtype": "Column Break",
-   "label": "",
-   "idx": 8
-  },
-  {
-   "fieldname": "expense_date",
-   "fieldtype": "Date",
-   "label": "Date",
-   "default": "Today",
-   "reqd": 1,
-   "idx": 9
-  },
-  {
-   "fieldname": "place",
-   "fieldtype": "Data",
-   "label": "Place",
-   "idx": 10
+   "idx": 14
   },
   {
    "fieldname": "item_changed",
    "fieldtype": "Small Text",
    "label": "Item Changed",
-   "idx": 11
+   "idx": 15,
+   "read_only": 1
   },
   {
    "fieldname": "sec_trips",
    "fieldtype": "Section Break",
    "label": "Expenses",
-   "idx": 12
+   "idx": 16
   },
   {
    "fieldname": "expenses",
@@ -176,40 +210,40 @@
    "label": "Expenses",
    "options": "FX Expense Row",
    "reqd": 1,
-   "idx": 13
+   "idx": 17,
+   "read_only": 1
   },
   {
    "fieldname": "sec_totals",
    "fieldtype": "Section Break",
    "label": "Totals",
-   "idx": 14
+   "idx": 18
   },
   {
    "fieldname": "total_km",
    "fieldtype": "Float",
    "label": "Total KM",
    "read_only": 1,
-   "idx": 15
-  },
-  {
-   "fieldname": "total_travel",
-   "fieldtype": "Currency",
-   "label": "Total Travel",
-   "read_only": 1,
-   "idx": 16
-  },
-  {
-   "fieldname": "col_b",
-   "fieldtype": "Column Break",
-   "label": "",
-   "idx": 17
+   "idx": 19
   },
   {
    "fieldname": "total_food",
    "fieldtype": "Currency",
    "label": "Total Food & Beverages",
    "read_only": 1,
-   "idx": 18
+   "idx": 20
+  },
+  {
+   "fieldname": "cb_sec_totals_2",
+   "fieldtype": "Column Break",
+   "idx": 21
+  },
+  {
+   "fieldname": "total_travel",
+   "fieldtype": "Currency",
+   "label": "Total Travel",
+   "read_only": 1,
+   "idx": 22
   },
   {
    "fieldname": "grand_total",
@@ -218,13 +252,19 @@
    "read_only": 1,
    "in_list_view": 1,
    "bold": 1,
-   "idx": 19
+   "idx": 23
+  },
+  {
+   "fieldname": "cb_sec_totals_3",
+   "fieldtype": "Column Break",
+   "idx": 24
   },
   {
    "fieldname": "note",
    "fieldtype": "Small Text",
    "label": "Note",
-   "idx": 20
+   "idx": 25,
+   "read_only": 1
   }
  ],
  "default_print_format": "Service Job Card"

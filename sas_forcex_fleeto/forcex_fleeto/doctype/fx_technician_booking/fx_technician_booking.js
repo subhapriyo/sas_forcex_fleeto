@@ -8,6 +8,9 @@ frappe.ui.form.on("FX Technician Booking", {
 		fx_native_time_picker(frm, "from_time");
 		fx_native_time_picker(frm, "to_time");
 		fx_set_ticket_query(frm);
+		fx_technician_picker(frm);
+		fx_technician_by_name(frm);
+		fx_link_ticket_no(frm);
 	},
 	ticket(frm) {
 		render_ticket_summary(frm);
@@ -17,6 +20,57 @@ frappe.ui.form.on("FX Technician Booking", {
 		frm.set_value("to_time", fx_add_an_hour(frm.doc.from_time));
 	},
 });
+
+// Ticket No opens the ticket in the Helpdesk screen, as it does in the list view
+function fx_link_ticket_no(frm) {
+	const df = frappe.meta && frappe.meta.get_docfield(frm.doctype, "ticket_no");
+	if (!df) return;
+	df.formatter = (value) => {
+		if (!value) return "";
+		const href = `/helpdesk/tickets/${encodeURIComponent(value)}`;
+		return `<a href="${href}" target="_blank" title="${__("Open ticket")}">${frappe.utils.escape_html(value)}</a>`;
+	};
+	frm.refresh_field("ticket_no");
+}
+
+// The field stores the Employee ID but shows the person's name, so the separate name box is
+// only needed by the list view and is hidden here
+function fx_technician_by_name(frm) {
+	const control = frm.get_field("technician");
+	if (!control || !control.set_link_title) return;
+	frm.toggle_display("technician_name", false);
+	control.set_link_title = async (value) => {
+		const { message } = await frappe.db.get_value("Employee", value, "employee_name");
+		control.translate_and_set_input_value((message && message.employee_name) || value, value);
+	};
+	const df = frappe.meta.get_docfield(frm.doctype, "technician");
+	if (df) {
+		df.formatter = (value, field, options, doc) =>
+			frappe.utils.escape_html((doc && doc.technician_name) || value || "");
+	}
+	frm.refresh_field("technician");
+}
+
+// Technician picker: name in bold, Employee ID and email beneath. Employee links show the ID
+// first everywhere else, so only this control's rows are redrawn and the stored value is unchanged.
+function fx_technician_picker(frm) {
+	frm.set_query("technician", () => ({
+		query: "sas_forcex_fleeto.forcex_fleeto.doctype.fx_technician_booking.fx_technician_booking.technician_query",
+	}));
+	const control = frm.get_field("technician");
+	if (!control || !control.merge_duplicates || control.fx_named_rows) return;
+	control.fx_named_rows = true;
+	const merge = control.merge_duplicates.bind(control);
+	control.merge_duplicates = (results) => merge(results).map(fx_technician_row);
+}
+
+function fx_technician_row(row) {
+	const [name, email] = (row.description || "").split("\n");
+	if (!name) return row; // "Create new", "Advanced Search" and the like
+	const escape = frappe.utils.escape_html;
+	const second = [row.value, email].filter(Boolean).map(escape).join(", ");
+	return { ...row, description: "", html: `<strong>${escape(name)}</strong><br><span class="small">${second}</span>` };
+}
 
 // Native time picker (client ask, 17-Dec-2026): Frappe\u2019s own picker is a 3-slider popover that
 // is fiddly on a phone. A native <input type="time"> is a tap-friendly scroller on mobile and a
@@ -78,7 +132,7 @@ function render_ticket_summary(frm) {
 			$wrapper.html(summary_html(r.message));
 		},
 		error() {
-			$wrapper.empty();
+			$wrapper.html(`<div class="text-danger">${__("Could not load ticket details")}</div>`);
 		},
 	});
 }
@@ -88,7 +142,7 @@ function summary_html(summary) {
 		value
 			? `<div class="row" style="margin:2px 0;">
 				<div class="col-xs-4 text-muted">${frappe.utils.escape_html(label)}</div>
-				<div class="col-xs-8">${frappe.utils.escape_html(value)}</div>
+				<div class="col-xs-8" style="overflow-wrap:anywhere;">${frappe.utils.escape_html(value).replace("@", "<wbr>@")}</div>
 			   </div>`
 			: "";
 

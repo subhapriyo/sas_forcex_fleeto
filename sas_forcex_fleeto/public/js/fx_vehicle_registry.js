@@ -1,6 +1,6 @@
 // FX Vehicle Registry (Desk form) — client ask, 17-Dec-2026, reworked 29-Dec-2026.
 //
-// Mobile/WhatsApp/Email/Aadhaar/Dealer/Address/GST are now plain read-only fetch_from
+// Mobile/WhatsApp/Email/Aadhaar/Dealer/GST are now plain read-only fetch_from
 // fields off the new "customer" Link (Customer Information section) - Frappe's own
 // fetch_from mechanism re-fills them whenever the Customer changes, so there is no client
 // script left to write for that. The old "Same as Mobile" checkbox is hidden (fx_vehicle_
@@ -11,24 +11,76 @@
 
 frappe.ui.form.on("FX Vehicle Registry", {
 	model(frm) {
-		fx_clear_mismatched_product(frm);
-		fx_populate_components_from_bom(frm);
+		const jobs = [fx_clear_mismatched_product(frm), fx_populate_components_from_bom(frm)].filter(Boolean);
+		return jobs.length ? fx_vehicle_busy(Promise.all(jobs)) : undefined;
 	},
 	product_name(frm) {
-		fx_fill_chemistry_then_populate(frm);
+		return fx_vehicle_busy(fx_fill_chemistry_then_populate(frm));
 	},
 	invoice_date(frm) {
 		fx_populate_components_from_bom(frm);
 	},
 	dealer(frm) {
-		fx_prefill_bp_chain(frm);
+		return fx_vehicle_busy(fx_prefill_bp_chain(frm));
+	},
+	customer(frm) {
+		const work = Promise.all([fx_fill_parties_from_customer(frm), fx_fill_customer_address(frm)]);
+		return frm.doc.customer ? fx_vehicle_busy(work) : work; // clearing the field fetches nothing
 	},
 	refresh(frm) {
 		fx_filter_product_by_model(frm);
 		fx_add_customer_button(frm);
 		fx_set_party_queries(frm);
+		fx_show_chassis_no(frm);
+		fx_highlight_chassis_no(frm);
+		fx_size_customer_address(frm);
+		fx_show_empty_fields(frm);
+		fx_show_tickets(frm);
 	},
 });
+
+// The shared loader comes with the Desk scripts; a page cached from before it still works without
+function fx_vehicle_busy(work) {
+	return frappe.fx_busy ? frappe.fx_busy(work) : work;
+}
+
+// System-filled fields that keep their place in the layout while still empty, so that the three
+// columns don't change shape as data arrives.
+const FX_ALWAYS_SHOWN_FIELDS = ["mobile", "whatsapp", "email", "aadhaar_last4", "customer_dealer",
+	"customer_address", "customer_gst", "dealer_code", "invoice_distributor_code",
+	"invoice_cnf_code", "btp_code", "bd", "bd_code"];
+
+// Frappe hides an empty read-only field when "Hide Empty Read-Only Fields" is on. These ones
+// should be visible from the start, so only that rule is overridden, and only on this form:
+// fields hidden on purpose (hidden / depends_on) stay hidden.
+function fx_show_empty_fields(frm) {
+	FX_ALWAYS_SHOWN_FIELDS.forEach((fieldname) => {
+		const field = frm.get_field(fieldname);
+		if (!field || field.fx_always_shown) return;
+		const get_status = field.get_status.bind(field);
+		field.get_status = (explain) => {
+			const status = get_status(explain);
+			const on_purpose = field.df.hidden || field.df.hidden_due_to_dependency;
+			return status === "None" && !on_purpose && !frm.doc[fieldname] ? "Read" : status;
+		};
+		field.fx_always_shown = true;
+		field.refresh();
+	});
+}
+
+// Chassis No is how a vehicle is identified everywhere else, so it is tinted to stand out.
+// Frappe hides the field a saved record is named after. It is shown again (read-only):
+// the number is corrected by renaming the vehicle.
+function fx_show_chassis_no(frm) {
+	frm.toggle_display("chassis_no", true);
+}
+
+function fx_highlight_chassis_no(frm) {
+	const field = frm.get_field("chassis_no");
+	if (!field || !field.$wrapper) return;
+	field.$wrapper.find("input, .like-disabled-input").css({ background: "#fff8e1", "border": "1px solid #f0b429", "font-weight": "bold" });
+	field.$wrapper.find(".control-label").css("font-weight", "bold");
+}
 
 // Live Components-from-BOM preview, and live Warranty End (client ask, 26-Dec-2026).
 //
@@ -49,7 +101,7 @@ frappe.ui.form.on("FX Vehicle Component", {
 
 function fx_populate_components_from_bom(frm) {
 	if (!frm.is_new() || !frm.doc.model) return;
-	frappe.call({
+	return frappe.call({
 		method: "sas_forcex_fleeto.forcex_fleeto.doctype.fx_vehicle_registry.fx_vehicle_registry.preview_components",
 		args: {
 			model: frm.doc.model,
@@ -68,18 +120,15 @@ function fx_populate_components_from_bom(frm) {
 // Phosphate / Nickel Manganese Cobalt); the BOM preview needs that before it can show the
 // right battery/charger type, so fetch it from the Product before populating.
 function fx_fill_chemistry_then_populate(frm) {
-	if (!frm.doc.product_name) {
-		fx_populate_components_from_bom(frm);
-		return;
-	}
-	frappe.db.get_value("FX Vehicle Product", frm.doc.product_name,
+	if (!frm.doc.product_name) return fx_populate_components_from_bom(frm);
+	return frappe.db.get_value("FX Vehicle Product", frm.doc.product_name,
 		["model", "volt", "ah", "colour", "battery_chemistry"]).then(({ message }) => {
 		if (message) {
 			["model", "volt", "ah", "colour", "battery_chemistry"].forEach((field) => {
 				if (!frm.doc[field] && message[field]) frm.set_value(field, message[field]);
 			});
 		}
-		fx_populate_components_from_bom(frm);
+		return fx_populate_components_from_bom(frm);
 	});
 }
 
@@ -102,11 +151,60 @@ function fx_recalc_warranty_end(frm, cdt, cdn) {
 // fetch_from fields on those links, so they update on their own once these are set.
 function fx_prefill_bp_chain(frm) {
 	if (!frm.doc.dealer) return;
-	frappe.db.get_value("Customer", frm.doc.dealer, ["fx_distributor", "fx_cnf"]).then(({ message }) => {
+	return frappe.db.get_value("Customer", frm.doc.dealer, ["fx_distributor", "fx_cnf"]).then(({ message }) => {
 		if (!message) return;
 		if (message.fx_distributor) frm.set_value("invoice_distributor", message.fx_distributor);
 		if (message.fx_cnf) frm.set_value("invoice_cnf", message.fx_cnf);
 	});
+}
+
+// The picked Customer's Dealer, Distributor and C&F go into the invoice party fields (client ask,
+// 31-Dec-2026). Only empty fields, or ones an earlier pick filled, are touched: what was typed or
+// imported from an invoice stays.
+async function fx_fill_parties_from_customer(frm) {
+	const customer = frm.doc.customer;
+	const parties = await fx_customer_parties(customer);
+	if (frm.doc.customer !== customer) return; // another Customer was picked while loading
+
+	// frm is reused from one document to the next, so remember which one was filled
+	const last = (frm.fx_filled && frm.fx_filled.name === frm.doc.name && frm.fx_filled.values) || {};
+	// Decide what may be written before writing: setting the Dealer makes its own handler fill
+	// Distributor and C&F, which would then look like values someone had typed.
+	const writable = ["dealer", "invoice_distributor", "invoice_cnf"]
+		.filter((field) => !frm.doc[field] || frm.doc[field] === last[field]);
+	const filled = {};
+	for (const field of writable) {
+		filled[field] = parties[field] || "";
+		if ((frm.doc[field] || "") !== filled[field]) await frm.set_value(field, filled[field]);
+	}
+	frm.fx_filled = { name: frm.doc.name, values: filled };
+}
+
+// The whole postal address, built on the server from the Customer's address fields.
+async function fx_fill_customer_address(frm) {
+	const customer = frm.doc.customer;
+	const method = "sas_forcex_fleeto.forcex_fleeto.doctype.fx_vehicle_registry.fx_vehicle_registry.customer_full_address";
+	const address = customer ? (await frappe.call({ method, args: { customer } })).message || "" : "";
+	if (frm.doc.customer !== customer) return; // another Customer was picked while loading
+	if ((frm.doc.customer_address || "") !== address) await frm.set_value("customer_address", address);
+}
+
+// A read-only Text field is only as tall as its content; give it the height of a text area.
+function fx_size_customer_address(frm) {
+	frm.get_field("customer_address").$wrapper.find(".control-value").css("min-height", "6em");
+}
+
+async function fx_customer_parties(customer) {
+	if (!customer) return {};
+	const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
+	const ask = async (method, name) =>
+		(await frappe.call({ method: api + method, args: { customer: name } })).message || {};
+	const own = await ask("customer_dealer", customer);
+	const chain = own.dealer ? await ask("bp_chain", own.dealer) : {};
+	const distributor = chain.fx_distributor || own.distributor;
+	// a Dealer without its own C&F still gets the Distributor's
+	const cnf = chain.fx_cnf || (distributor ? (await ask("bp_chain", distributor)).fx_cnf : "");
+	return { dealer: own.dealer, invoice_distributor: distributor, invoice_cnf: cnf };
 }
 
 // Product Description, filtered by Model (client ask, 17-Dec-2026): only the FX Vehicle Product
@@ -119,7 +217,7 @@ function fx_filter_product_by_model(frm) {
 // different model; clear it rather than leave a stale, no-longer-matching value in place.
 function fx_clear_mismatched_product(frm) {
 	if (!frm.doc.product_name) return;
-	frappe.db.get_value("FX Vehicle Product", frm.doc.product_name, "model").then(({ message }) => {
+	return frappe.db.get_value("FX Vehicle Product", frm.doc.product_name, "model").then(({ message }) => {
 		if (message && message.model !== frm.doc.model) {
 			frm.set_value("product_name", "");
 		}
@@ -152,7 +250,7 @@ function fx_add_customer_button(frm) {
 	$controlInput.css({ flex: "1", "min-width": "0" });
 	const $btn = $(
 		'<button type="button" class="btn btn-xs btn-default fx-add-customer-btn" '
-		+ 'style="flex:none;white-space:nowrap;">+ ' + __("Add Customer") + "</button>"
+		+ 'style="flex:none;white-space:nowrap;" title="' + __("Add Customer") + '">+ ' + __("Add") + "</button>"
 	);
 	$btn.on("click", () => fx_open_add_customer_dialog(frm));
 	$row.append($btn);
@@ -167,6 +265,13 @@ function fx_open_add_customer_dialog(frm) {
 			{ fieldname: "same_as_mobile", fieldtype: "Check", label: __("Same as Mobile (for WhatsApp)") },
 			{ fieldname: "whatsapp", fieldtype: "Data", label: __("WhatsApp No") },
 			{ fieldname: "email_id", fieldtype: "Data", label: __("Email ID") },
+			// same optional Dealer as the Ticket page's popup; only existing Dealers can be picked
+			{ fieldname: "dealer", fieldtype: "Link", options: "Customer", label: __("Dealer (optional)"),
+				only_select: 1,
+				get_query: () => ({
+					query: "sas_forcex_fleeto.forcex_fleeto.api.party.party_query",
+					filters: { group: "Dealer" },
+				}) },
 		],
 		primary_action_label: __("Save"),
 		primary_action(values) {
@@ -203,4 +308,33 @@ function fx_set_party_queries(frm) {
 		? { query, filters: { group: "Dealer", ...picked() } } : {}));
 	frm.set_query("invoice_distributor", () => ({ query, filters: { group: "Distributor", ...picked() } }));
 	frm.set_query("invoice_cnf", () => ({ query, filters: { group: "C&F", ...picked() } }));
+}
+
+// Tickets tab: a read-only list of this vehicle's tickets, linked by the Vehicle field or by the
+// typed chassis. get_list applies the user's own permissions on HD Ticket.
+async function fx_show_tickets(frm) {
+	const field = frm.get_field("tickets_html");
+	if (!field || frm.is_new()) return;
+	const vehicle = frm.doc.name;
+	field.$wrapper.html(""); // the form is reused: never show the previous vehicle's tickets
+	const tickets = await frappe.db.get_list("HD Ticket", {
+		fields: ["name", "subject", "status", "ticket_type", "creation"],
+		or_filters: [["fx_vehicle", "=", vehicle], ["fx_chassis_no", "=", vehicle]],
+		order_by: "creation desc",
+		limit: 500,
+	});
+	if (frm.doc.name !== vehicle) return;
+	field.$wrapper.html(fx_tickets_table(tickets));
+}
+
+function fx_tickets_table(tickets) {
+	if (!tickets.length) return `<p class="text-muted">${__("No tickets for this vehicle yet.")}</p>`;
+	const text = (value) => frappe.utils.escape_html(String(value || ""));
+	const head = ["ID", "Subject", "Status", "Type", "Created on"].map((label) => `<th>${__(label)}</th>`);
+	const rows = tickets.map((t) => `<tr>
+		<td><a href="/helpdesk/tickets/${encodeURIComponent(t.name)}" target="_blank">${text(t.name)}</a></td>
+		<td>${text(t.subject)}</td><td>${text(t.status)}</td><td>${text(t.ticket_type)}</td>
+		<td>${text(frappe.datetime.str_to_user(t.creation))}</td></tr>`);
+	return `<div class="table-responsive"><table class="table table-bordered table-hover">
+		<thead><tr>${head.join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }

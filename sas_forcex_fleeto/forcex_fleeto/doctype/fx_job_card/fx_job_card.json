@@ -4,13 +4,13 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-09 13:30:00.000000",
+ "modified": "2027-01-01 02:10:00.000000",
  "owner": "Administrator",
  "fields": [
   {
    "fieldname": "job_card_no",
    "fieldtype": "Data",
-   "label": "Job Card No (#)",
+   "label": "Job Card No",
    "read_only": 1,
    "no_copy": 1,
    "in_list_view": 1,
@@ -18,6 +18,29 @@
    "search_index": 1,
    "description": "Running number, given when the job card is saved",
    "idx": 1
+  },
+  {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 2
+  },
+  {
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
+   "idx": 3
+  },
+  {
+   "fieldname": "sec_booking",
+   "fieldtype": "Section Break",
+   "idx": 4
+  },
+  {
+   "fieldname": "booking",
+   "fieldtype": "Link",
+   "label": "Booking",
+   "options": "FX Technician Booking",
+   "reqd": 1,
+   "idx": 5
   },
   {
    "fieldname": "booking_no",
@@ -28,7 +51,21 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "search_index": 1,
-   "idx": 2
+   "idx": 6
+  },
+  {
+   "fieldname": "cb_booking_2",
+   "fieldtype": "Column Break",
+   "idx": 7
+  },
+  {
+   "fieldname": "ticket",
+   "fieldtype": "Link",
+   "label": "Ticket",
+   "options": "HD Ticket",
+   "fetch_from": "booking.ticket",
+   "read_only": 1,
+   "idx": 8
   },
   {
    "fieldname": "ticket_no",
@@ -39,25 +76,12 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "search_index": 1,
-   "idx": 3
+   "idx": 9
   },
   {
-   "fieldname": "booking",
-   "fieldtype": "Link",
-   "label": "Booking",
-   "options": "FX Technician Booking",
-   "reqd": 1,
-   "idx": 4
-  },
-  {
-   "fieldname": "ticket",
-   "fieldtype": "Link",
-   "label": "Ticket",
-   "options": "HD Ticket",
-   "fetch_from": "booking.ticket",
-   "read_only": 1,
-   "in_list_view": 1,
-   "idx": 5
+   "fieldname": "cb_booking_3",
+   "fieldtype": "Column Break",
+   "idx": 10
   },
   {
    "fieldname": "technician",
@@ -66,7 +90,8 @@
    "options": "Employee",
    "fetch_from": "booking.technician",
    "read_only": 1,
-   "idx": 6
+   "idx": 11,
+   "hidden": 1
   },
   {
    "fieldname": "technician_name",
@@ -76,51 +101,126 @@
    "read_only": 1,
    "in_standard_filter": 1,
    "in_list_view": 1,
-   "idx": 7
-  },
-  {
-   "fieldname": "arrival_time",
-   "fieldtype": "Datetime",
-   "label": "Arrival Time",
-   "idx": 8
-  },
-  {
-   "fieldname": "arrival_lat",
-   "fieldtype": "Float",
-   "label": "Arrival Lat",
-   "precision": "6",
-   "idx": 9
-  },
-  {
-   "fieldname": "arrival_lng",
-   "fieldtype": "Float",
-   "label": "Arrival Lng",
-   "precision": "6",
-   "idx": 10
-  },
-  {
-   "fieldname": "departure_time",
-   "fieldtype": "Datetime",
-   "label": "Departure Time",
-   "idx": 11
-  },
-  {
-   "fieldname": "col_1",
-   "fieldtype": "Column Break",
-   "label": "",
    "idx": 12
+  },
+  {
+   "fieldname": "sec_customer",
+   "fieldtype": "Section Break",
+   "label": "Customer",
+   "idx": 13
+  },
+  {
+   "fieldname": "hd_customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "read_only": 1,
+   "options": "HD Customer",
+   "ignore_user_permissions": 1,
+   "idx": 14
+  },
+  {
+   "fieldname": "mobile_no",
+   "fieldtype": "Data",
+   "label": "Mobile No",
+   "read_only": 1,
+   "idx": 15
+  },
+  {
+   "fieldname": "cb_customer_2",
+   "fieldtype": "Column Break",
+   "idx": 16
+  },
+  {
+   "fieldname": "business_partner",
+   "fieldtype": "Data",
+   "label": "Business Partner Name",
+   "read_only": 1,
+   "idx": 17
+  },
+  {
+   "fieldname": "cb_customer_3",
+   "fieldtype": "Column Break",
+   "idx": 18
+  },
+  {
+   "fieldname": "customer_address",
+   "fieldtype": "Small Text",
+   "label": "Customer Address",
+   "read_only": 1,
+   "idx": 19
+  },
+  {
+   "fieldname": "sec_vehicle",
+   "fieldtype": "Section Break",
+   "label": "Vehicle",
+   "idx": 20
+  },
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "label": "Vehicle",
+   "read_only": 1,
+   "options": "FX Vehicle Registry",
+   "ignore_user_permissions": 1,
+   "idx": 21
+  },
+  {
+   "fieldname": "chassis_no",
+   "fieldtype": "Data",
+   "label": "Chassis No",
+   "read_only": 1,
+   "idx": 22
+  },
+  {
+   "fieldname": "cb_vehicle_2",
+   "fieldtype": "Column Break",
+   "idx": 23
+  },
+  {
+   "fieldname": "model_name",
+   "fieldtype": "Data",
+   "label": "Model Name",
+   "read_only": 1,
+   "idx": 24
+  },
+  {
+   "fieldname": "cb_vehicle_3",
+   "fieldtype": "Column Break",
+   "idx": 25
+  },
+  {
+   "fieldname": "operating_voltage",
+   "fieldtype": "Data",
+   "label": "Operating Voltage",
+   "read_only": 1,
+   "idx": 26
+  },
+  {
+   "fieldname": "sec_odometer",
+   "fieldtype": "Section Break",
+   "idx": 27
   },
   {
    "fieldname": "odometer_km",
    "fieldtype": "Int",
    "label": "Odometer Km",
-   "idx": 13
+   "idx": 28
+  },
+  {
+   "fieldname": "cb_odometer_2",
+   "fieldtype": "Column Break",
+   "idx": 29
   },
   {
    "fieldname": "odometer_photo",
    "fieldtype": "Attach Image",
    "label": "Odometer Photo",
-   "idx": 14
+   "idx": 30
+  },
+  {
+   "fieldname": "cb_odometer_3",
+   "fieldtype": "Column Break",
+   "idx": 31
   },
   {
    "fieldname": "vehicle_status",
@@ -129,50 +229,158 @@
    "options": "READY\nFAIL",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 15
+   "idx": 32
+  },
+  {
+   "fieldname": "sec_location",
+   "fieldtype": "Section Break",
+   "label": "Visit",
+   "idx": 33
+  },
+  {
+   "fieldname": "arrival_lat",
+   "fieldtype": "Float",
+   "label": "Arrival Lat",
+   "precision": "6",
+   "idx": 34,
+   "read_only": 1
+  },
+  {
+   "fieldname": "arrival_address",
+   "fieldtype": "Small Text",
+   "label": "Location",
+   "read_only": 1,
+   "idx": 35
+  },
+  {
+   "fieldname": "cb_sec_location_2",
+   "fieldtype": "Column Break",
+   "idx": 36
+  },
+  {
+   "fieldname": "arrival_lng",
+   "fieldtype": "Float",
+   "label": "Arrival Lng",
+   "precision": "6",
+   "idx": 37,
+   "read_only": 1
+  },
+  {
+   "fieldname": "departure_time",
+   "fieldtype": "Datetime",
+   "label": "Departure Time",
+   "idx": 38
+  },
+  {
+   "fieldname": "cb_sec_location_3",
+   "fieldtype": "Column Break",
+   "idx": 39
+  },
+  {
+   "fieldname": "arrival_time",
+   "fieldtype": "Datetime",
+   "label": "Arrival Time",
+   "idx": 40,
+   "read_only": 1
   },
   {
    "fieldname": "sec_work",
    "fieldtype": "Section Break",
    "label": "Work",
-   "idx": 16
+   "idx": 41
+  },
+  {
+   "fieldname": "customer_voice",
+   "fieldtype": "Small Text",
+   "label": "Identified Problem / Customer Voice",
+   "read_only": 1,
+   "idx": 42
   },
   {
    "fieldname": "root_cause",
    "fieldtype": "Small Text",
    "label": "Root Cause",
-   "idx": 17
+   "idx": 43
+  },
+  {
+   "fieldname": "cb_sec_work_2",
+   "fieldtype": "Column Break",
+   "idx": 44
   },
   {
    "fieldname": "work_done",
    "fieldtype": "Small Text",
    "label": "Work Done",
-   "idx": 18
+   "idx": 45
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "idx": 46
+  },
+  {
+   "fieldname": "sec_parts",
+   "fieldtype": "Section Break",
+   "idx": 47
   },
   {
    "fieldname": "parts",
    "fieldtype": "Table",
    "label": "Parts",
    "options": "FX Job Card Part",
-   "idx": 19
+   "idx": 48
+  },
+  {
+   "fieldname": "sec_expenses",
+   "fieldtype": "Section Break",
+   "label": "Travel Expense for Service Person",
+   "idx": 49
+  },
+  {
+   "fieldname": "expenses",
+   "fieldtype": "Table",
+   "label": "Expenses",
+   "options": "FX Expense Row",
+   "idx": 50,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sec_signatures",
    "fieldtype": "Section Break",
    "label": "Signatures",
-   "idx": 20
+   "idx": 51
   },
   {
    "fieldname": "customer_signature",
    "fieldtype": "Signature",
    "label": "Dealer / Customer Signature",
-   "idx": 21
+   "idx": 52
+  },
+  {
+   "fieldname": "cb_sec_signatures_2",
+   "fieldtype": "Column Break",
+   "idx": 53
   },
   {
    "fieldname": "technician_signature",
    "fieldtype": "Signature",
    "label": "Technician Signature",
-   "idx": 22
+   "idx": 54
+  },
+  {
+   "fieldname": "cb_sec_signatures_3",
+   "fieldtype": "Column Break",
+   "idx": 55
+  },
+  {
+   "fieldname": "manager_signature",
+   "fieldtype": "Signature",
+   "label": "Service Manager Signature",
+   "allow_on_submit": 1,
+   "print_hide": 0,
+   "idx": 56,
+   "permlevel": 1
   }
  ],
  "permissions": [
@@ -223,9 +431,39 @@
    "submit": 1,
    "report": 1,
    "print": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "FX Technical Coordinator"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "FX Warranty Service Head",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "FX Operations Head",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "FX Service Engineer"
   }
  ],
  "autoname": "hash",
  "is_submittable": 1,
- "title_field": "job_card_no"
+ "title_field": "job_card_no",
+ "show_title_field_in_link": 1,
+ "default_print_format": "FX Service Job Card"
 }

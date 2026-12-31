@@ -406,15 +406,17 @@ class TestBookingListColumns(IntegrationTestCase):
 
     def test_listing_columns_are_searchable_and_filterable(self):
         meta = frappe.get_meta("FX Technician Booking")
-        for fieldname in ("serial_no", "ticket_no", "ticket_subject", "technician", "technician_name"):
+        for fieldname in ("serial_no", "ticket_no", "ticket_subject", "technician_name"):
             f = meta.get_field(fieldname)
             self.assertTrue(f.in_list_view, f"{fieldname} should show in the list view")
             self.assertTrue(f.in_standard_filter, f"{fieldname} should be filterable")
             self.assertTrue(f.search_index, f"{fieldname} should be searchable (indexed)")
 
-    def test_technician_field_label_is_technician_id(self):
-        meta = frappe.get_meta("FX Technician Booking")
-        self.assertEqual(meta.get_field("technician").label, "Technician ID")
+    def test_the_technician_is_listed_by_name_and_not_by_id(self):
+        field = frappe.get_meta("FX Technician Booking").get_field("technician")
+        self.assertEqual(field.label, "Technician Name")
+        self.assertFalse(field.in_list_view)
+        self.assertFalse(field.in_standard_filter)
 
     def test_raw_ticket_link_no_longer_shown_in_the_list(self):
         meta = frappe.get_meta("FX Technician Booking")
@@ -444,7 +446,8 @@ class TestBookingQuery(IntegrationTestCase):
         # by the known build_for_autosuggest() limitation, not by this function)
         description = row[2]
         self.assertIn(b.serial_no, description)
-        self.assertIn(tech, description)
+        self.assertIn(b.technician_name, description)
+        self.assertNotIn(tech, description)  # the person is named; the ID is noise here
 
     def test_search_text_matches_on_serial_no_technician_or_booking_title(self):
         from sas_forcex_fleeto.forcex_fleeto.doctype.fx_technician_booking.fx_technician_booking import booking_query

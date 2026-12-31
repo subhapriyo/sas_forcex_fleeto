@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-31 23:58:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -22,12 +22,36 @@
    "idx": 2
   },
   {
+   "fieldname": "last_test_status",
+   "fieldtype": "Small Text",
+   "label": "Last Test Result",
+   "read_only": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "cb_sec_connection_2",
+   "fieldtype": "Column Break",
+   "idx": 4
+  },
+  {
    "fieldname": "provider",
    "fieldtype": "Select",
    "label": "Provider",
    "options": "Meta WhatsApp Cloud API\nCustom Function\nLog Only",
    "default": "Meta WhatsApp Cloud API",
-   "idx": 3
+   "idx": 5
+  },
+  {
+   "fieldname": "last_test_on",
+   "fieldtype": "Datetime",
+   "label": "Last Tested On",
+   "read_only": 1,
+   "idx": 6
+  },
+  {
+   "fieldname": "cb_sec_connection_3",
+   "fieldtype": "Column Break",
+   "idx": 7
   },
   {
    "fieldname": "default_country_code",
@@ -35,27 +59,7 @@
    "label": "Default Country Code",
    "default": "91",
    "description": "Added to 10-digit mobiles, e.g. 91 for India",
-   "idx": 4
-  },
-  {
-   "fieldname": "col_1",
-   "fieldtype": "Column Break",
-   "label": "",
-   "idx": 5
-  },
-  {
-   "fieldname": "last_test_status",
-   "fieldtype": "Small Text",
-   "label": "Last Test Result",
-   "read_only": 1,
-   "idx": 6
-  },
-  {
-   "fieldname": "last_test_on",
-   "fieldtype": "Datetime",
-   "label": "Last Tested On",
-   "read_only": 1,
-   "idx": 7
+   "idx": 8
   },
   {
    "fieldname": "sec_meta_whatsapp_cloud_api",
@@ -63,26 +67,14 @@
    "label": "Meta WhatsApp Cloud API",
    "depends_on": "eval:doc.provider=='Meta WhatsApp Cloud API'",
    "description": "From Meta Business Suite › WhatsApp Manager › API Setup. Use a permanent System User token, not the 24-hour test token.",
-   "idx": 8
+   "idx": 9
   },
   {
    "fieldname": "phone_number_id",
    "fieldtype": "Data",
    "label": "Phone Number ID",
    "mandatory_depends_on": "eval:doc.enabled && doc.provider=='Meta WhatsApp Cloud API'",
-   "idx": 9
-  },
-  {
-   "fieldname": "business_account_id",
-   "fieldtype": "Data",
-   "label": "WhatsApp Business Account ID",
    "idx": 10
-  },
-  {
-   "fieldname": "col_2",
-   "fieldtype": "Column Break",
-   "label": "",
-   "idx": 11
   },
   {
    "fieldname": "access_token",
@@ -90,21 +82,37 @@
    "label": "Access Token",
    "length": 1000,
    "mandatory_depends_on": "eval:doc.enabled && doc.provider=='Meta WhatsApp Cloud API'",
+   "idx": 11
+  },
+  {
+   "fieldname": "cb_sec_meta_whatsapp_cloud_api_2",
+   "fieldtype": "Column Break",
    "idx": 12
+  },
+  {
+   "fieldname": "business_account_id",
+   "fieldtype": "Data",
+   "label": "WhatsApp Business Account ID",
+   "idx": 13
   },
   {
    "fieldname": "graph_api_version",
    "fieldtype": "Data",
    "label": "Graph API Version",
    "default": "v21.0",
-   "idx": 13
+   "idx": 14
+  },
+  {
+   "fieldname": "cb_sec_meta_whatsapp_cloud_api_3",
+   "fieldtype": "Column Break",
+   "idx": 15
   },
   {
    "fieldname": "sec_custom_function",
    "fieldtype": "Section Break",
    "label": "Custom Function",
    "depends_on": "eval:doc.provider=='Custom Function'",
-   "idx": 14
+   "idx": 16
   },
   {
    "fieldname": "custom_sender",
@@ -112,7 +120,17 @@
    "label": "Sender Function",
    "mandatory_depends_on": "eval:doc.enabled && doc.provider=='Custom Function'",
    "description": "Dotted path of send(mobile, message) for Gupshup / Interakt / Twilio etc.",
-   "idx": 15
+   "idx": 17
+  },
+  {
+   "fieldname": "cb_sec_custom_function_2",
+   "fieldtype": "Column Break",
+   "idx": 18
+  },
+  {
+   "fieldname": "cb_sec_custom_function_3",
+   "fieldtype": "Column Break",
+   "idx": 19
   },
   {
    "fieldname": "sec_message_templates",
@@ -120,47 +138,51 @@
    "label": "Message Templates",
    "depends_on": "eval:doc.provider=='Meta WhatsApp Cloud API'",
    "description": "Business-started messages need a template approved in WhatsApp Manager. Leave a template blank to send plain text, which Meta delivers only within 24 hours of the customer's last message.",
-   "idx": 16
+   "idx": 20
   },
   {
    "fieldname": "booking_template",
    "fieldtype": "Data",
    "label": "Technician Booking Alert Template",
    "description": "Body values in order: {{1}} ticket, {{2}} date, {{3}} time slot, {{4}} customer, {{5}} customer mobile, {{6}} issue",
-   "idx": 17
+   "idx": 21
   },
   {
    "fieldname": "booking_template_language",
    "fieldtype": "Data",
    "label": "Booking Template Language",
    "default": "en",
-   "idx": 18
+   "idx": 22
   },
   {
-   "fieldname": "col_3",
+   "fieldname": "cb_sec_message_templates_2",
    "fieldtype": "Column Break",
-   "label": "",
-   "idx": 19
+   "idx": 23
   },
   {
    "fieldname": "feedback_template",
    "fieldtype": "Data",
    "label": "Feedback Thank-you Template",
    "description": "Body values in order: {{1}} customer name, {{2}} invoice number",
-   "idx": 20
+   "idx": 24
   },
   {
    "fieldname": "feedback_template_language",
    "fieldtype": "Data",
    "label": "Feedback Template Language",
    "default": "en",
-   "idx": 21
+   "idx": 25
+  },
+  {
+   "fieldname": "cb_sec_message_templates_3",
+   "fieldtype": "Column Break",
+   "idx": 26
   },
   {
    "fieldname": "sec_send_a_test",
    "fieldtype": "Section Break",
    "label": "Send a Test",
-   "idx": 22
+   "idx": 27
   },
   {
    "fieldname": "test_mobile",
@@ -168,7 +190,17 @@
    "label": "Test Mobile Number",
    "options": "Phone",
    "description": "Meta: sends the sample 'hello_world' template that every new WhatsApp account has.",
-   "idx": 23
+   "idx": 28
+  },
+  {
+   "fieldname": "cb_sec_send_a_test_2",
+   "fieldtype": "Column Break",
+   "idx": 29
+  },
+  {
+   "fieldname": "cb_sec_send_a_test_3",
+   "fieldtype": "Column Break",
+   "idx": 30
   }
  ],
  "permissions": [

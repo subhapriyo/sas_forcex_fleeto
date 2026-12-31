@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-31 23:58:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -41,20 +41,25 @@
    "idx": 4
   },
   {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 5
+  },
+  {
    "fieldname": "component_type",
    "fieldtype": "Select",
    "label": "Component Type",
    "options": "Lead-Acid Battery\nLithium-Ion Battery\nLithium Charger\nLead Charger\nMotor\nController\nChassis\nIOT Device\nColour Part\nBlack Part\nMechanical Part\nElectrical Part\nAccessories\nOther\nBattery 1\nBattery 2\nBattery 3\nBattery 4\nBattery 5\nBattery 6\nCharger\nIOT\nNozzle\n12'' &14'' Inch Spanner\n17'' &19'' Inch Spanner\nGear Switch\n4'' Allen Key\n5'' Allen Key\nAnti Theft Sensor\nSwing Cover Axle & Nut\nFront Axle & Bush\nRear Rack\nBattery Connector\nBattery Wire\nBearing Parts\nCharging Socket\nConverter\nSeat\nIndicator Light\nFlasher\nSuspension\nSwing Cover\nSwing Cover Black Parts\nGents Foot Rest\nFoot Panel\nMat\nRear Wheel Cover\nBrake Caliper\nDisc Plate\nDisc Bolt\nFront Cover\nFront Fender\nColour Mudguards\nFront Shocker With Hose Pipe Clips\nBlack Parts\nFront Vizer\nClamp Bar For Vizer\nVizer Decoration\nFront Claim\nRim\nHandle\nColour Head Light Cover\nHead Light Decoration\nSwitch Head Light\nBag Hook\nColours Bag Hook Cover\nHorn\nSwitch Horn\nBrake Lever\nGrips & Cover\nLicense Card\nKey Lock\nMain Wire\nDubble Stand\nStand Rubber\nStand Spring\nMCB\nClamp Bar For Motor Drum\nBall Bearing\nBig Side Parts\nBrake Wire\nDrum\nRear Fender\nController Cover\nMirror\nRed Reflector\nRear Shocker\nZip Tie\nThrottle\nSeat Bucket\nBucket Cover\nSeat Lock Wire\nSeat Lock\nYellow Reflector\nSingle Stand\nStand Sensor\nBush Small & Big\nFoot Panel Cover\nColour Meter Cover\nMeter Decoration\nMeter\nTail Light\nTool Kit Bag\nTool Box\nTool Box Pocket\nIndicator Switch\nUSB\nVin Cover",
    "read_only": 1,
    "description": "Taken from the claimed part",
-   "idx": 5
+   "idx": 6
   },
   {
    "fieldname": "original_invoice",
    "fieldtype": "Data",
    "label": "Original Invoice",
    "description": "Konnect invoice of the vehicle (set automatically)",
-   "idx": 6
+   "idx": 7
   },
   {
    "fieldname": "inspector",
@@ -62,13 +67,12 @@
    "label": "Inspector",
    "options": "User",
    "default": "__user",
-   "idx": 7
+   "idx": 8
   },
   {
-   "fieldname": "col_1",
+   "fieldname": "cb_top_3",
    "fieldtype": "Column Break",
-   "label": "",
-   "idx": 8
+   "idx": 9
   },
   {
    "fieldname": "finding",
@@ -77,7 +81,7 @@
    "options": "Found OK\nRepairable\nIrreparable",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 9
+   "idx": 10
   },
   {
    "fieldname": "settlement_action",
@@ -86,55 +90,48 @@
    "options": "\nSame Return\nRepair & Same Return\nSend to Supplier\nIssue Credit Note\nReplace Unit\nReject Claim",
    "in_list_view": 1,
    "description": "Blank = system default for this component & finding",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "replacement_serial",
    "fieldtype": "Data",
    "label": "Replacement Serial",
    "depends_on": "eval:doc.settlement_action=='Replace Unit'",
-   "idx": 11
+   "idx": 12
   },
   {
    "fieldname": "md_approved",
    "fieldtype": "Check",
    "label": "Goodwill / MD approval",
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "sec_values",
    "fieldtype": "Section Break",
    "label": "Values",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "invoiced_value",
    "fieldtype": "Currency",
    "label": "Invoiced Value",
-   "idx": 14
-  },
-  {
-   "fieldname": "credit_note_amount",
-   "fieldtype": "Currency",
-   "label": "Credit Note Amount",
    "idx": 15
-  },
-  {
-   "fieldname": "replacement_value",
-   "fieldtype": "Currency",
-   "label": "Replacement Value",
-   "idx": 16
-  },
-  {
-   "fieldname": "col_2",
-   "fieldtype": "Column Break",
-   "label": "",
-   "idx": 17
   },
   {
    "fieldname": "scrap_tag",
    "fieldtype": "Data",
    "label": "Hazardous Scrap Tag",
+   "idx": 16
+  },
+  {
+   "fieldname": "cb_sec_values_2",
+   "fieldtype": "Column Break",
+   "idx": 17
+  },
+  {
+   "fieldname": "credit_note_amount",
+   "fieldtype": "Currency",
+   "label": "Credit Note Amount",
    "idx": 18
   },
   {
@@ -142,6 +139,17 @@
    "fieldtype": "Data",
    "label": "Authorised Recycler Batch",
    "idx": 19
+  },
+  {
+   "fieldname": "cb_sec_values_3",
+   "fieldtype": "Column Break",
+   "idx": 20
+  },
+  {
+   "fieldname": "replacement_value",
+   "fieldtype": "Currency",
+   "label": "Replacement Value",
+   "idx": 21
   }
  ],
  "permissions": [

@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-25 12:00:00.000000",
+ "modified": "2026-12-31 23:58:00.000000",
  "owner": "Administrator",
  "autoname": "field:product_code",
  "allow_import": 1,
@@ -44,13 +44,18 @@
    "idx": 3
   },
   {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 4
+  },
+  {
    "fieldname": "model",
    "fieldtype": "Link",
    "label": "Model",
    "options": "FX Vehicle Model",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "idx": 4
+   "idx": 5
   },
   {
    "fieldname": "battery_chemistry",
@@ -58,64 +63,67 @@
    "label": "Battery Chemistry",
    "options": "\nLead Acid\nLithium Ferro Phosphate\nNickel Manganese Cobalt\nWTBT",
    "in_standard_filter": 1,
-   "idx": 5
-  },
-  {
-   "fieldname": "col_1",
-   "fieldtype": "Column Break",
-   "label": "",
    "idx": 6
-  },
-  {
-   "fieldname": "volt",
-   "fieldtype": "Int",
-   "label": "Volt",
-   "in_list_view": 1,
-   "idx": 7
-  },
-  {
-   "fieldname": "ah",
-   "fieldtype": "Int",
-   "label": "Ah",
-   "in_list_view": 1,
-   "idx": 8
   },
   {
    "fieldname": "colour",
    "fieldtype": "Data",
    "label": "Colour",
    "in_list_view": 1,
+   "idx": 7
+  },
+  {
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
+   "idx": 8
+  },
+  {
+   "fieldname": "volt",
+   "fieldtype": "Int",
+   "label": "Volt",
+   "in_list_view": 1,
    "idx": 9
+  },
+  {
+   "fieldname": "ah",
+   "fieldtype": "Int",
+   "label": "Ah",
+   "in_list_view": 1,
+   "idx": 10
   },
   {
    "fieldname": "sec_2",
    "fieldtype": "Section Break",
    "label": "",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "tyre",
    "fieldtype": "Data",
    "label": "Tyre",
-   "idx": 11
+   "idx": 12
+  },
+  {
+   "fieldname": "cb_sec_2_2",
+   "fieldtype": "Column Break",
+   "idx": 13
   },
   {
    "fieldname": "colour_code",
    "fieldtype": "Data",
    "label": "Colour Code",
-   "idx": 12
+   "idx": 14
   },
   {
-   "fieldname": "col_2",
+   "fieldname": "cb_sec_2_3",
    "fieldtype": "Column Break",
-   "label": "",
-   "idx": 13
+   "idx": 15
   },
   {
    "fieldname": "hsn_code",
    "fieldtype": "Data",
    "label": "HSN Code",
-   "idx": 14
+   "idx": 16
   }
  ],
  "permissions": [
@@ -179,5 +187,6 @@
    "report": 1,
    "export": 1
   }
- ]
+ ],
+ "show_title_field_in_link": 1
 }

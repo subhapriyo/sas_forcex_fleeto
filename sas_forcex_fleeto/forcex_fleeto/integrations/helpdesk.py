@@ -194,6 +194,8 @@ CUSTOM_FIELDS = {"HD Ticket": [
     _f("cb_kyc_2", "Column Break", "", "distributor"),
     _f("sb_dealer", "Section Break", "Dealer & Distributor", "distributor"),
     _f("cb_dealer_1", "Column Break", "", "distributor"),
+    _f("cb_basic_2", "Column Break", "", "distributor"),
+    _f("cb_address_2", "Column Break", "", "distributor"),
     _f("sb_additional", "Section Break", "Additional Details", "distributor"),
     _f("cb_additional_1", "Column Break", "", "distributor"),
     _f("cb_additional_2", "Column Break", "", "distributor"),
@@ -287,7 +289,7 @@ function selectInForm(field_, value, onDone) {
   // combobox's own list refresh does not always land inside the old, shorter window, so the
   // name was typed into the field but never got highlighted/selected in the dropdown.
   const field = fxFindFormField(field_);
-  if (!field) return;
+  if (!field) { if (onDone) onDone(false); return; }
   // While the script itself picks a value, that field's list is not narrowed by the other two:
   // a Customer's Dealer may sit under a different Distributor from the one already in the box.
   window.__fxSelecting = field_.name;
@@ -648,7 +650,42 @@ function fxShowInvoiceHierarchy(rows) {
 }
 """
 
+FX_BUSY_JS = """
+// Spinner while a picked value fills other fields. It never blocks clicks, and gives up after
+// 30 seconds in case a field it was waiting on never appears.
+var fxBusyCount = 0, fxBusyBox = null;
+function fxBusy(work, toast, failure) {
+  if (!fxBusyCount++) {
+    fxBusyBox = document.createElement("div");
+    fxBusyBox.style.cssText = "position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);z-index:9999;"
+      + "pointer-events:none;display:flex;gap:8px;align-items:center;padding:10px 16px;border-radius:8px;"
+      + "background:#fff;color:#111827;box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:13px;";
+    const ring = document.createElement("span");
+    ring.style.cssText = "width:16px;height:16px;border-radius:50%;border:2px solid #cbd5e1;border-top-color:#2563eb;";
+    if (ring.animate) ring.animate([{ transform: "rotate(0)" }, { transform: "rotate(360deg)" }], { duration: 700, iterations: Infinity });
+    const text = document.createElement("span");
+    text.textContent = "Loading details...";
+    fxBusyBox.appendChild(ring);
+    fxBusyBox.appendChild(text);
+    document.body.appendChild(fxBusyBox);
+  }
+  let open = true;
+  const done = () => {
+    if (!open) return;
+    open = false;
+    clearTimeout(timer);
+    if (!--fxBusyCount) fxBusyBox.remove();
+  };
+  const timer = setTimeout(done, 30000);
+  return work.then(
+    (value) => { done(); return value; },
+    (error) => { done(); if (toast) toast.error(failure); throw error; }
+  );
+}
+"""
+
 FORM_SCRIPT = """
+__BUSY__
 __QUICK_CREATE_POPUP__
 async function setupForm({ doc, call, toast }) {
   const api = "sas_forcex_fleeto.forcex_fleeto.integrations.helpdesk.";
@@ -718,7 +755,7 @@ async function setupForm({ doc, call, toast }) {
         if (customer === lastCustomer) return;
         lastCustomer = customer;
         if (!customer) return;
-        call(api + "customer_dealer", { customer }).then((chain) => {
+        fxBusy(call(api + "customer_dealer", { customer }).then((chain) => new Promise((filled) => {
           chain = chain || {};
           // Mobile No follows the Customer, but never replaces a number the agent typed.
           const mobileField = fxFindFormField({ name: "fx_mobile", label: "Mobile No" });
@@ -726,9 +763,10 @@ async function setupForm({ doc, call, toast }) {
             fxSetNativeValue(mobileField, chain.mobile_no || "");
             FX_BP_FILLED.fx_mobile = chain.mobile_no || null;
           }
-          if (chain.dealer) selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer);
-          else if (chain.distributor) selectInForm({ name: "fx_distributor", label: "Distributor" }, chain.distributor);
-        }).catch(() => {});
+          if (chain.dealer) selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer, filled);
+          else if (chain.distributor) selectInForm({ name: "fx_distributor", label: "Distributor" }, chain.distributor, filled);
+          else filled();
+        })), toast, "Could not load the Customer's details").catch(() => { lastCustomer = null; });
       });
     }
     fxOnCommit(dealerField, () => {
@@ -737,16 +775,17 @@ async function setupForm({ doc, call, toast }) {
       lastDealer = dealer;
       if (!dealer) return;
       fxBpFilling = true;
-      call(api + "bp_chain", { customer: dealer }).then((chain) => {
+      fxBusy(call(api + "bp_chain", { customer: dealer }).then((chain) => new Promise((filled) => {
         chain = chain || {};
         const finishCnf = () => {
           if (chain.fx_cnf) {
-            selectInForm({ name: "fx_cnf", label: "C&F" }, chain.fx_cnf, () => { fxBpFilling = false; });
+            selectInForm({ name: "fx_cnf", label: "C&F" }, chain.fx_cnf, () => { fxBpFilling = false; filled(); });
             FX_BP_FILLED.fx_cnf = chain.fx_cnf;
           } else {
             if (FX_BP_FILLED.fx_cnf && cnfField.value.trim() === FX_BP_FILLED.fx_cnf) fxBpClear(cnfField);
             FX_BP_FILLED.fx_cnf = null;
             fxBpFilling = false;
+            filled();
           }
         };
         if (chain.fx_distributor) {
@@ -757,7 +796,8 @@ async function setupForm({ doc, call, toast }) {
           FX_BP_FILLED.fx_distributor = null;
           finishCnf();
         }
-      }).catch(() => { fxBpFilling = false; });
+      })), toast, "Could not load the Dealer's Distributor and C&F")
+        .catch(() => { fxBpFilling = false; lastDealer = null; });
     });
     fxOnCommit(distributorField, () => {
       if (fxBpFilling) return;
@@ -765,12 +805,12 @@ async function setupForm({ doc, call, toast }) {
       if (distributor === lastDistributor) return;
       lastDistributor = distributor;
       if (!distributor) return;
-      call(api + "bp_chain", { customer: distributor }).then((chain) => {
+      fxBusy(call(api + "bp_chain", { customer: distributor }).then((chain) => new Promise((filled) => {
         if (chain && chain.fx_cnf && cnfField.value.trim() !== chain.fx_cnf) {
-          selectInForm({ name: "fx_cnf", label: "C&F" }, chain.fx_cnf);
           FX_BP_FILLED.fx_cnf = chain.fx_cnf;
-        }
-      }).catch(() => {});
+          selectInForm({ name: "fx_cnf", label: "C&F" }, chain.fx_cnf, filled);
+        } else filled();
+      })), toast, "Could not load the Distributor's C&F").catch(() => { lastDistributor = null; });
     });
   };
   prefillBpChain();
@@ -846,7 +886,7 @@ async function setupForm({ doc, call, toast }) {
                   delete derived.fx_cnf;
                   if (note) note.textContent = "No C&F on file for this Distributor yet";
                 }
-              }).catch(() => { if (note) note.textContent = ""; });
+              }).catch(() => { if (note) note.textContent = "Could not look up the C&F"; });
             } },
         ],
         doctype: "Customer", extraFields: { customer_group: "Dealer" },
@@ -879,9 +919,10 @@ async function setupForm({ doc, call, toast }) {
     const refresh = () => {
       const chassis = (field.value || "").trim();
       if (!chassis) { info.textContent = ""; return; }
+      info.textContent = "Loading vehicle details...";
       call(api + "vehicle_summary", { chassis_no: chassis }).then((v) => {
         info.textContent = v && v.model ? "Model: " + v.model + (v.colour ? " \u00b7 Colour: " + v.colour : "") : "";
-      }).catch(() => { info.textContent = ""; });
+      }).catch(() => { info.textContent = "Could not load vehicle details"; });
     };
     field.addEventListener("blur", refresh);
     refresh();
@@ -936,7 +977,7 @@ async function setupForm({ doc, call, toast }) {
   }
   return { actions };
 }
-""".replace("__LABELS__", json.dumps(STAGE_ACTION_LABELS)).replace("__QUICK_CREATE_POPUP__", QUICK_CREATE_POPUP.strip())
+""".replace("__LABELS__", json.dumps(STAGE_ACTION_LABELS)).replace("__QUICK_CREATE_POPUP__", QUICK_CREATE_POPUP.strip()).replace("__BUSY__", FX_BUSY_JS.strip())
 
 
 

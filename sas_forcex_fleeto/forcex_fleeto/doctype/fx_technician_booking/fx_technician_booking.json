@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-15 10:00:00.000000",
+ "modified": "2026-12-31 23:59:59.300000",
  "owner": "Administrator",
  "title_field": "booking_title",
  "search_fields": "serial_no,technician,technician_name",
@@ -22,36 +22,18 @@
    "idx": 1
   },
   {
-   "fieldname": "booking_title",
-   "fieldtype": "Data",
-   "label": "Booking Title",
-   "hidden": 1,
-   "read_only": 1,
-   "no_copy": 1,
-   "description": "Ticket No + Ticket Name, shown as the bold line when picking a Booking in a Link field dropdown",
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
    "idx": 2
   },
   {
-   "fieldname": "ticket_no",
-   "fieldtype": "Data",
-   "label": "Ticket No",
-   "fetch_from": "ticket.name",
-   "read_only": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "search_index": 1,
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
    "idx": 3
   },
   {
-   "fieldname": "ticket_subject",
-   "fieldtype": "Data",
-   "label": "Ticket Subject",
-   "fetch_from": "ticket.subject",
-   "read_only": 1,
-   "no_copy": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1,
-   "search_index": 1,
+   "fieldname": "sec_ticket",
+   "fieldtype": "Section Break",
    "idx": 4
   },
   {
@@ -63,12 +45,38 @@
    "idx": 5
   },
   {
+   "fieldname": "ticket_no",
+   "fieldtype": "Data",
+   "label": "Ticket No",
+   "fetch_from": "ticket.name",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "idx": 6
+  },
+  {
+   "fieldname": "booking_title",
+   "fieldtype": "Data",
+   "label": "Booking Title",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Ticket No + Ticket Name, shown as the bold line when picking a Booking in a Link field dropdown",
+   "idx": 7
+  },
+  {
+   "fieldname": "cb_ticket_2",
+   "fieldtype": "Column Break",
+   "idx": 8
+  },
+  {
    "fieldname": "show_closed_tickets",
    "fieldtype": "Check",
    "label": "Show Closed Tickets",
    "description": "Tick to also see Closed tickets in the Ticket list below.",
    "default": "0",
-   "idx": 6
+   "idx": 9
   },
   {
    "fieldname": "show_already_booked_tickets",
@@ -76,24 +84,46 @@
    "label": "Show Already Booked Tickets",
    "description": "Tick to also see tickets that already have a booking in the Ticket list below.",
    "default": "0",
-   "idx": 7
+   "idx": 10
+  },
+  {
+   "fieldname": "ticket_subject",
+   "fieldtype": "Data",
+   "label": "Ticket Subject",
+   "fetch_from": "ticket.subject",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "idx": 11
+  },
+  {
+   "fieldname": "cb_ticket_3",
+   "fieldtype": "Column Break",
+   "idx": 12
   },
   {
    "fieldname": "ticket_summary",
    "fieldtype": "HTML",
    "label": "Ticket Details",
    "depends_on": "eval:doc.ticket",
-   "idx": 8
+   "idx": 13
+  },
+  {
+   "fieldname": "sec_visit",
+   "fieldtype": "Section Break",
+   "idx": 14
   },
   {
    "fieldname": "technician",
    "fieldtype": "Link",
-   "label": "Technician ID",
+   "label": "Technician Name",
    "options": "Employee",
    "reqd": 1,
-   "in_list_view": 1,
-   "idx": 9,
-   "in_standard_filter": 1,
+   "in_list_view": 0,
+   "idx": 15,
+   "in_standard_filter": 0,
    "search_index": 1
   },
   {
@@ -104,8 +134,19 @@
    "read_only": 1,
    "in_standard_filter": 1,
    "in_list_view": 1,
-   "idx": 10,
+   "idx": 16,
    "search_index": 1
+  },
+  {
+   "fieldname": "vehicle_tag",
+   "fieldtype": "Data",
+   "label": "Dispatch Vehicle Tag",
+   "idx": 17
+  },
+  {
+   "fieldname": "cb_sec_visit_2",
+   "fieldtype": "Column Break",
+   "idx": 18
   },
   {
    "fieldname": "booking_date",
@@ -113,21 +154,7 @@
    "label": "Booking Date",
    "reqd": 1,
    "in_list_view": 1,
-   "idx": 11
-  },
-  {
-   "fieldname": "from_time",
-   "fieldtype": "Time",
-   "label": "From Time",
-   "reqd": 1,
-   "idx": 12
-  },
-  {
-   "fieldname": "to_time",
-   "fieldtype": "Time",
-   "label": "To Time",
-   "reqd": 1,
-   "idx": 13
+   "idx": 19
   },
   {
    "fieldname": "status",
@@ -136,26 +163,33 @@
    "options": "Assigned\nIn Progress\nDone\nCancelled\nBlocked",
    "default": "Assigned",
    "in_list_view": 1,
-   "idx": 14
-  },
-  {
-   "fieldname": "col_1",
-   "fieldtype": "Column Break",
-   "label": "",
-   "idx": 15
-  },
-  {
-   "fieldname": "vehicle_tag",
-   "fieldtype": "Data",
-   "label": "Dispatch Vehicle Tag",
-   "idx": 16
+   "idx": 20
   },
   {
    "fieldname": "notify",
    "fieldtype": "Check",
    "label": "Send WhatsApp/SMS to tech & dealer",
    "default": "1",
-   "idx": 17
+   "idx": 21
+  },
+  {
+   "fieldname": "cb_sec_visit_3",
+   "fieldtype": "Column Break",
+   "idx": 22
+  },
+  {
+   "fieldname": "from_time",
+   "fieldtype": "Time",
+   "label": "From Time",
+   "reqd": 1,
+   "idx": 23
+  },
+  {
+   "fieldname": "to_time",
+   "fieldtype": "Time",
+   "label": "To Time",
+   "reqd": 1,
+   "idx": 24
   }
  ],
  "permissions": [

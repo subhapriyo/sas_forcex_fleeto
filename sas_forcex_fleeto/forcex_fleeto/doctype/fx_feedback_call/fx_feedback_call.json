@@ -4,9 +4,36 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-31 23:58:00.000000",
  "owner": "Administrator",
  "fields": [
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name",
+   "fetch_from": "vehicle.customer_name",
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "mobile",
+   "fieldtype": "Data",
+   "label": "Mobile",
+   "fetch_from": "vehicle.mobile",
+   "idx": 2
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "WhatsApp",
+   "fetch_from": "vehicle.whatsapp",
+   "idx": 3
+  },
+  {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 4
+  },
   {
    "fieldname": "invoice_no",
    "fieldtype": "Data",
@@ -14,7 +41,7 @@
    "reqd": 1,
    "unique": 1,
    "in_list_view": 1,
-   "idx": 1
+   "idx": 5
   },
   {
    "fieldname": "invoice_date",
@@ -23,42 +50,27 @@
    "reqd": 1,
    "in_list_view": 1,
    "search_index": 1,
-   "idx": 2
+   "idx": 6
   },
   {
    "fieldname": "vehicle",
    "fieldtype": "Link",
    "label": "Vehicle",
    "options": "FX Vehicle Registry",
-   "idx": 3
-  },
-  {
-   "fieldname": "customer_name",
-   "fieldtype": "Data",
-   "label": "Customer Name",
-   "fetch_from": "vehicle.customer_name",
-   "in_list_view": 1,
-   "idx": 4
-  },
-  {
-   "fieldname": "mobile",
-   "fieldtype": "Data",
-   "label": "Mobile",
-   "fetch_from": "vehicle.mobile",
-   "idx": 5
-  },
-  {
-   "fieldname": "whatsapp",
-   "fieldtype": "Data",
-   "label": "WhatsApp",
-   "fetch_from": "vehicle.whatsapp",
-   "idx": 6
-  },
-  {
-   "fieldname": "col_1",
-   "fieldtype": "Column Break",
-   "label": "",
    "idx": 7
+  },
+  {
+   "fieldname": "questionnaire",
+   "fieldtype": "Link",
+   "label": "Questionnaire",
+   "options": "FX Feedback Questionnaire",
+   "read_only": 1,
+   "idx": 8
+  },
+  {
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
+   "idx": 9
   },
   {
    "fieldname": "status",
@@ -68,20 +80,20 @@
    "default": "Queued",
    "in_list_view": 1,
    "search_index": 1,
-   "idx": 8
+   "idx": 10
   },
   {
    "fieldname": "attempts",
    "fieldtype": "Int",
    "label": "Attempts",
    "read_only": 1,
-   "idx": 9
+   "idx": 11
   },
   {
    "fieldname": "hold_until",
    "fieldtype": "Datetime",
    "label": "Hold Until",
-   "idx": 10
+   "idx": 12
   },
   {
    "fieldname": "claimed_by",
@@ -89,56 +101,63 @@
    "label": "Claimed By",
    "options": "User",
    "read_only": 1,
-   "idx": 11
-  },
-  {
-   "fieldname": "questionnaire",
-   "fieldtype": "Link",
-   "label": "Questionnaire",
-   "options": "FX Feedback Questionnaire",
-   "read_only": 1,
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "sec_call",
    "fieldtype": "Section Break",
    "label": "Call",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "call_outcome",
    "fieldtype": "Select",
    "label": "Call Outcome",
    "options": "\nConnected\nNot Reachable\nCall Back Later\nCustomer Declined",
-   "idx": 14
+   "idx": 15
   },
   {
-   "fieldname": "answers",
-   "fieldtype": "Table",
-   "label": "Answers",
-   "options": "FX Feedback Answer",
-   "idx": 15
+   "fieldname": "cb_sec_call_2",
+   "fieldtype": "Column Break",
+   "idx": 16
   },
   {
    "fieldname": "is_detractor",
    "fieldtype": "Check",
    "label": "Is Detractor",
    "read_only": 1,
-   "idx": 16
+   "idx": 17
   },
   {
    "fieldname": "whatsapp_sent",
    "fieldtype": "Check",
    "label": "WhatsApp Sent",
    "read_only": 1,
-   "idx": 17
+   "idx": 18
+  },
+  {
+   "fieldname": "cb_sec_call_3",
+   "fieldtype": "Column Break",
+   "idx": 19
   },
   {
    "fieldname": "completed_on",
    "fieldtype": "Datetime",
    "label": "Completed On",
    "read_only": 1,
-   "idx": 18
+   "idx": 20
+  },
+  {
+   "fieldname": "sec_answers",
+   "fieldtype": "Section Break",
+   "idx": 21
+  },
+  {
+   "fieldname": "answers",
+   "fieldtype": "Table",
+   "label": "Answers",
+   "options": "FX Feedback Answer",
+   "idx": 22
   }
  ],
  "permissions": [

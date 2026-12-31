@@ -306,7 +306,7 @@ class TestInlineQuickCreateButtons(unittest.TestCase):
         # prefillBpChain - see the bug note above it).
         s = hd.FORM_SCRIPT
         self.assertIn('call(api + "customer_dealer"', s)
-        self.assertIn('selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer)', s)
+        self.assertIn('selectInForm({ name: "fx_dealer", label: "Dealer" }, chain.dealer, filled)', s)
 
 
 class TestVehicleSummaryDisplay(unittest.TestCase):

@@ -11,6 +11,7 @@ Double-booking protection, two layers:
 
 import frappe
 from frappe import _
+from frappe.desk.search import search_widget
 from frappe.model.document import Document
 from frappe.model.naming import getseries
 from frappe.utils import cint, getdate, now_datetime
@@ -142,20 +143,21 @@ def booking_query(doctype: str, txt: str, searchfield: str, start, page_len, fil
 
     The bold line (Ticket No, Ticket Name) comes from this doctype's title_field
     (`booking_title`) + show_title_field_in_link, same as everywhere else a Booking is picked.
-    This query controls the grey line beneath it -- Booking No, Technician ID, Technician Name.
+    This query controls the grey line beneath it -- Booking No, Technician Name. The ID is left out
+    (client ask, 31-Dec-2026) but can still be typed to search.
 
     Frappe's own build_for_autosuggest() (frappe/desk/search.py) unconditionally prepends the
     raw record name to that grey line whenever show_title_field_in_link is on for this doctype,
     regardless of what a custom query returns -- a framework-wide limitation, not something this
     query can suppress. Accepted as-is per the client's decision (18-Dec-2026): bold line is
-    clean; grey line shows the raw ID first, then Booking No, Technician ID, Technician Name.
+    clean; grey line shows the raw ID first, then Booking No, Technician Name.
     """
     # A custom Link query does not apply the doctype's title_field / show_title_field_in_link
     # itself -- so the bold line (booking_title) is selected here explicitly, as its own column,
     # alongside the description.
     return frappe.db.sql(
         """select tb.name, tb.booking_title,
-                  concat_ws(', ', tb.serial_no, tb.technician, tb.technician_name) as description
+                  concat_ws(', ', tb.serial_no, tb.technician_name) as description
            from `tabFX Technician Booking` tb
            where tb.name like %(txt)s
               or tb.serial_no like %(txt)s
@@ -166,6 +168,28 @@ def booking_query(doctype: str, txt: str, searchfield: str, start, page_len, fil
            limit %(page_len)s offset %(start)s""",
         {"txt": f"%{txt}%", "start": cint(start), "page_len": cint(page_len)},
     )
+
+
+@frappe.whitelist()
+def technician_query(doctype: str, txt: str, searchfield: str, start, page_len, filters=None) -> list:
+    """Technician picker (client ask, 31-Dec-2026): the employee's name, then ID and email.
+
+    Who is listed, and in what order, stays with the standard Employee search; this only adds
+    the email. The form script turns the "name<newline>email" description into the two lines.
+    """
+    found = search_widget("Employee", txt, start=cint(start), page_length=cint(page_len), filters=filters)
+    people = {
+        e.name: e for e in frappe.get_list(
+            "Employee", filters={"name": ["in", [row[0] for row in found]]},
+            fields=["name", "employee_name", "user_id", "company_email", "personal_email"],
+        )
+    }
+    rows = []
+    for row in found:
+        person = people.get(row[0]) or frappe._dict()
+        email = person.user_id or person.company_email or person.personal_email
+        rows.append((row[0], "\n".join(filter(None, (person.employee_name, email)))))
+    return rows
 
 
 @frappe.whitelist()

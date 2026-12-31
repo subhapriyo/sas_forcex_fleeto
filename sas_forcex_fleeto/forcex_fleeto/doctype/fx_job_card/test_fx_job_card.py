@@ -10,7 +10,7 @@ from frappe.utils import add_to_date, now_datetime
 
 IGNORE_TEST_RECORD_DEPENDENCIES = [
     "Employee", "HD Ticket", "FX Technician Booking", "Company", "Fiscal Year",
-    "Item", "FX Job Card Part",
+    "Item", "FX Job Card Part", "HD Customer", "FX Vehicle Registry",
 ]
 
 PNG = "data:image/png;base64,iVBORw0KGgo="

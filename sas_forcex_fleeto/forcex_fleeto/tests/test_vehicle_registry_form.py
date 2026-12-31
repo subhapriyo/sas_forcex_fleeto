@@ -19,6 +19,8 @@ instead of under its description text.
 
 import json
 import os
+import shutil
+import subprocess
 import unittest
 
 _DOCTYPE_DIR = os.path.join(
@@ -40,6 +42,19 @@ def _field(doctype, fieldname):
 
 def _names(doctype):
     return [f["fieldname"] for f in doctype["fields"]]
+
+
+def _section_columns(doctype, section):
+    """The field names of each column of one section, top to bottom."""
+    columns, inside = [[]], False
+    for f in doctype["fields"]:
+        if f["fieldtype"] in ("Section Break", "Tab Break"):
+            inside = f["fieldname"] == section
+        elif inside and f["fieldtype"] == "Column Break":
+            columns.append([])
+        elif inside:
+            columns[-1].append(f["fieldname"])
+    return columns
 
 
 def _js():
@@ -107,6 +122,18 @@ class TestProductDescriptionFilteredByModel(unittest.TestCase):
         self.assertIn("product_name", helper)
 
 
+class TestProductDescriptionIsTheDropdownTitle(unittest.TestCase):
+    """Client ask, 31-Dec-2026: the Product Description dropdown leads with the full description,
+    with the product code underneath."""
+
+    def test_product_links_show_the_description_as_their_title(self):
+        path = os.path.join(os.path.dirname(_DOCTYPE_DIR), "fx_vehicle_product", "fx_vehicle_product.json")
+        with open(path, encoding="utf-8") as f:
+            product = json.load(f)
+        self.assertEqual(product.get("title_field"), "product_description")
+        self.assertEqual(product.get("show_title_field_in_link"), 1)
+
+
 class TestVehicleInformationSection(unittest.TestCase):
     """Client ask, 29-Dec-2026: Vehicle Information as its own collapsible section, in 2
     even columns of 4 (Chassis No/Model/Product Description/Vehicle No, then Battery
@@ -116,21 +143,28 @@ class TestVehicleInformationSection(unittest.TestCase):
         self.doctype = _doctype()
         self.names = _names(self.doctype)
 
-    def test_section_exists_and_is_collapsible(self):
+    def test_section_exists(self):
         section = _field(self.doctype, "sec_vehicle_info")
         self.assertIsNotNone(section)
         self.assertEqual(section["fieldtype"], "Section Break")
         self.assertEqual(section["label"], "Vehicle Information")
-        self.assertEqual(section.get("collapsible"), 1)
 
-    def test_two_even_columns_of_four(self):
-        i_section = self.names.index("sec_vehicle_info")
-        i_break = self.names.index("col_1")
-        i_components = self.names.index("sec_components")
-        first_column = self.names[i_section + 1 : i_break]
-        second_column = self.names[i_break + 1 : i_components]
-        self.assertEqual(first_column, ["vehicle_no", "chassis_no", "model", "product_name"])
-        self.assertEqual(second_column, ["battery_chemistry", "volt", "ah", "colour"])
+    def test_chassis_no_ends_the_left_column_mandatory_and_bold(self):
+        chassis = _field(self.doctype, "chassis_no")
+        self.assertEqual(_section_columns(self.doctype, "sec_vehicle_info")[0][-1], "chassis_no")
+        self.assertEqual(chassis.get("reqd"), 1)
+        self.assertEqual(chassis.get("bold"), 1)
+
+    def test_chassis_no_is_highlighted_on_the_form(self):
+        js = _js()
+        refresh = js[js.index("refresh(frm)"):]
+        self.assertIn("fx_highlight_chassis_no(frm)", refresh[: refresh.index("},")])
+        helper = js[js.index("function fx_highlight_chassis_no"):]
+        self.assertIn('get_field("chassis_no")', helper[: helper.index("\n}")])
+
+    def test_idx_follows_the_list_order(self):
+        # Frappe lays the form out by idx; a stale number silently undoes a re-order.
+        self.assertEqual([f["idx"] for f in self.doctype["fields"]], list(range(1, len(self.names) + 1)))
 
 
 class TestComponentsSectionMovedUp(unittest.TestCase):
@@ -143,18 +177,8 @@ class TestComponentsSectionMovedUp(unittest.TestCase):
         self.doctype = _doctype()
         self.names = _names(self.doctype)
 
-    def test_components_section_is_collapsible(self):
-        section = _field(self.doctype, "sec_components")
-        self.assertIsNotNone(section)
-        self.assertEqual(section.get("collapsible"), 1)
-
-    def test_components_section_sits_between_vehicle_and_customer_info(self):
-        i_vehicle = self.names.index("sec_vehicle_info")
-        i_components = self.names.index("sec_components")
-        i_customer = self.names.index("sec_customer_info")
-        self.assertLess(i_vehicle, i_components)
-        self.assertLess(i_components, i_customer)
-        self.assertEqual(self.names[i_components + 1], "components")
+    def test_components_table_is_inside_its_section(self):
+        self.assertEqual(self.names[self.names.index("sec_components") + 1], "components")
 
 
 class TestCustomerInformationSection(unittest.TestCase):
@@ -170,18 +194,21 @@ class TestCustomerInformationSection(unittest.TestCase):
         self.doctype = _doctype()
         self.names = _names(self.doctype)
 
-    def test_section_exists_and_is_collapsible(self):
+    def test_section_exists(self):
         section = _field(self.doctype, "sec_customer_info")
         self.assertIsNotNone(section)
         self.assertEqual(section["fieldtype"], "Section Break")
         self.assertEqual(section["label"], "Customer Information")
-        self.assertEqual(section.get("collapsible"), 1)
 
     def test_customer_is_a_link_to_hd_customer(self):
         field = _field(self.doctype, "customer")
         self.assertIsNotNone(field)
         self.assertEqual(field["fieldtype"], "Link")
         self.assertEqual(field["options"], "HD Customer")
+
+    def test_customer_has_no_helper_text(self):
+        # client ask, 31-Dec-2026: the fields below speak for themselves.
+        self.assertNotIn("description", _field(self.doctype, "customer"))
 
     def test_old_customer_name_field_is_untouched_but_hidden(self):
         field = _field(self.doctype, "customer_name")
@@ -207,7 +234,6 @@ class TestCustomerInformationSection(unittest.TestCase):
     def test_dealer_address_gst_are_new_read_only_fields_fetched_from_customer(self):
         expectations = {
             "customer_dealer": ("Link", "customer.dealer"),
-            "customer_address": ("Small Text", "customer.address"),
             "customer_gst": ("Data", "customer.gst"),
         }
         for fieldname, (fieldtype, fetch_from) in expectations.items():
@@ -217,19 +243,91 @@ class TestCustomerInformationSection(unittest.TestCase):
             self.assertEqual(field.get("read_only"), 1, fieldname)
             self.assertEqual(field.get("fetch_from"), fetch_from, fieldname)
 
-    def test_all_fields_are_a_single_stacked_column_not_split(self):
-        # client follow-up, 29-Dec-2026: no Column Break inside this section anymore.
-        i_section = self.names.index("sec_customer_info")
-        i_next_section = self.names.index("sec_invoice")
-        section_fields = self.names[i_section + 1 : i_next_section]
-        self.assertNotIn("col_customer_info", section_fields)
-        self.assertEqual(
-            section_fields,
-            [
-                "customer", "customer_name", "mobile", "whatsapp", "same_as_mobile",
-                "aadhaar_last4", "email", "customer_dealer", "customer_address", "customer_gst",
-            ],
-        )
+    def test_fetched_fields_are_shown_even_while_empty(self):
+        # "Hide Empty Read-Only Fields" (System Settings) would otherwise hide all of them
+        # until a Customer is picked.
+        js = _js()
+        refresh = js[js.index("refresh(frm)"):]
+        self.assertIn("fx_show_empty_fields(frm)", refresh[: refresh.index("},")])
+        helper = js[js.index("function fx_show_empty_fields"):]
+        helper = helper[: helper.index("\n}")]
+        for fieldname in ["mobile", "whatsapp", "email", "aadhaar_last4", "customer_dealer",
+                          "customer_address", "customer_gst"]:
+            self.assertIn(f'"{fieldname}"', js[js.index("FX_ALWAYS_SHOWN_FIELDS"):])
+        self.assertIn("get_status", helper)
+        self.assertIn("hidden_due_to_dependency", helper)
+
+
+class TestThreeColumnLayout(unittest.TestCase):
+    """Client ask, 31-Dec-2026: every field section of the form uses the same three columns.
+    Model and Product Description lead, Chassis No closes the first column, and the invoice
+    sections read number, date, then party."""
+
+    layout = {
+        "sec_vehicle_info": [["model", "volt", "chassis_no"], ["product_name", "ah", "vehicle_no"], ["battery_chemistry", "colour"]],
+        "sec_customer_info": [["customer", "customer_name", "mobile", "whatsapp", "same_as_mobile"], ["email", "aadhaar_last4", "customer_gst"], ["customer_dealer", "customer_address"]],
+        "sec_invoice": [["konnect_invoice_no", "konnect_invoice_date"], ["showroom_invoice_no", "invoice_date"], ["dealer", "dealer_code", "grand_total", "sync_key"]],
+        "sec_secondary_dealer": [["dist_invoice_no"], ["dist_invoice_date"], ["invoice_distributor", "invoice_distributor_code"]],
+        "sec_secondary_cnf": [["cnf_invoice_no"], ["cnf_invoice_date"], ["invoice_cnf", "invoice_cnf_code"]],
+        "sec_primary": [["primary_invoice_no", "primary_invoice_date"], ["btp", "btp_code"], ["bd", "bd_code", "import_warnings"]],
+    }
+
+    def test_every_field_section_has_three_columns_in_this_order(self):
+        doctype = _doctype()
+        for section, expected in self.layout.items():
+            with self.subTest(section=section):
+                self.assertEqual(_section_columns(doctype, section), expected)
+
+    def test_no_field_section_is_left_out(self):
+        sections = [f["fieldname"] for f in _doctype()["fields"] if f["fieldtype"] == "Section Break"]
+        # Components and Tickets are single full-width tables
+        self.assertEqual(sorted(set(sections) - {"sec_components", "sec_tickets"}), sorted(self.layout))
+
+    def test_system_filled_fields_keep_their_place_while_empty(self):
+        # an empty read-only field would otherwise vanish and leave a column short
+        js = _js()
+        shown = js[js.index("const FX_ALWAYS_SHOWN_FIELDS"):]
+        shown = shown[: shown.index("];")]
+        for f in _doctype()["fields"]:
+            if f.get("read_only") and not f.get("hidden") and f["fieldname"] not in ("vehicle_no", "import_warnings"):
+                self.assertIn(f'"{f["fieldname"]}"', shown, f["fieldname"])
+
+
+class TestFormTabs(unittest.TestCase):
+    """31-Dec-2026: the form is split into tabs; the client set their order, and the invoices
+    follow the sales chain (FLEETO to BP, C&F, Distributor to Dealer, showroom)."""
+
+    def test_tabs_and_their_sections_in_order(self):
+        tabs = []
+        for f in _doctype()["fields"]:
+            if f["fieldtype"] == "Tab Break":
+                tabs.append((f["label"], []))
+            elif f["fieldtype"] == "Section Break":
+                self.assertTrue(tabs, f"{f['fieldname']} is above the first tab")
+                tabs[-1][1].append(f["fieldname"])
+        self.assertEqual(tabs, [
+            ("Vehicle", ["sec_vehicle_info"]),
+            ("Components", ["sec_components"]),
+            ("Customer", ["sec_customer_info"]),
+            ("Invoices", ["sec_primary", "sec_secondary_cnf", "sec_secondary_dealer", "sec_invoice"]),
+            ("Tickets", ["sec_tickets"]),
+            ("Job Cards", []),  # one HTML grid, asked for 31-Dec-2026
+        ])
+
+    def test_tickets_tab_only_shows_for_a_saved_vehicle(self):
+        self.assertEqual(_field(_doctype(), "tab_tickets").get("depends_on"), "eval:!doc.__islocal")
+        self.assertEqual(_field(_doctype(), "tickets_html")["fieldtype"], "HTML")
+
+    def test_a_section_alone_on_its_tab_cannot_be_collapsed(self):
+        doctype = _doctype()
+        for name in ["sec_vehicle_info", "sec_components", "sec_customer_info", "sec_tickets"]:
+            section = _field(doctype, name)
+            self.assertFalse(section.get("collapsible"), name)
+            self.assertNotIn("collapsible_depends_on", section, name)
+
+    def test_invoice_sections_still_fold_away(self):
+        for name in ["sec_primary", "sec_secondary_cnf", "sec_secondary_dealer"]:
+            self.assertEqual(_field(_doctype(), name).get("collapsible"), 1, name)
 
 
 class TestAddCustomerFromVehicleRegistry(unittest.TestCase):
@@ -260,6 +358,14 @@ class TestAddCustomerFromVehicleRegistry(unittest.TestCase):
         self.assertIn("control-input", helper)
         self.assertIn("fx-add-customer-row", helper)
         self.assertIn("display:flex", helper)
+
+    def test_button_is_short_enough_for_a_third_width_column(self):
+        # the long label cut off the picked Customer's name; the full wording stays as a tooltip
+        js = _js()
+        helper = js[js.index("function fx_add_customer_button"):]
+        helper = helper[: helper.index("\n}") + 2]
+        self.assertIn('>+ \' + __("Add") + "</button>"', helper)
+        self.assertIn('title="\' + __("Add Customer")', helper)
 
     def test_button_is_idempotent_across_refreshes(self):
         js = _js()
@@ -294,3 +400,231 @@ class TestAddCustomerFromVehicleRegistry(unittest.TestCase):
         js = _js()
         dialog = js[js.index("function fx_open_add_customer_dialog"):]
         self.assertIn('frm.set_value("customer", message.name)', dialog)
+
+    def test_dialog_offers_an_optional_dealer_like_the_ticket_page(self):
+        js = _js()
+        dialog = js[js.index("function fx_open_add_customer_dialog"):]
+        dialog = dialog[: dialog.index("primary_action_label")]
+        dealer = dialog[dialog.index('fieldname: "dealer"'):]
+        self.assertIn('fieldtype: "Link"', dealer)
+        self.assertIn('options: "Customer"', dealer)
+        self.assertIn('group: "Dealer"', dealer)
+        self.assertNotIn("reqd", dealer)
+
+
+# Runs the real form script in Node with frappe stubbed out: the user picks each Customer in
+# turn, and the party fields left on the form are printed after every pick.
+_HARNESS = r"""
+const fs = require("fs"), vm = require("vm");
+const scenario = JSON.parse(process.argv[2]);
+const handlers = {};
+const frappe = {
+	db: { get_value: (doctype, name) => Promise.resolve({ message: scenario.chain[name] || {} }) },
+	ui: { form: { on: (doctype, map) => { handlers[doctype] = map; } } },
+	call: ({ method, args }) => {
+		const table = method.endsWith("customer_dealer") ? scenario.customers : scenario.chain;
+		return Promise.resolve({ message: table[args.customer] || {} });
+	},
+};
+const context = vm.createContext({ frappe, __: (text) => text });
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), context);
+const frm = {
+	doc: Object.assign({ name: "new-1" }, scenario.doc),
+	set_value: async (field, value) => {
+		frm.doc[field] = value;
+		if (field !== "dealer") return;
+		handlers["FX Vehicle Registry"].dealer(frm);
+		await new Promise((done) => setTimeout(done, 0));
+	},
+};
+(async () => {
+	const seen = [];
+	for (const customer of scenario.picks) {
+		frm.doc.customer = customer;
+		await context.fx_fill_parties_from_customer(frm);
+		seen.push([frm.doc.dealer || "", frm.doc.invoice_distributor || "", frm.doc.invoice_cnf || ""]);
+	}
+	console.log(JSON.stringify(seen));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class TestPartiesFollowThePickedCustomer(unittest.TestCase):
+    """Client ask, 31-Dec-2026: a picked (or just added) Customer fills Dealer, Distributor, C&F."""
+
+    customers = {
+        "With Dealer": {"dealer": "D1"},
+        "Only Distributor": {"distributor": "S2"},
+        "Bare": {},
+    }
+    chain = {"D1": {"fx_distributor": "S1", "fx_cnf": "C1"}, "S2": {"fx_cnf": "C2"}}
+
+    def pick(self, *picks, doc=None):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                            "public", "js", "fx_vehicle_registry.js")
+        scenario = {"customers": self.customers, "chain": self.chain, "picks": picks, "doc": doc or {}}
+        out = subprocess.run(["node", "-e", _HARNESS, path, json.dumps(scenario)],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_dealer_brings_its_distributor_and_cnf(self):
+        self.assertEqual(self.pick("With Dealer"), [["D1", "S1", "C1"]])
+
+    def test_customer_with_only_a_distributor(self):
+        self.assertEqual(self.pick("Only Distributor"), [["", "S2", "C2"]])
+
+    def test_changing_the_customer_does_not_leave_the_previous_parties_behind(self):
+        self.assertEqual(self.pick("With Dealer", "Only Distributor", "Bare", "")[1:],
+                         [["", "S2", "C2"], ["", "", ""], ["", "", ""]])
+
+    def test_values_already_on_the_invoice_are_not_overwritten(self):
+        doc = {"dealer": "TYPED", "invoice_distributor": "TYPED-S", "invoice_cnf": "TYPED-C"}
+        self.assertEqual(self.pick("With Dealer", "Bare", doc=doc),
+                         [["TYPED", "TYPED-S", "TYPED-C"]] * 2)
+
+
+class TestCustomerFullAddress(unittest.TestCase):
+    """Client ask, 31-Dec-2026: Address is a read-only text area holding the whole postal
+    address: address, city, state, district, PIN and country, comma separated."""
+
+    def full(self, *parts):
+        from sas_forcex_fleeto.forcex_fleeto.services import vehicle_catalog
+
+        return vehicle_catalog.full_address(*parts)
+
+    def test_parts_are_joined_in_the_asked_order(self):
+        self.assertEqual(self.full("4/1, Lane", "Kolkata", "West Bengal", "North 24 Parganas", "700002", "India"),
+                         "4/1, Lane, Kolkata, West Bengal, North 24 Parganas, 700002, India")
+
+    def test_empty_parts_leave_no_stray_commas(self):
+        self.assertEqual(self.full("4/1, Lane", "Kolkata", None, "", "  ", "India"), "4/1, Lane, Kolkata, India")
+        self.assertEqual(self.full(None, None, None, None, None, None), "")
+
+    def test_a_multi_line_address_becomes_one_comma_separated_line(self):
+        self.assertEqual(self.full("4/1,\nChandranath Lane,\r\n\nPaikpara,", "Kolkata"),
+                         "4/1, Chandranath Lane, Paikpara, Kolkata")
+
+    def test_field_is_a_read_only_text_area_filled_by_the_app(self):
+        field = _field(_doctype(), "customer_address")
+        self.assertEqual((field["fieldtype"], field.get("read_only")), ("Text", 1))
+        # fetch_from can only copy one field, and would overwrite the full address
+        self.assertNotIn("fetch_from", field)
+
+
+_ADDRESS_HARNESS = r"""
+const fs = require("fs"), vm = require("vm");
+const addresses = { A: "1 Road, Kolkata, India" };
+const frappe = {
+	ui: { form: { on: () => {} } },
+	call: ({ args }) => Promise.resolve({ message: addresses[args.customer] }),
+};
+const context = vm.createContext({ frappe, __: (text) => text });
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), context);
+const frm = { doc: {}, set_value: async (field, value) => { frm.doc[field] = value; } };
+(async () => {
+	const seen = [];
+	for (const customer of ["A", "No address", ""]) {
+		frm.doc.customer = customer;
+		await context.fx_fill_customer_address(frm);
+		seen.push(frm.doc.customer_address || "");
+	}
+	console.log(JSON.stringify(seen));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class TestAddressFollowsThePickedCustomer(unittest.TestCase):
+    def test_picking_changing_and_clearing_the_customer(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                            "public", "js", "fx_vehicle_registry.js")
+        out = subprocess.run(["node", "-e", _ADDRESS_HARNESS, path], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout), ["1 Road, Kolkata, India", "", ""])
+
+
+_TICKETS_HARNESS = r"""
+const fs = require("fs"), vm = require("vm");
+const rows = JSON.parse(process.argv[2]);
+let asked = null, html = "";
+const frappe = {
+	ui: { form: { on: () => {} } },
+	db: { get_list: (doctype, args) => { asked = { doctype, args }; return Promise.resolve(rows); } },
+	utils: { escape_html: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") },
+	datetime: { str_to_user: (s) => "USER " + s },
+};
+const context = vm.createContext({ frappe, __: (text) => text });
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), context);
+const frm = {
+	doc: { name: "CH123" },
+	is_new: () => false,
+	get_field: () => ({ $wrapper: { html: (s) => { html = s; } } }),
+};
+context.fx_show_tickets(frm).then(() => console.log(JSON.stringify({ asked, html })));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class TestTicketsTab(unittest.TestCase):
+    """Client ask, 31-Dec-2026: a read-only list of this vehicle's tickets, with links."""
+
+    def show(self, rows):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                            "public", "js", "fx_vehicle_registry.js")
+        out = subprocess.run(["node", "-e", _TICKETS_HARNESS, path, json.dumps(rows)],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_asks_for_tickets_linked_to_or_typed_with_this_chassis(self):
+        asked = self.show([])["asked"]
+        self.assertEqual(asked["doctype"], "HD Ticket")
+        self.assertEqual(asked["args"]["or_filters"], [["fx_vehicle", "=", "CH123"], ["fx_chassis_no", "=", "CH123"]])
+
+    def test_columns_and_link_and_nothing_editable(self):
+        html = self.show([{"name": 7, "subject": "<b>Battery</b>", "status": "Open",
+                           "ticket_type": "Warranty", "creation": "2026-12-30 10:00:00"}])["html"]
+        for head in ["ID", "Subject", "Status", "Type", "Created on"]:
+            self.assertIn(f"<th>{head}</th>", html)
+        self.assertIn('href="/helpdesk/tickets/7"', html)
+        self.assertIn("&lt;b&gt;Battery&lt;/b&gt;", html)
+        self.assertIn("USER 2026-12-30 10:00:00", html)
+        self.assertNotIn("<input", html)
+
+    def test_says_so_when_there_are_none(self):
+        self.assertIn("No tickets for this vehicle", self.show([])["html"])
+
+
+class TestRenamingIsTheWayToChangeChassisNo(unittest.TestCase):
+    def test_renaming_is_allowed_and_the_field_is_locked_after_save(self):
+        doctype = _doctype()
+        self.assertEqual(doctype.get("allow_rename"), 1)
+        # typing over it would be silently reverted by Frappe: the field is the record's name
+        self.assertEqual(_field(doctype, "chassis_no").get("read_only_depends_on"), "eval:!doc.__islocal")
+
+
+_CHASSIS_HARNESS = r"""
+const fs = require("fs"), vm = require("vm");
+const shown = [];
+let handlers = {};
+const frappe = { ui: { form: { on: (doctype, h) => { if (doctype === "FX Vehicle Registry") handlers = h; } } } };
+const context = vm.createContext({ frappe, __: (text) => text });
+vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), context);
+context.fx_show_chassis_no({ toggle_display: (field, show) => shown.push([field, show]) });
+console.log(JSON.stringify({ shown, on_refresh: String(handlers.refresh).includes("fx_show_chassis_no") }));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class TestChassisNoStaysVisible(unittest.TestCase):
+    """Frappe hides the field a record is named after once it is saved. The client asked for
+    Chassis No under Vehicle Information, saved vehicles included."""
+
+    def test_it_is_shown_again_on_refresh(self):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
+                            "public", "js", "fx_vehicle_registry.js")
+        out = subprocess.run(["node", "-e", _CHASSIS_HARNESS, path], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout), {"shown": [["chassis_no", True]], "on_refresh": True})

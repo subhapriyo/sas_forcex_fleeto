@@ -4,6 +4,7 @@ Vehicle catalogue rules for Annex 1 / 1A (review 3-Dec-2026, decided 9-Dec-2026)
     parse_product()  volt, Ah, chemistry and colour code out of a Konnect product name
     merge_bom()      the model's BOM lines onto a vehicle's component list, without duplicates
     aadhaar_last4()  keep only the last 4 digits of an Aadhaar number
+    full_address()   one comma separated line out of the parts of a postal address
 """
 
 from __future__ import annotations
@@ -150,7 +151,8 @@ def merge_bom(components: list[dict], bom: list[dict]) -> list[dict]:
     bom_types = {line.get("component_type") for line in bom}
     survivors = []
     for i, r in enumerate(out):
-        if i in used or r.get("component_type") in bom_types:
+        # every vehicle has a chassis, whichever model it is on: never stale
+        if i in used or r.get("component_type") in (*bom_types, ComponentType.CHASSIS):
             survivors.append(r)
         elif r.get("serial_no"):
             raise ValueError(
@@ -168,3 +170,11 @@ def aadhaar_last4(value: str | None) -> str:
     if len(digits) < 4:
         raise ValueError("Aadhaar No: enter the last 4 digits")
     return digits[-4:]
+
+
+def full_address(address=None, city=None, state=None, district=None, pin=None, country=None) -> str:
+    """The parts that are filled in, in this order. A multi-line street address is flattened."""
+    lines = []
+    for part in (address, city, state, district, pin, country):
+        lines += re.split(r"[\r\n]+", part or "")
+    return ", ".join(filter(None, (line.strip(" ,\t") for line in lines)))

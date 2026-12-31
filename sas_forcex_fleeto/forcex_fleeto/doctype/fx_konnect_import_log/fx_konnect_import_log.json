@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-11-13 17:00:00.000000",
+ "modified": "2026-12-31 23:58:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -30,35 +30,50 @@
    "idx": 3
   },
   {
+   "fieldname": "cb_top_2",
+   "fieldtype": "Column Break",
+   "idx": 4
+  },
+  {
    "fieldname": "total",
    "fieldtype": "Int",
    "label": "Total",
-   "idx": 4
+   "idx": 5
   },
   {
    "fieldname": "importable",
    "fieldtype": "Int",
    "label": "Importable",
-   "idx": 5
+   "idx": 6
   },
   {
    "fieldname": "blocked",
    "fieldtype": "Int",
    "label": "Blocked",
    "in_list_view": 1,
-   "idx": 6
+   "idx": 7
+  },
+  {
+   "fieldname": "cb_top_3",
+   "fieldtype": "Column Break",
+   "idx": 8
   },
   {
    "fieldname": "created",
    "fieldtype": "Int",
    "label": "Created",
-   "idx": 7
+   "idx": 9
   },
   {
    "fieldname": "updated",
    "fieldtype": "Int",
    "label": "Updated",
-   "idx": 8
+   "idx": 10
+  },
+  {
+   "fieldname": "sec_details",
+   "fieldtype": "Section Break",
+   "idx": 11
   },
   {
    "fieldname": "details",
@@ -66,7 +81,7 @@
    "label": "Details",
    "options": "JSON",
    "read_only": 1,
-   "idx": 9
+   "idx": 12
   }
  ],
  "permissions": [

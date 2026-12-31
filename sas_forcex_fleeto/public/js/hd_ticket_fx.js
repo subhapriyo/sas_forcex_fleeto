@@ -57,7 +57,7 @@ frappe.ui.form.on("HD Ticket", {
 // Picking a Customer shows its Mobile No, Dealer, Distributor and C&F at once; the server does the same on save.
 function fx_fill_from_customer(frm) {
 	if (!frm.doc.customer) return;
-	frappe.db.get_value("HD Customer", frm.doc.customer, ["dealer", "distributor", "mobile_no"]).then(({ message }) => {
+	const work = frappe.db.get_value("HD Customer", frm.doc.customer, ["dealer", "distributor", "mobile_no"]).then(({ message }) => {
 		if (!message) return;
 		if (message.mobile_no && !frm.doc.fx_mobile) frm.set_value("fx_mobile", message.mobile_no);
 		const dealer = message.dealer;
@@ -65,10 +65,11 @@ function fx_fill_from_customer(frm) {
 			if (message.distributor) frm.set_value("fx_distributor", message.distributor);
 			return;
 		}
-		frappe.db.get_value("Customer", dealer, ["fx_distributor", "fx_cnf"]).then(({ message: party }) => {
+		return frappe.db.get_value("Customer", dealer, ["fx_distributor", "fx_cnf"]).then(({ message: party }) => {
 			frm.set_value({ fx_dealer: dealer, fx_distributor: party.fx_distributor, fx_cnf: party.fx_cnf });
 		});
 	});
+	return frappe.fx_busy ? frappe.fx_busy(work) : work;
 }
 
 function fx_set_party_queries(frm) {

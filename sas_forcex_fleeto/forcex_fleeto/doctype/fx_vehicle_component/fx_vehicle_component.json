@@ -4,7 +4,7 @@
  "module": "ForceX FLEETO",
  "custom": 0,
  "engine": "InnoDB",
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-31 20:30:00.000000",
  "owner": "Administrator",
  "fields": [
   {
@@ -35,7 +35,8 @@
    "label": "Serial No",
    "in_list_view": 1,
    "search_index": 1,
-   "idx": 4
+   "idx": 4,
+   "read_only_depends_on": "eval:doc.component_type==\"Chassis\" && doc.serial_no==parent.chassis_no"
   },
   {
    "fieldname": "qty",

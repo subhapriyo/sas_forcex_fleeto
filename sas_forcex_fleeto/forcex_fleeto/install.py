@@ -17,6 +17,19 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from .services.constants import ROLES
 
 CUSTOM_FIELDS = {
+    # date_of_retirement is the last field before the Exit tab
+    "Employee": [
+        {"fieldname": "fx_job_cards_tab", "label": "Job Cards", "fieldtype": "Tab Break",
+         "insert_after": "date_of_retirement", "depends_on": "eval:!doc.__islocal"},
+        {"fieldname": "fx_job_cards_html", "label": "Job Cards", "fieldtype": "HTML",
+         "insert_after": "fx_job_cards_tab"},
+    ],
+    "HD Customer": [
+        {"fieldname": "fx_job_cards_tab", "label": "Job Cards", "fieldtype": "Tab Break",
+         "insert_after": "contact_html", "depends_on": "eval:!doc.__islocal"},
+        {"fieldname": "fx_job_cards_html", "label": "Job Cards", "fieldtype": "HTML",
+         "insert_after": "fx_job_cards_tab"},
+    ],
     "Customer": [
         {"fieldname": "fx_konnect_party_code", "label": "Konnect Party Code", "fieldtype": "Data",
          "insert_after": "customer_name", "unique": 1, "search_index": 1},
@@ -25,8 +38,9 @@ CUSTOM_FIELDS = {
          "link_filters": '[["Customer", "customer_group", "=", "Distributor"]]'},
         # Closes the chain one level up: which C&F a Distributor (or any BP) reports to.
         # Same pattern as fx_distributor (BP-hierarchy ask, 26-Dec-2026).
+        {"fieldname": "fx_cb_basic", "fieldtype": "Column Break", "insert_after": "fx_distributor"},
         {"fieldname": "fx_cnf", "label": "C&F", "fieldtype": "Link", "options": "Customer",
-         "insert_after": "fx_distributor",
+         "insert_after": "fx_cb_basic",
          "link_filters": '[["Customer", "customer_group", "=", "C&F"]]'},
     ],
     "Sales Invoice": [
@@ -40,6 +54,13 @@ CUSTOM_FIELDS = {
 }
 
 
+# Standard Customer fields after which a column starts, so each section of Business Partners
+# has three columns. An anchor this site lacks (gstin needs India Compliance) is skipped.
+CUSTOMER_COLUMN_ANCHORS = (
+    "payment_terms", "gstin", "tax_withholding_group", "is_internal_customer", "disabled",
+    "lead_name", "industry",
+)
+
 # Customer groups for the ticket's Distributor / Dealer / C&F dropdowns (decided 9-Dec-2026).
 CUSTOMER_GROUPS = ("Distributor", "Dealer", "C&F")
 
@@ -49,10 +70,10 @@ CUSTOMER_GROUPS = ("Distributor", "Dealer", "C&F")
 # HD Customer form layout, as designed in Customize Form.
 HD_CUSTOMER_FIELD_ORDER = [
     "sb_basic_info", "customer_name", "column_break_fead", "customer_type",
-    "erpnext_customer", "sb_contact", "email_id", "cb_contact_1",
+    "cb_basic_2", "erpnext_customer", "sb_contact", "email_id", "cb_contact_1",
     "mobile_no", "cb_contact_2", "whatsapp", "same_as_mobile",
-    "sb_address", "address", "country", "cb_address_1",
-    "city", "district", "state", "pin",
+    "sb_address", "address", "cb_address_1", "city",
+    "district", "state", "cb_address_2", "pin", "country",
     "sb_demographics", "sex", "cb_demo_1", "age_group",
     "cb_demo_2", "employment_status", "sb_kyc", "aadhaar_no",
     "cb_kyc_1", "pan", "cb_kyc_2", "gst",
@@ -60,6 +81,7 @@ HD_CUSTOMER_FIELD_ORDER = [
     "sb_additional", "image", "cb_additional_1", "domain",
     "cb_additional_2", "primary_contact", "section_break_fxor", "contacts",
     "references_tab", "contact_html",
+    "fx_job_cards_tab", "fx_job_cards_html",
 ]
 
 PROPERTY_SETTERS: list[tuple[str, str, str, str]] = [
@@ -114,6 +136,14 @@ def ensure_customer_groups():
         if not frappe.db.exists("Customer Group", group):
             frappe.get_doc({"doctype": "Customer Group", "customer_group_name": group,
                             "parent_customer_group": root, "is_group": 0}).insert(ignore_permissions=True)
+
+
+def ensure_customer_columns():
+    meta = frappe.get_meta("Customer")
+    create_custom_fields({"Customer": [
+        {"fieldname": f"fx_cb_{anchor}", "fieldtype": "Column Break", "insert_after": anchor}
+        for anchor in CUSTOMER_COLUMN_ANCHORS if meta.has_field(anchor)
+    ]}, update=True)
 
 
 def ensure_property_setters():
@@ -199,11 +229,36 @@ def grant_quick_create_rights():
             update_permission_property(doctype, role, 0, "create", 1, validate=False)
 
 
+# List columns shipped with the app. Created once, so a user's own choice of columns is kept.
+LIST_VIEWS = {
+    "FX Job Expense": [
+        ("job_expense_no", "Job Expense No"),
+        ("status_field", "Status"),
+        ("job_card_no", "Job Card No"),
+        ("booking_no", "Booking No"),
+        ("ticket_no", "Ticket No"),
+        ("technician_name", "Service Engineer"),
+        ("grand_total", "Grand Total"),
+        ("name", "ID"),
+    ],
+}
+
+
+def ensure_list_views():
+    for doctype, columns in LIST_VIEWS.items():
+        if not frappe.db.exists("List View Settings", doctype):
+            fields = json.dumps([{"fieldname": f, "label": label} for f, label in columns])
+            frappe.get_doc({"doctype": "List View Settings", "name": doctype, "fields": fields}).insert(
+                ignore_permissions=True)
+
+
 def after_install():
     """Runs after install and after every migrate: custom fields, Helpdesk setup, import rights, settings defaults."""
     ensure_customer_groups()  # before the custom fields whose dropdowns filter on them
     create_custom_fields(CUSTOM_FIELDS, update=True)
+    ensure_customer_columns()
     ensure_property_setters()
+    ensure_list_views()
     ensure_helpdesk_statuses()
     from .integrations import helpdesk
 

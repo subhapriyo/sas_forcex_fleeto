@@ -6,7 +6,9 @@ from frappe.tests import IntegrationTestCase
 
 from sas_forcex_fleeto.forcex_fleeto.services.constants import ComponentType as C
 
-IGNORE_TEST_RECORD_DEPENDENCIES = ["FX Vehicle Model", "FX Vehicle Registry", "Customer", "FX Vehicle Product"]
+# HD Customer leads on to ERPNext's Customer tests, whose import builds ERPNext's test masters; their
+# calendar-year Fiscal Years clash with the site's own April-March one
+IGNORE_TEST_RECORD_DEPENDENCIES = ["FX Vehicle Model", "FX Vehicle Registry", "Customer", "HD Customer", "FX Vehicle Product"]
 
 LEAD_MODEL = "FX Test Lead Model"
 LITHIUM_MODEL = "FX Test Lithium Model"
@@ -39,10 +41,10 @@ class TestVehicleModelChange(IntegrationTestCase):
 
     def test_switching_to_a_different_chemistry_drops_the_unfitted_old_parts(self):
         v = self.vehicle("F1TEST0001")
-        self.assertEqual({r.component_type for r in v.components}, {C.LEAD_ACID_BATTERY, C.LEAD_CHARGER})
+        self.assertEqual({r.component_type for r in v.components}, {C.LEAD_ACID_BATTERY, C.LEAD_CHARGER, C.CHASSIS})
         v.model = LITHIUM_MODEL
         v.save(ignore_permissions=True)
-        self.assertEqual({r.component_type for r in v.components}, {C.LITHIUM_BATTERY, C.LITHIUM_CHARGER})
+        self.assertEqual({r.component_type for r in v.components}, {C.LITHIUM_BATTERY, C.LITHIUM_CHARGER, C.CHASSIS})
 
     def test_switching_to_a_different_chemistry_refuses_to_drop_a_fitted_part(self):
         v = self.vehicle("F1TEST0002")
